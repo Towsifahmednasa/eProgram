@@ -1,0 +1,747 @@
+@{
+    ViewBag.Title = "Program Wise Provider Tagging";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.ProgramWiseProviderMasterId as int?;
+    bool canAdd = ViewBag.CanAdd is bool b1 && b1;
+    bool canEdit = ViewBag.CanEdit is bool b2 && b2;
+}
+
+<style>
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+
+    .epg-section-title {
+        font-size: 0.95rem;
+        font-weight: 600;
+    }
+
+    .epg-table-wrap {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .epg-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+    }
+
+    .epg-chip {
+        background: #eef2ff;
+        color: #4338ca;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: 0.75rem;
+        font-weight: 600;
+    }
+
+    .epg-provider-badge {
+        background: #f0fdf4;
+        color: #166534;
+        border: 1px solid #bbf7d0;
+        border-radius: 999px;
+        padding: 3px 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 1px 2px rgba(22, 101, 52, 0.06);
+    }
+
+    .epg-selected-badge {
+        background: #eff6ff;
+        color: #1d4ed8;
+        border: 1px solid #bfdbfe;
+        border-radius: 999px;
+        padding: 3px 12px;
+        font-size: 0.8rem;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 1px 2px rgba(29, 78, 216, 0.06);
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1 mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="mb-1">Program Wise Provider Tagging</h5>
+                        <small class="text-muted">Assign providers for a selected program.</small>
+                    </div>
+                    <span class="epg-chip" id="lblSelectedCount">0 Selected</span>
+                </div>
+
+                <input type="hidden" id="hdnProgramWiseProviderId" value="@editId.GetValueOrDefault()" />
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="ddlProgram">
+                            Program <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlProgram" class="form-select form-select-sm select2">
+                            <option value="">-- Select program --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="ddlSupportedProgram">
+                            Supported Project <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlSupportedProgram" class="form-select form-select-sm select2">
+                            <option value="">-- Select supported project --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2 text-md-end">
+                        <button type="button" class="btn btn-soft-secondary btn-sm" id="btnReload">
+                            <i class="ri-refresh-line me-1"></i> Reload
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-1 mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between mb-2 gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="epg-section-title d-flex align-items-center gap-1 mb-0">
+                            <i class="ri-user-shared-2-line text-primary" style="font-size: 1.15rem;"></i>
+                            <span class="fw-bold text-dark" style="font-size: 0.98rem; letter-spacing: -0.2px;">Provider Info</span>
+                        </div>
+                        <span class="epg-provider-badge" id="badgeProviderCount">
+                            <i class="ri-team-line"></i>
+                            <span>Total: <strong id="lblProviderTotalCount">0</strong></span>
+                        </span>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="text" id="txtProviderSearch" class="form-control form-control-sm"
+                               placeholder="Search by name / code / mobile / program / location..." style="min-width: 220px;" />
+                        <button type="button" class="btn btn-primary btn-sm" id="btnAddToList">
+                            <i class="ri-add-line me-1"></i> Add To List
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border epg-table-wrap">
+                    <table class="table table-sm align-middle mb-0 epg-table" id="tblProviderList">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:50px;" class="text-center">
+                                    <input type="checkbox" id="chkProviderAll" />
+                                </th>
+                                <th style="width:140px;">Provider Code</th>
+                                <th style="width:140px;">Provider Name</th>
+                                <th style="width:140px;">Mobile No</th>
+                                <th style="width:240px;">Address</th>
+                                <th style="width:200px;">Program</th>
+                                <th style="width:160px;">Thana</th>
+                                <th style="width:160px;">District</th>
+                                <th style="width:160px;">Division</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-1 mb-3">
+            <div class="card-body">
+                <div class="d-flex align-items-center gap-2 mb-2">
+                    <div class="epg-section-title d-flex align-items-center gap-1 mb-0">
+                        <i class="ri-checkbox-circle-line text-primary" style="font-size: 1.15rem;"></i>
+                        <span class="fw-bold text-dark" style="font-size: 0.98rem; letter-spacing: -0.2px;">Selected Providers</span>
+                    </div>
+                    <span class="epg-selected-badge" id="badgeSelectedCount">
+                        <i class="ri-user-check-line"></i>
+                        <span>Total: <strong id="lblSelectedTableTotalCount">0</strong></span>
+                    </span>
+                </div>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm align-middle mb-0" id="tblSelectedProviders">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:140px;">Provider Code</th>
+                                <th>Provider Name</th>
+                                <th style="width:140px;">Mobile No</th>
+                                <th style="width:90px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodySelected">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between gap-2">
+            <button type="button" class="btn btn-soft-secondary w-50" id="btnClear">
+                <i class="ri-arrow-go-back-line me-1"></i> Clear
+            </button>
+            <button type="button" class="btn btn-primary w-50" id="btnSave">
+                <i class="ri-save-3-line me-1"></i> Save
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        const canAdd = @(canAdd ? "true" : "false");
+        const canEdit = @(canEdit ? "true" : "false");
+
+        let providerLookup = [];
+        const selectedProviderIds = new Set();
+        let suppressProgramChange = false;
+
+        $(function () {
+            const id = parseInt($('#hdnProgramWiseProviderId').val() || '0');
+            const isEditMode = id > 0;
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+            }
+
+            bindEvents();
+            initSelect2();
+            loadPrograms().then(function () {
+                if (id > 0) {
+                    loadAssignment(id);
+                } else {
+                    resetForm();
+                }
+            });
+
+            if ((isEditMode && !canEdit) || (!isEditMode && !canAdd)) {
+                $('#btnSave').prop('disabled', true);
+                $('#btnAddToList').prop('disabled', true);
+            }
+        });
+
+        function bindEvents() {
+            $('#btnAddToList').on('click', addSelectedProviders);
+            $('#btnClear').on('click', function () {
+                const id = parseInt($('#hdnProgramWiseProviderId').val() || '0');
+                if (id > 0) loadAssignment(id); else resetForm();
+            });
+            $('#btnSave').on('click', saveAssignment);
+
+            $('#btnReload').on('click', function () {
+                const progId = parseInt($('#ddlProgram').val() || '0');
+                const supId = parseInt($('#ddlSupportedProgram').val() || '0');
+                loadPrograms().then(function () {
+                    if (progId > 0) {
+                        suppressProgramChange = true;
+                        $('#ddlProgram').val(progId).trigger('change');
+                        suppressProgramChange = false;
+                        loadSupportedProjects(progId, supId);
+                    } else {
+                        loadSupportedProjects(0, 0);
+                    }
+                });
+            });
+
+            $('#txtProviderSearch').on('keyup', function () {
+                renderProviderTable(filterProviders($(this).val()));
+            });
+
+            $('#chkProviderAll').on('change', function () {
+                const checked = $(this).is(':checked');
+                $('#tblProviderList tbody input.provider-check:visible').prop('checked', checked);
+            });
+
+            $('#ddlProgram').on('change', function () {
+                if (suppressProgramChange) return;
+                const programId = parseInt($(this).val() || '0');
+                if (!programId) {
+                    loadSupportedProjects(0, 0);
+                    $('#hdnProgramWiseProviderId').val('0');
+                    resetSelectedList();
+                    renderProviderEmpty('Select supported project to load providers.');
+                    return;
+                }
+                loadSupportedProjects(programId, 0);
+                loadAssignmentByProgram(programId);
+            });
+
+            $('#ddlSupportedProgram').on('change', function () {
+                const supportedId = parseInt($(this).val() || '0');
+                loadProviders(supportedId);
+            });
+        }
+
+        function initSelect2() {
+            if ($.fn.select2) {
+                $('.select2').select2({
+                    width: '100%',
+                    placeholder: '-- Select --',
+                    allowClear: true
+                });
+
+                $('.select2')
+                    .on('select2:clear', function () {
+                        $(this).val('').trigger('change');
+                    })
+                    .on('select2:unselecting', function () {
+                        $(this).data('select2-clearing', true);
+                    })
+                    .on('select2:opening', function (e) {
+                        if ($(this).data('select2-clearing')) {
+                            $(this).removeData('select2-clearing');
+                            e.preventDefault();
+                        }
+                    });
+            }
+        }
+
+        function loadPrograms() {
+            return $.get('@Url.Action("GetProgramDDL", "ProgramWiseProviderTagging")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load programs.', 'error');
+                    return;
+                }
+
+                const list = res.data || [];
+                const ddlProg = $('#ddlProgram');
+
+                ddlProg.empty().append('<option value="">-- Select program --</option>');
+
+                list.forEach(function (p) {
+                    const id = p.programId || p.ProgramId;
+                    const name = p.programName || p.ProgramName || '';
+                    ddlProg.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if ($.fn.select2) {
+                    ddlProg.trigger('change.select2');
+                }
+            });
+        }
+
+        function loadSupportedProjects(programId, selectedId) {
+            const ddl = $('#ddlSupportedProgram');
+            ddl.empty().append('<option value="">-- Select supported project --</option>');
+
+            if (!programId) {
+                if ($.fn.select2) {
+                    ddl.trigger('change.select2');
+                }
+                return;
+            }
+
+            return $.get('@Url.Action("GetSupportedProjectDDL", "ProgramWiseProviderTagging")', { programId: programId }, function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load supported projects.', 'error');
+                    return;
+                }
+
+                const list = res.data || [];
+                list.forEach(function (p) {
+                    const id = p.programId || p.ProgramId;
+                    const name = p.programName || p.ProgramName || '';
+                    ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (selectedId) {
+                    ddl.val(selectedId);
+                }
+
+                if ($.fn.select2) {
+                    ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        function loadProviders(programId) {
+            if (!programId) {
+                providerLookup = [];
+                updateProviderTotalCount(0);
+                renderProviderEmpty('Select supported project to load providers.');
+                return;
+            }
+
+            return $.get('@Url.Action("GetApprovedProviders", "ProgramWiseProviderTagging")', { projectId: programId }, function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    providerLookup = [];
+                    updateProviderTotalCount(0);
+                    renderProviderEmpty((res && (res.message || res.Message)) ? (res.message || res.Message) : 'Failed to load providers.');
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                providerLookup = data.items || data.Items || [];
+                updateProviderTotalCount(providerLookup.length);
+                renderProviderTable(filterProviders($('#txtProviderSearch').val()));
+            }).fail(function () {
+                providerLookup = [];
+                updateProviderTotalCount(0);
+                renderProviderEmpty('Server error while loading providers.');
+            });
+        }
+
+        function updateProviderTotalCount(count) {
+            $('#lblProviderTotalCount').text(count || 0);
+        }
+
+        function filterProviders(text) {
+            const term = (text || '').trim().toLowerCase();
+            if (!term) return providerLookup;
+
+            return providerLookup.filter(function (p) {
+                const code = (p.providerCode ?? p.ProviderCode ?? '').toLowerCase();
+                const name = (p.providerName ?? p.ProviderName ?? '').toLowerCase();
+                const mobile = (p.mobileNo ?? p.MobileNo ?? '').toLowerCase();
+                const address = (p.presentAddress ?? p.PresentAddress ?? '').toLowerCase();
+                const program = (p.programName ?? p.ProgramName ?? '').toLowerCase();
+                const thana = (p.thanaName ?? p.ThanaName ?? '').toLowerCase();
+                const district = (p.districtName ?? p.DistrictName ?? '').toLowerCase();
+                const division = (p.divisionName ?? p.DivisionName ?? '').toLowerCase();
+                return code.includes(term)
+                    || name.includes(term)
+                    || mobile.includes(term)
+                    || address.includes(term)
+                    || program.includes(term)
+                    || thana.includes(term)
+                    || district.includes(term)
+                    || division.includes(term);
+            });
+        }
+
+        function renderProviderTable(items) {
+            const tbody = $('#tblProviderList tbody');
+            tbody.empty();
+
+            const count = items ? items.length : 0;
+            const total = providerLookup ? providerLookup.length : 0;
+            if ($('#txtProviderSearch').val().trim() !== '') {
+                $('#lblProviderTotalCount').text(`${count} of ${total}`);
+            } else {
+                $('#lblProviderTotalCount').text(total);
+            }
+
+            if (!items || !items.length) {
+                renderProviderEmpty('No providers found.');
+                return;
+            }
+
+            items.forEach(function (p) {
+                const id = p.providerId ?? p.ProviderId ?? 0;
+                const isChecked = selectedProviderIds.has(id);
+                const checkedAttr = isChecked ? 'checked' : '';
+                const tr = `
+                    <tr data-providerid="${id}">
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input provider-check" ${checkedAttr} />
+                        </td>
+                        <td>${escapeHtml(p.providerCode ?? p.ProviderCode ?? '')}</td>
+                        <td>${escapeHtml(p.providerName ?? p.ProviderName ?? '')}</td>
+                        <td>${escapeHtml(p.mobileNo ?? p.MobileNo ?? '')}</td>
+                        <td>${escapeHtml(p.presentAddress ?? p.PresentAddress ?? '')}</td>
+                        <td>${escapeHtml(p.programName ?? p.ProgramName ?? '')}</td>
+                        <td>${escapeHtml(p.thanaName ?? p.ThanaName ?? '')}</td>
+                        <td>${escapeHtml(p.districtName ?? p.DistrictName ?? '')}</td>
+                        <td>${escapeHtml(p.divisionName ?? p.DivisionName ?? '')}</td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+        }
+
+        function renderProviderEmpty(msg) {
+            if (!providerLookup || !providerLookup.length) {
+                $('#lblProviderTotalCount').text('0');
+            }
+            $('#tblProviderList tbody').html('<tr><td colspan="9" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>');
+        }
+
+        function addSelectedProviders() {
+            const rows = $('#tblProviderList tbody tr').filter(function () {
+                return $(this).find('.provider-check').is(':checked');
+            });
+
+            if (!rows.length) {
+                Swal.fire('Warning', 'Please select at least one provider.', 'warning');
+                return;
+            }
+
+            rows.each(function () {
+                const providerId = parseInt($(this).data('providerid') || '0');
+                if (!providerId || selectedProviderIds.has(providerId)) return;
+
+                const info = providerLookup.find(function (p) {
+                    return parseInt(p.providerId ?? p.ProviderId ?? '0') === providerId;
+                }) || {};
+
+                appendSelectedRow({
+                    providerId: providerId,
+                    providerCode: info.providerCode ?? info.ProviderCode ?? '',
+                    providerName: info.providerName ?? info.ProviderName ?? '',
+                    mobileNo: info.mobileNo ?? info.MobileNo ?? ''
+                });
+                selectedProviderIds.add(providerId);
+            });
+
+            $('#chkProviderAll').prop('checked', false);
+            renumberSelected();
+            updateSelectedCount();
+            renderProviderTable(filterProviders($('#txtProviderSearch').val()));
+        }
+
+        function appendSelectedRow(p) {
+            const tr = `
+                <tr data-providerid="${p.providerId}">
+                    <td class="sl-col"></td>
+                    <td>${escapeHtml(p.providerCode || '')}</td>
+                    <td>${escapeHtml(p.providerName || '')}</td>
+                    <td>${escapeHtml(p.mobileNo || '')}</td>
+                    <td class="text-center">
+                        <input type="hidden" class="selected-provider-id" value="${p.providerId}" />
+                        <button type="button" class="btn btn-xs btn-soft-danger btn-remove">
+                            <i class="ri-subtract-line"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            $('#tbodySelected').append(tr);
+        }
+
+        function renumberSelected() {
+            $('#tbodySelected tr').each(function (idx, tr) {
+                $(tr).find('.sl-col').text(idx + 1);
+            });
+        }
+
+        function updateSelectedCount() {
+            const count = selectedProviderIds.size || 0;
+            $('#lblSelectedCount').text(count + ' Selected');
+            $('#lblSelectedTableTotalCount').text(count);
+        }
+
+        function resetSelectedList() {
+            selectedProviderIds.clear();
+            $('#tbodySelected').empty();
+            renumberSelected();
+            updateSelectedCount();
+            renderProviderTable(filterProviders($('#txtProviderSearch').val()));
+        }
+
+        $(document).on('click', '.btn-remove', function () {
+            const row = $(this).closest('tr');
+            const providerId = parseInt(row.data('providerid') || '0');
+            if (providerId) selectedProviderIds.delete(providerId);
+            row.remove();
+            renumberSelected();
+            updateSelectedCount();
+            renderProviderTable(filterProviders($('#txtProviderSearch').val()));
+        });
+
+        function loadAssignment(id) {
+            $.get('@Url.Action("GetById", "ProgramWiseProviderTagging")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load tagging.', 'error');
+                    return;
+                }
+
+                hydrateAssignment(res.data);
+            });
+        }
+
+        function loadAssignmentByProgram(programId) {
+            $.get('@Url.Action("GetByProgramId", "ProgramWiseProviderTagging")', { programId: programId }, function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load tagging.', 'error');
+                    return;
+                }
+
+                if (!res.data) {
+                    $('#hdnProgramWiseProviderId').val('0');
+                    $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Save');
+                    resetSelectedList();
+                    return;
+                }
+
+                hydrateAssignment(res.data);
+            });
+        }
+
+        function hydrateAssignment(data) {
+            const masterId = data.programWiseProviderMasterId || data.ProgramWiseProviderMasterId || 0;
+            const programId = data.programId || data.ProgramId || 0;
+
+            $('#hdnProgramWiseProviderId').val(masterId);
+            if (programId) {
+                suppressProgramChange = true;
+                $('#ddlProgram').val(programId).trigger('change');
+                suppressProgramChange = false;
+            }
+
+            $('#btnSave').html(masterId > 0
+                ? '<i class="ri-save-3-line me-1"></i> Update'
+                : '<i class="ri-save-3-line me-1"></i> Save');
+
+            resetSelectedList();
+            const providers = data.providers || data.Providers || [];
+            providers.forEach(function (p) {
+                const providerId = p.providerId || p.ProviderId || 0;
+                if (!providerId || selectedProviderIds.has(providerId)) return;
+
+                appendSelectedRow({
+                    providerId: providerId,
+                    providerCode: p.providerCode || p.ProviderCode || '',
+                    providerName: p.providerName || p.ProviderName || '',
+                    mobileNo: p.mobileNo || p.MobileNo || ''
+                });
+                selectedProviderIds.add(providerId);
+            });
+
+            renumberSelected();
+            updateSelectedCount();
+            renderProviderTable(filterProviders($('#txtProviderSearch').val()));
+
+            const supportedId = parseInt($('#ddlSupportedProgram').val() || '0');
+            loadSupportedProjects(programId, supportedId);
+            if (supportedId) loadProviders(supportedId);
+        }
+
+        function resetForm() {
+            $('#ddlProgram').val('').trigger('change');
+            $('#ddlSupportedProgram').val('').trigger('change');
+            $('#hdnProgramWiseProviderId').val('0');
+            $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Save');
+            resetSelectedList();
+            updateProviderTotalCount(0);
+            renderProviderEmpty('Select supported project to load providers.');
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnProgramWiseProviderId').val() || '0');
+            const programId = parseInt($('#ddlProgram').val() || '0');
+            const supportedId = parseInt($('#ddlSupportedProgram').val() || '0');
+
+            if (!programId) return { error: 'Program is required.' };
+            if (!supportedId) return { error: 'Supported Project is required.' };
+
+            const providers = [];
+            $('#tbodySelected tr').each(function () {
+                const providerId = parseInt($(this).data('providerid') || '0');
+                if (providerId > 0) {
+                    providers.push({
+                        ProgramWiseProviderDetailId: 0,
+                        ProgramWiseProviderMasterId: id,
+                        ProviderId: providerId
+                    });
+                }
+            });
+
+            if (!providers.length) return { error: 'Please add at least one provider.' };
+
+            return {
+                ProgramWiseProviderMasterId: id,
+                ProgramId: programId,
+                Providers: providers
+            };
+        }
+
+        function saveAssignment() {
+            const id = parseInt($('#hdnProgramWiseProviderId').val() || '0');
+            const isEditMode = id > 0;
+            if ((isEditMode && !canEdit) || (!isEditMode && !canAdd)) {
+                Swal.fire('Error', isEditMode ? 'You do not have edit permission.' : 'You do not have add permission.', 'error');
+                return;
+            }
+
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire('Validation', payload.error, 'warning');
+                return;
+            }
+
+            const isUpdate = payload.ProgramWiseProviderMasterId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate ? 'Update this tagging?' : 'Save this tagging?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "ProgramWiseProviderTagging")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Program wise provider tagging saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("ProgramWiseProviderTaggingList", "ProgramWiseProviderTagging")';
+                            });
+                        } else {
+                            Swal.fire('Error', (res && res.message) || 'Unable to save.', 'error');
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('Server error', 'Something went wrong. Please try again later.', 'error');
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+

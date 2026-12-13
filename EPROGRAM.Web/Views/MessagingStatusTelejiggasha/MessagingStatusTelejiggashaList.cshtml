@@ -1,0 +1,278 @@
+﻿@{
+    ViewBag.Title = "Messaging Status Telejiggasha List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .mstj-table thead th,
+    .mstj-upload-table thead th {
+        background-color: #5b6ecf !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        border-bottom-color: #4f61bd !important;
+        white-space: nowrap;
+    }
+
+    .mstj-upload-table-wrap {
+        overflow-x: auto;
+    }
+
+    .mstj-upload-input {
+        width: 100%;
+        min-width: 96px;
+        max-width: 120px;
+    }
+
+        .mstj-upload-input.is-invalid {
+            border-color: #dc3545;
+            box-shadow: inset 0 0 0 1px rgba(220, 53, 69, .15);
+            background-color: #fff5f5;
+            padding-right: 2.25rem;
+            background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 7 7'%3e%3cpath stroke='%23dc3545' d='M1 0a1 1 0 1 1 0 2a1 1 0 0 1 0-2zm.93 3.412l-.588-1.5h-.684l-.588 1.5h1.86z'/%3e%3cpath fill='none' stroke='%23dc3545' d='M1 0.125a0.875 0.875 0 1 0 0 1.75a0.875 0.875 0 0 0 0-1.75z'/%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right .6rem center;
+            background-size: 1rem 1rem;
+        }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div><h5 class="mb-1">Messaging Status Telejiggasha List</h5></div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset"><i class="ri-refresh-line me-1"></i> Reset</button>
+                        @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                        {
+                            <button class="btn btn-outline-primary btn-sm" type="button" id="btnUpload"><i class="ri-upload-2-line me-1"></i> Upload Messaging Status</button>
+                        }
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel"><i class="ri-file-excel-2-line me-1"></i> Excel</button>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0" placeholder="Search by year / month / network / count..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 mstj-table" id="tblMessagingStatusTelejiggasha">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:120px;">Year</th>
+                                <th style="width:150px;">Month</th>
+                                <th style="width:220px;">Network Name</th>
+                                <th style="width:140px;">Count</th>
+                                <th style="width:90px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 records</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px;"><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPrev"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnNext"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalMessagingStatusUpload" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title">Upload Messaging Status Telejiggasha</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadFormat"><i class="ri-download-2-line me-1"></i> Download Upload Format</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileUpload">Upload Excel File</label>
+                        <input type="file" class="form-control form-control-sm" id="fileUpload" accept=".xlsx" />
+                    </div>
+                    <div class="col-md-6"><div class="small text-muted">Download the format, fill data, then upload to preview.</div></div>
+                </div>
+                <div class="table-responsive border rounded mstj-upload-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 mstj-upload-table" id="tblMessagingStatusUpload">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Month</th>
+                                <th>Network Name</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td colspan="4" class="text-center text-muted py-3">No data loaded.</td></tr></tbody>
+                    </table>
+                </div>
+                <datalist id="programSuggestionList"></datalist>
+                <datalist id="smsTypeSuggestionList"></datalist>
+                <datalist id="monthSuggestionList"></datalist>
+                <datalist id="yearSuggestionList"></datalist>
+                <div class="small mt-2" id="uploadValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveUpload" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalMessagingStatusEdit" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Messaging Status Telejiggasha</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editMessagingStatusId" />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="editYear">Year</label>
+                        <input type="text" class="form-control form-control-sm mstj-edit-input" id="editYear" list="yearSuggestionList" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="editMonthName">Month</label>
+                        <input type="text" class="form-control form-control-sm mstj-edit-input" id="editMonthName" list="monthSuggestionList" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold" for="editProgramName">Network Name</label>
+                        <input type="text" class="form-control form-control-sm mstj-edit-input" id="editProgramName" list="programSuggestionList" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="editMessageCount">Count</label>
+                        <input type="number" class="form-control form-control-sm mstj-edit-input" id="editMessageCount" min="1" step="1" />
+                    </div>
+                </div>
+                <div class="small mt-2" id="editValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveEdit">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script>
+        let g_page = 1, g_total = 0, g_pageSize = 10;
+        let g_allRows = [], g_filteredRows = [], g_currentFilter = '', g_uploadRows = [];
+        let g_programOptions = [], g_smsTypeOptions = [], g_monthOptions = [], g_yearOptions = [];
+        let g_editRow = null;
+
+        $(function () { hookEvents(); $.when(loadProgramLookup(), loadTypeOfSMSLookup(), loadMonthLookup(), loadYearLookup()).always(loadList); });
+
+        function hookEvents() {
+            $('#txtSearch').on('keyup', function () { g_currentFilter = ($(this).val() || '').trim().toLowerCase(); g_page = 1; applyFilterAndRender(); });
+            $('#btnReset').on('click', function () { $('#txtSearch').val(''); g_currentFilter = ''; g_page = 1; loadList(); });
+            $('#ddlPageSize').on('change', function () { const val = parseInt($(this).val(), 10); g_pageSize = isNaN(val) || val <= 0 ? 10 : val; g_page = 1; applyFilterAndRender(); });
+            $('#btnPrev').on('click', function () { if (g_page > 1) { g_page -= 1; applyFilterAndRender(); } });
+            $('#btnNext').on('click', function () { const totalPages = calcTotalPages(); if (g_page < totalPages) { g_page += 1; applyFilterAndRender(); } });
+            $('#btnExportExcel').on('click', function () { exportVisibleToCsv('MessagingStatusTelejiggashaList.csv'); });
+            $('#btnUpload').on('click', function () { resetUploadModal(); const modal = new bootstrap.Modal(document.getElementById('modalMessagingStatusUpload')); modal.show(); });
+            $('#btnDownloadFormat').on('click', function () { window.location.href = '@Url.Action("DownloadMessagingStatusTelejiggashaUploadFormat", "MessagingStatusTelejiggasha")'; });
+            $('#tblMessagingStatusTelejiggasha').on('click', '.btn-edit-row', function () { openEditModal(parseInt($(this).data('id'), 10)); });
+            $('.mstj-edit-input').on('input change', function () { validateEditForm(); });
+            $('#btnSaveEdit').on('click', saveEditRow);
+            $('#fileUpload').on('change', function () {
+                const file = this.files && this.files.length ? this.files[0] : null; if (!file) return;
+                const formData = new FormData(); formData.append('file', file); showSwalLoading('Uploading...');
+                $.ajax({ url: '@Url.Action("UploadMessagingStatusTelejiggashaExcel", "MessagingStatusTelejiggasha")', type: 'POST', data: formData, processData: false, contentType: false })
+                .done(function (res) {
+                    Swal.close(); const ok = res && (res.success ?? res.Success);
+                    if (!ok) { showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to read Excel file.'), timer: 3000 }); return; }
+                    const data = res.data || res.Data || {}; g_uploadRows = data.items || data.Items || []; validateUploadRows(); renderUploadTable(); updateUploadSummary(); updateSaveButtonState();
+                })
+                .fail(function () { Swal.close(); showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while uploading.', timer: 3000 }); });
+            });
+            $('#tblMessagingStatusUpload').on('input', '.mstj-upload-input', function () {
+                const index = parseInt($(this).data('index'), 10);
+                const field = $(this).data('field');
+                const value = $(this).val();
+                if (isNaN(index) || !g_uploadRows[index] || !field) return;
+                g_uploadRows[index][field] = value;
+                const camelField = field.charAt(0).toLowerCase() + field.slice(1);
+                g_uploadRows[index][camelField] = value;
+                validateUploadRows();
+                $(this).toggleClass('is-invalid', (g_uploadRows[index].__errors || []).indexOf(field) >= 0);
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+            $('#btnSaveUpload').on('click', function () {
+                if (!g_uploadRows.length) return;
+                validateUploadRows(); updateUploadSummary(); updateSaveButtonState();
+                if (hasUploadValidationErrors()) { showSwalMessage({ icon: 'warning', title: 'Validation', text: 'Invalid Year, Month, Network Name, or Count found. Please correct them before saving.', timer: 2500 }); return; }
+                showSwalLoading('Saving...');
+                $.ajax({ url: '@Url.Action("SaveMessagingStatusTelejiggashaExcel", "MessagingStatusTelejiggasha")', type: 'POST', contentType: 'application/json', data: JSON.stringify(g_uploadRows) })
+                .done(function (res) {
+                    Swal.close(); const ok = res && (res.success ?? res.Success);
+                    if (!ok) { showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to save rows.'), timer: 3000 }); return; }
+                    showSwalMessage({ icon: 'success', title: 'Saved', text: (res && (res.message || res.Message)) || 'Rows saved successfully.', timer: 1500 }).then(function () {
+                        const modalEl = document.getElementById('modalMessagingStatusUpload');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                        loadList();
+                    });
+                })
+                .fail(function () { Swal.close(); showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while saving.', timer: 3000 }); });
+            });
+        }
+
+        function loadProgramLookup() { return $.get('@Url.Action("GetProgramShortNameLookup", "MessagingStatusTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) return; g_programOptions = res.data || res.Data || []; renderLookupDatalist('programSuggestionList', g_programOptions); validateUploadRows(); updateUploadSummary(); updateSaveButtonState(); }); }
+        function loadTypeOfSMSLookup() { return $.Deferred().resolve().promise(); }
+        function loadMonthLookup() { return $.get('@Url.Action("GetMonthLookup", "MessagingStatusTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) return; g_monthOptions = res.data || res.Data || []; renderLookupDatalist('monthSuggestionList', g_monthOptions); validateUploadRows(); updateUploadSummary(); updateSaveButtonState(); }); }
+        function loadYearLookup() { return $.get('@Url.Action("GetYearLookup", "MessagingStatusTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) return; g_yearOptions = res.data || res.Data || []; renderLookupDatalist('yearSuggestionList', g_yearOptions); validateUploadRows(); updateUploadSummary(); updateSaveButtonState(); }); }
+        function renderLookupDatalist(id, items) { $('#' + id).html((items || []).map(function (item) { return '<option value="' + escapeHtml(item) + '"></option>'; }).join('')); }
+        function validateUploadRows() { (g_uploadRows || []).forEach(function (row) { row.__errors = []; if (!isAllowedLookupValue(row.year ?? row.Year, g_yearOptions)) row.__errors.push('Year'); if (!isAllowedLookupValue(row.monthName ?? row.MonthName, g_monthOptions)) row.__errors.push('MonthName'); if (!isAllowedLookupValue(row.programName ?? row.ProgramName, g_programOptions)) row.__errors.push('ProgramName'); if (!isPositiveInteger(row.messageCount ?? row.MessageCount)) row.__errors.push('MessageCount'); }); }
+        function isAllowedLookupValue(value, options) { const text = String(value || '').trim(); if (!text) return false; return (options || []).some(function (item) { return String(item || '').trim().toLowerCase() === text.toLowerCase(); }); }
+        function isPositiveInteger(value) { const text = String(value || '').trim(); if (!/^\d+$/.test(text)) return false; return parseInt(text, 10) > 0; }
+        function hasUploadValidationErrors() { return (g_uploadRows || []).some(function (row) { return row.__errors && row.__errors.length > 0; }); }
+        function updateUploadSummary() { if (!g_uploadRows.length) { $('#uploadValidationSummary').removeClass('text-danger text-success').addClass('text-muted').text(''); return; } const invalidRows = []; (g_uploadRows || []).forEach(function (row, index) { if (row.__errors && row.__errors.length) invalidRows.push('Row ' + (index + 2) + ': ' + row.__errors.join(', ')); }); if (invalidRows.length) $('#uploadValidationSummary').removeClass('text-muted text-success').addClass('text-danger').text(invalidRows.slice(0, 5).join(' | ')); else $('#uploadValidationSummary').removeClass('text-muted text-danger').addClass('text-success').text('Year, Month, Network Name, and Count values are valid.'); }
+        function updateSaveButtonState() { $('#btnSaveUpload').prop('disabled', !g_uploadRows.length || hasUploadValidationErrors()); }
+        function loadList() { $.get('@Url.Action("GetList", "MessagingStatusTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) { renderEmpty((res && (res.message || res.Message)) || 'Failed to load list.'); return; } const data = res.data || res.Data || {}; g_allRows = data.items || data.Items || []; g_page = 1; applyFilterAndRender(); }).fail(function () { renderEmpty('Server error while loading list.'); }); }
+        function applyFilterAndRender() { g_filteredRows = getFilteredRows(); g_total = g_filteredRows.length; const totalPages = calcTotalPages(); if (totalPages === 0) g_page = 1; else if (g_page > totalPages) g_page = totalPages; renderTable(g_filteredRows, g_page, g_pageSize); renderFooterPager(g_page, g_pageSize, g_total); }
+        function getFilteredRows() { if (!g_currentFilter) return g_allRows; return g_allRows.filter(function (r) { const haystack = Object.keys(r || {}).map(function (k) { const val = r[k]; return val === null || val === undefined ? '' : String(val); }).join(' ').toLowerCase(); return haystack.indexOf(g_currentFilter) !== -1; }); }
+        function renderTable(items, page, pageSize) { const tbody = $('#tblMessagingStatusTelejiggasha tbody'); tbody.empty(); if (!items.length) { tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>'); return; } const startIndex = (page - 1) * pageSize; const pageItems = items.slice(startIndex, startIndex + pageSize); pageItems.forEach(function (r, i) { const id = r.messagingStatusTelejiggashaId ?? r.MessagingStatusTelejiggashaId ?? 0; tbody.append(`<tr><td>${startIndex + i + 1}</td><td>${escapeHtml(r.year ?? r.Year ?? '')}</td><td>${escapeHtml(r.monthName ?? r.MonthName ?? '')}</td><td>${escapeHtml(r.programName ?? r.ProgramName ?? '')}</td><td>${escapeHtml(r.messageCount ?? r.MessageCount ?? '')}</td><td><button type="button" class="btn btn-outline-primary btn-sm btn-edit-row" data-id="${id}" title="Edit"><i class="ri-edit-2-line"></i></button></td></tr>`); }); }
+        function renderUploadTable() { const tbody = $('#tblMessagingStatusUpload tbody'); tbody.empty(); if (!g_uploadRows.length) { tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No data loaded.</td></tr>'); return; } g_uploadRows.forEach(function (r, index) { tbody.append(`<tr><td>${buildLookupInput(index, 'Year', r.year ?? r.Year ?? '', 'yearSuggestionList')}</td><td>${buildLookupInput(index, 'MonthName', r.monthName ?? r.MonthName ?? '', 'monthSuggestionList')}</td><td>${buildLookupInput(index, 'ProgramName', r.programName ?? r.ProgramName ?? '', 'programSuggestionList')}</td><td>${buildLookupInput(index, 'MessageCount', r.messageCount ?? r.MessageCount ?? '', '')}</td></tr>`); }); $('#tblMessagingStatusUpload .mstj-upload-input').each(function () { const index = parseInt($(this).data('index'), 10); const field = $(this).data('field'); const invalid = (g_uploadRows[index] && g_uploadRows[index].__errors || []).indexOf(field) >= 0; $(this).toggleClass('is-invalid', invalid); }); }
+        function buildLookupInput(index, field, value, listId) { return '<input type="text" class="form-control form-control-sm mstj-upload-input" data-index="' + index + '" data-field="' + field + '" list="' + listId + '" value="' + escapeHtml(value) + '" />'; }
+        function resetUploadModal() { g_uploadRows = []; $('#fileUpload').val(''); $('#uploadValidationSummary').text(''); renderUploadTable(); updateSaveButtonState(); }
+        function renderFooterPager(page, pageSize, total) { const totalPages = calcTotalPages(); const from = total === 0 ? 0 : ((page - 1) * pageSize) + 1; const to = total === 0 ? 0 : Math.min(page * pageSize, total); $('#lblShowing').text(`Showing ${from}-${to} of ${total} records`); $('#lblPageInfo').text(`Page ${totalPages === 0 ? 0 : page} of ${totalPages}`); $('#btnPrev').prop('disabled', page <= 1); $('#btnNext').prop('disabled', page >= totalPages); }
+        function calcTotalPages() { if (g_total <= 0) return 0; return Math.ceil(g_total / g_pageSize); }
+        function renderEmpty(msg) { $('#tblMessagingStatusTelejiggasha tbody').html('<tr><td colspan="6" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>'); g_total = 0; renderFooterPager(1, 0, 0); }
+        function getActiveModalTarget() { return document.querySelector('.modal.show') || undefined; }
+        function showSwalLoading(title) { Swal.fire({ title: title || 'Loading...', allowEscapeKey: false, allowOutsideClick: false, showConfirmButton: false, target: getActiveModalTarget(), didOpen: () => Swal.showLoading() }); }
+        function showSwalMessage(opts) { return Swal.fire(Object.assign({ buttonsStyling: false, showConfirmButton: false, timerProgressBar: true, target: getActiveModalTarget() }, opts || {})); }
+        function openEditModal(id) { g_editRow = (g_allRows || []).find(function (r) { return Number(r.messagingStatusTelejiggashaId ?? r.MessagingStatusTelejiggashaId ?? 0) === id; }) || null; if (!g_editRow) return; $('#editMessagingStatusId').val(id); $('#editYear').val(g_editRow.year ?? g_editRow.Year ?? ''); $('#editMonthName').val(g_editRow.monthName ?? g_editRow.MonthName ?? ''); $('#editProgramName').val(g_editRow.programName ?? g_editRow.ProgramName ?? ''); $('#editMessageCount').val(g_editRow.messageCount ?? g_editRow.MessageCount ?? ''); validateEditForm(); const modal = new bootstrap.Modal(document.getElementById('modalMessagingStatusEdit')); modal.show(); }
+        function getEditPayload() { return { MessagingStatusTelejiggashaId: parseInt($('#editMessagingStatusId').val(), 10) || 0, Year: $('#editYear').val(), MonthName: $('#editMonthName').val(), ProgramName: $('#editProgramName').val(), MessageCount: $('#editMessageCount').val() }; }
+        function getEditErrors(payload) { const errors = []; if (!isAllowedLookupValue(payload.Year, g_yearOptions)) errors.push('Year'); if (!isAllowedLookupValue(payload.MonthName, g_monthOptions)) errors.push('Month'); if (!isAllowedLookupValue(payload.ProgramName, g_programOptions)) errors.push('Network Name'); if (!isPositiveInteger(payload.MessageCount)) errors.push('Count'); return errors; }
+        function validateEditForm() { const payload = getEditPayload(); const errors = getEditErrors(payload); $('#editYear').toggleClass('is-invalid', errors.indexOf('Year') >= 0); $('#editMonthName').toggleClass('is-invalid', errors.indexOf('Month') >= 0); $('#editProgramName').toggleClass('is-invalid', errors.indexOf('Network Name') >= 0); $('#editMessageCount').toggleClass('is-invalid', errors.indexOf('Count') >= 0); $('#btnSaveEdit').prop('disabled', errors.length > 0); if (errors.length) $('#editValidationSummary').removeClass('text-success text-muted').addClass('text-danger').text('Invalid: ' + errors.join(', ')); else $('#editValidationSummary').removeClass('text-danger text-muted').addClass('text-success').text('Values are valid.'); return errors.length === 0; }
+        function saveEditRow() { const payload = getEditPayload(); if (!validateEditForm()) return; showSwalLoading('Updating...'); $.ajax({ url: '@Url.Action("UpdateMessagingStatusTelejiggasha", "MessagingStatusTelejiggasha")', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload) }).done(function (res) { Swal.close(); const ok = res && (res.success ?? res.Success); if (!ok) { showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to update row.'), timer: 3000 }); return; } showSwalMessage({ icon: 'success', title: 'Updated', text: (res && (res.message || res.Message)) || 'Row updated successfully.', timer: 1500 }).then(function () { const modalEl = document.getElementById('modalMessagingStatusEdit'); const modal = bootstrap.Modal.getInstance(modalEl); if (modal) modal.hide(); loadList(); }); }).fail(function () { Swal.close(); showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while updating.', timer: 3000 }); }); }
+        function getResponseMessageHtml(res, fallback) { const msg = (res && (res.message || res.Message)) || fallback || ''; const errors = res && (res.errors || res.Errors); let html = escapeHtml(msg); if (errors && errors.length) html += '<br>' + errors.map(function (e) { return escapeHtml(e); }).join('<br>'); return html; }
+        function exportVisibleToCsv(fileName) { const rows = (g_filteredRows && g_filteredRows.length ? g_filteredRows : g_allRows) || []; const headers = ['SL', 'Year', 'Month', 'Network Name', 'Count']; const lines = [headers.map(csvEscape).join(',')]; rows.forEach(function (r, index) { const values = [index + 1, r.year ?? r.Year ?? '', r.monthName ?? r.MonthName ?? '', r.programName ?? r.ProgramName ?? '', r.messageCount ?? r.MessageCount ?? '']; lines.push(values.map(csvEscape).join(',')); }); const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = fileName || 'MessagingStatusTelejiggashaList.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }
+        function csvEscape(value) { const text = String(value ?? ''); return '"' + text.replace(/"/g, '""') + '"'; }
+        function escapeHtml(text) { return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    </script>
+}
+
+

@@ -1,0 +1,1333 @@
+@model EPROGRAM.DAO.Entities.Provider.ProviderMasterListDao
+
+@{
+    ViewBag.Title = "Provider Master Update";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var selectedProgramId = Model.ProgramId?.ToString() ?? "";
+    var selectedAcademicQualificationId = Model.AcademicQualificationId?.ToString() ?? "";
+    var selectedProfessionalQualificationId = Model.ProfessionalQualificationId?.ToString() ?? "";
+    var selectedThanaId = Model.ThanaId?.ToString() ?? "";
+    var selectedDoctorTypeId = Model.DoctorTypeId?.ToString() ?? "";
+
+    var genderVal = (Model.Gender ?? "").Trim();
+    var maritalVal = (Model.MaritalStatus ?? "").Trim();
+}
+
+<style>
+    .pmu-wrapper-card {
+        border-radius: 1rem;
+        border: 1px solid #e2e8f0;
+    }
+
+    .pmu-section-card {
+        border-radius: 0.875rem;
+        border: 1px solid #e2e8f0;
+        background-color: #ffffff;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.03);
+        transition: box-shadow 0.2s ease;
+    }
+
+    .pmu-section-card:hover {
+        box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+    }
+
+    .pmu-section-card .card-header {
+        background-color: #f8fafc;
+        border-bottom: 1px solid #e2e8f0;
+        padding: 0.7rem 1.15rem;
+        border-top-left-radius: 0.875rem;
+        border-top-right-radius: 0.875rem;
+    }
+
+    .pmu-section-title {
+        font-size: 0.925rem;
+        font-weight: 700;
+        color: #1e293b;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+        margin: 0;
+    }
+
+    .pmu-section-title i {
+        color: #4f46e5;
+        font-size: 1.15rem;
+    }
+
+    .pmu-wrapper-card .form-label {
+        font-weight: 600;
+        color: #475569;
+        font-size: 0.82rem;
+        margin-bottom: 0.35rem;
+    }
+
+    .pmu-wrapper-card .form-control,
+    .pmu-wrapper-card .form-select {
+        border-radius: 0.45rem;
+        border-color: #cbd5e1;
+        font-size: 0.875rem;
+        min-height: 38px;
+        color: #1e293b;
+    }
+
+    .pmu-wrapper-card textarea.form-control {
+        min-height: auto;
+    }
+
+    .pmu-wrapper-card .form-control:focus,
+    .pmu-wrapper-card .form-select:focus {
+        border-color: #4f46e5;
+        box-shadow: 0 0 0 0.15rem rgba(79, 70, 229, 0.15);
+    }
+
+    .pmu-wrapper-card .form-control:disabled,
+    .pmu-wrapper-card .form-select:disabled {
+        background-color: #f1f5f9;
+        color: #64748b;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--single {
+        position: relative;
+        height: 38px !important;
+        padding: 0.375rem 0.75rem !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 0.45rem !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default.select2-container--disabled .select2-selection--single {
+        background-color: #f1f5f9 !important;
+        color: #64748b !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 24px !important;
+        padding-left: 0 !important;
+        padding-right: 3.1rem !important;
+        color: #1e293b !important;
+        font-size: 0.875rem;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px !important;
+        width: 20px !important;
+        right: 0.45rem !important;
+        z-index: 1;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.9rem !important;
+        top: 50%;
+        transform: translateY(-50%);
+        z-index: 5;
+        width: 22px;
+        height: 22px;
+        line-height: 20px;
+        text-align: center;
+        padding: 0 !important;
+        margin: 0 !important;
+        color: #94a3b8;
+        font-size: 1rem;
+        border-radius: 50%;
+        cursor: pointer;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--single .select2-selection__clear:hover {
+        color: #ef4444;
+        background-color: #fee2e2;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple {
+        min-height: 38px !important;
+        padding: 0.25rem 1.75rem 0.25rem 0.5rem !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 0.45rem !important;
+        background-color: #ffffff !important;
+        line-height: 1.4;
+    }
+
+    .pmu-wrapper-card .select2-container--default.select2-container--focus .select2-selection--multiple,
+    .pmu-wrapper-card .select2-container--default.select2-container--open .select2-selection--multiple {
+        border-color: #4f46e5 !important;
+        box-shadow: 0 0 0 0.15rem rgba(79, 70, 229, 0.15) !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+        display: inline;
+        padding: 0 !important;
+        margin: 0 !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        display: inline-flex !important;
+        align-items: center !important;
+        background-color: #eef2ff !important;
+        border: 1px solid #c7d2fe !important;
+        color: #3730a3 !important;
+        border-radius: 0.375rem !important;
+        margin: 0.15rem 0.3rem 0.15rem 0 !important;
+        padding: 0 !important;
+        font-size: 0.8125rem !important;
+        font-weight: 500;
+        overflow: hidden;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__choice__remove {
+        position: static !important;
+        color: #4f46e5 !important;
+        border: none !important;
+        border-right: 1px solid #c7d2fe !important;
+        border-radius: 0 !important;
+        padding: 0.15rem 0.42rem !important;
+        margin: 0 !important;
+        line-height: 1.25 !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__choice__display {
+        padding: 0.15rem 0.5rem 0.15rem 0.42rem !important;
+        line-height: 1.25 !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__choice__remove:hover {
+        background-color: #fee2e2 !important;
+        color: #dc2626 !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-search--inline .select2-search__field {
+        margin-top: 0.25rem !important;
+        margin-left: 0.15rem !important;
+        font-size: 0.875rem !important;
+        color: #1e293b !important;
+        height: 22px !important;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__clear {
+        position: absolute;
+        right: 0.55rem;
+        top: 50%;
+        transform: translateY(-50%);
+        margin: 0 !important;
+        color: #94a3b8;
+    }
+
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple .select2-selection__clear:hover {
+        color: #ef4444;
+    }
+
+    .pmu-switch-box {
+        background-color: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 0.5rem;
+        padding: 0.65rem 1rem;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+    }
+
+    .pmu-switch-box .form-check-input {
+        width: 2.5em;
+        height: 1.25em;
+        cursor: pointer;
+    }
+
+    .btn-pmu-reset {
+        background-color: #eff6ff !important;
+        color: #3b82f6 !important;
+        border: 1px solid #dbeafe !important;
+        font-weight: 600 !important;
+        border-radius: 0.5rem !important;
+        min-height: 44px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-pmu-reset:hover {
+        background-color: #dbeafe !important;
+        color: #2563eb !important;
+    }
+
+    .btn-pmu-save {
+        background-color: #4f46e5 !important;
+        color: #ffffff !important;
+        border: none !important;
+        font-weight: 600 !important;
+        border-radius: 0.5rem !important;
+        min-height: 44px;
+        transition: all 0.2s ease;
+    }
+
+    .btn-pmu-save:hover {
+        background-color: #4338ca !important;
+    }
+
+    .pmu-suggestion-box {
+        margin-top: 0.45rem;
+        padding: 0.45rem 0.6rem;
+        background-color: #f8fafc;
+        border: 1px dashed #93c5fd;
+        border-radius: 0.45rem;
+    }
+
+    .pmu-suggestion-label {
+        font-size: 0.75rem;
+        font-weight: 600;
+        color: #2563eb;
+        margin-bottom: 0.25rem;
+        display: flex;
+        align-items: center;
+        gap: 0.3rem;
+    }
+
+    .pmu-suggestion-select {
+        font-size: 0.8125rem !important;
+        min-height: 32px !important;
+        height: 32px !important;
+        padding-top: 0.2rem !important;
+        padding-bottom: 0.2rem !important;
+        border-color: #bfdbfe !important;
+        background-color: #ffffff !important;
+    }
+
+    .pmu-suggestion-box .select2-container--default .select2-selection--single {
+        height: 34px !important;
+        padding: 0.2rem 0.65rem !important;
+        border-color: #bfdbfe !important;
+        background-color: #ffffff !important;
+    }
+
+    .pmu-suggestion-box .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 24px !important;
+        font-size: 0.8125rem !important;
+    }
+
+    .pmu-suggestion-box .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 32px !important;
+    }
+
+    .pmu-input-applied,
+    .pmu-wrapper-card .select2-container--default .select2-selection--multiple.pmu-input-applied {
+        border-color: #22c55e !important;
+        box-shadow: 0 0 0 0.2rem rgba(34, 197, 94, 0.2) !important;
+        transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-11 col-xl-10">
+        <div class="card shadow-lg pmu-wrapper-card">
+            <div class="card-body p-4">
+
+                <!-- Header -->
+                <div class="d-flex flex-wrap justify-content-between align-items-start gap-3 mb-4">
+                    <div>
+                        <h4 class="mb-1 text-primary fw-bold">Provider Master Update</h4>
+                        <div class="d-flex flex-wrap align-items-center gap-2 mt-1">
+                            <small class="text-muted me-1">Review and edit provider information.</small>
+                            @if (!string.IsNullOrWhiteSpace(Model.ProviderCode))
+                            {
+                                <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-2 py-1">
+                                    <i class="ri-barcode-line me-1"></i>Code: @Model.ProviderCode
+                                </span>
+                            }
+                            @if (!string.IsNullOrWhiteSpace(Model.ProgramName))
+                            {
+                                <span class="badge bg-info-subtle text-info border border-info-subtle px-2 py-1">
+                                    @Model.ProgramName
+                                </span>
+                            }
+                            @if (Model.IsActive)
+                            {
+                                <span class="badge bg-success-subtle text-success border border-success-subtle px-2 py-1">Active</span>
+                            }
+                            else
+                            {
+                                <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">Inactive</span>
+                            }
+                        </div>
+                    </div>
+
+                    <a href="@Url.Action("ProviderMasterList", "Provider")"
+                       class="btn btn-outline-secondary rounded-3 btn-sm px-3 py-2">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <input type="hidden" id="hdnProviderId" value="@Model.ProviderId" />
+                <input type="hidden" id="hdnDoctorTypeId" value="@(Model.DoctorTypeId?.ToString() ?? "")" />
+
+                <div class="d-flex flex-column gap-3">
+
+                    <!-- Section 1: Basic & Program Information -->
+                    <div class="card pmu-section-card mb-0">
+                        <div class="card-header">
+                            <h6 class="pmu-section-title">
+                                <i class="ri-profile-line"></i> Basic &amp; Program Information
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtProviderName">Provider Name <span class="text-danger">*</span></label>
+                                    <input type="text" id="txtProviderName" class="form-control" value="@Model.ProviderName" placeholder="Enter provider name" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtMobileNo">Mobile No</label>
+                                    <input type="text" id="txtMobileNo" class="form-control" value="@Model.MobileNo" placeholder="e.g. 017xxxxxxxx" maxlength="11" inputmode="numeric" autocomplete="off" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="ddlProgram">Project / Program Name</label>
+                                    <select id="ddlProgram" class="form-select select2" data-placeholder="Select program" disabled>
+                                        <option value="">Select program</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtBasicTrainingDate">Basic Training Date</label>
+                                    <input type="date" id="txtBasicTrainingDate" class="form-control" value="@(Model.BasicTrainingDate?.ToString("yyyy-MM-dd") ?? "")" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtNid">NID</label>
+                                    <input type="text" id="txtNid" class="form-control" value="@Model.NID" placeholder="Enter NID number" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtTradeLicense">Trade License</label>
+                                    <input type="text" id="txtTradeLicense" class="form-control" value="@Model.TradeLicense" placeholder="Enter trade license no" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="txtAddress">Present Address</label>
+                                    <textarea id="txtAddress" class="form-control" rows="2" placeholder="Enter full present address">@Model.PresentAddress</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 2: Personal & Qualification Details -->
+                    <div class="card pmu-section-card mb-0">
+                        <div class="card-header">
+                            <h6 class="pmu-section-title">
+                                <i class="ri-user-line"></i> Personal &amp; Qualification Details
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtGender">Gender</label>
+                                    <select id="txtGender" class="form-select">
+                                        <option value="">Select Gender</option>
+                                        @if (!string.IsNullOrEmpty(genderVal)
+                                            && !string.Equals(genderVal, "Male", StringComparison.OrdinalIgnoreCase)
+                                            && !string.Equals(genderVal, "Female", StringComparison.OrdinalIgnoreCase)
+                                            && !string.Equals(genderVal, "Others", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <option value="@genderVal" selected>@genderVal</option>
+                                        }
+                                        <option value="@(string.Equals(genderVal, "Male", StringComparison.OrdinalIgnoreCase) ? genderVal : "Male")"
+                                                selected="@(string.Equals(genderVal, "Male", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Male</option>
+                                        <option value="@(string.Equals(genderVal, "Female", StringComparison.OrdinalIgnoreCase) ? genderVal : "Female")"
+                                                selected="@(string.Equals(genderVal, "Female", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Female</option>
+                                        <option value="@(string.Equals(genderVal, "Others", StringComparison.OrdinalIgnoreCase) ? genderVal : "Others")"
+                                                selected="@(string.Equals(genderVal, "Others", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Others</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtDateOfBirth">Date of Birth</label>
+                                    <input type="date" id="txtDateOfBirth" class="form-control" value="@(Model.DateOfBirth?.ToString("yyyy-MM-dd") ?? "")" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtMaritalStatus">Marital Status</label>
+                                    <select id="txtMaritalStatus" class="form-select">
+                                        <option value="">Select Marital Status</option>
+                                        @if (!string.IsNullOrEmpty(maritalVal)
+                                            && !string.Equals(maritalVal, "Single", StringComparison.OrdinalIgnoreCase)
+                                            && !string.Equals(maritalVal, "Married", StringComparison.OrdinalIgnoreCase)
+                                            && !string.Equals(maritalVal, "Others", StringComparison.OrdinalIgnoreCase))
+                                        {
+                                            <option value="@maritalVal" selected>@maritalVal</option>
+                                        }
+                                        <option value="@(string.Equals(maritalVal, "Single", StringComparison.OrdinalIgnoreCase) ? maritalVal : "Single")"
+                                                selected="@(string.Equals(maritalVal, "Single", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Single</option>
+                                        <option value="@(string.Equals(maritalVal, "Married", StringComparison.OrdinalIgnoreCase) ? maritalVal : "Married")"
+                                                selected="@(string.Equals(maritalVal, "Married", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Married</option>
+                                        <option value="@(string.Equals(maritalVal, "Others", StringComparison.OrdinalIgnoreCase) ? maritalVal : "Others")"
+                                                selected="@(string.Equals(maritalVal, "Others", StringComparison.OrdinalIgnoreCase) ? "selected" : null)">Others</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtEmail">Email</label>
+                                    <input type="email" id="txtEmail" class="form-control" value="@Model.Email" placeholder="name@example.com" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="ddlAcademicQualification">Academic Qualification</label>
+                                    <select id="ddlAcademicQualification" class="form-select select2" data-placeholder="Select academic qualification">
+                                        <option value="">Select academic qualification</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="ddlProfessionalQualification">Professional Qualification</label>
+                                    <select id="ddlProfessionalQualification" class="form-select select2" data-placeholder="Select professional qualification">
+                                        <option value="">Select professional qualification</option>
+                                    </select>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 3: Doctor & Institute / Focal Person Information -->
+                    <div class="card pmu-section-card mb-0">
+                        <div class="card-header">
+                            <h6 class="pmu-section-title">
+                                <i class="ri-stethoscope-line"></i> Doctor &amp; Institute / Focal Person Details
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="row g-3">
+                                <div class="col-md-4">
+                                    <label class="form-label" for="ddlDoctorType">Doctor Type</label>
+                                    <select id="ddlDoctorType" class="form-select select2" data-placeholder="Select doctor type">
+                                        <option value="">Select doctor type</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtFocalPersonName">Focal Person Name</label>
+                                    <input type="text" id="txtFocalPersonName" class="form-control" value="@Model.FocalPersonName" placeholder="Enter focal person name" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtFocalPersonMobileNo">Focal Person Mobile No</label>
+                                    <input type="text" id="txtFocalPersonMobileNo" class="form-control" value="@Model.FocalPersonMobileNo" placeholder="Enter focal person mobile" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtInstituteFocalPersonName">Institute Focal Person Name</label>
+                                    <input type="text" id="txtInstituteFocalPersonName" class="form-control" value="@Model.InstituteFocalPersonName" placeholder="Enter institute focal person name" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtInstituteFocalPersonMobileNo">Institute Focal Person Mobile No</label>
+                                    <input type="text" id="txtInstituteFocalPersonMobileNo" class="form-control" value="@Model.InstituteFocalPersonMobileNo" placeholder="Enter institute focal person mobile" />
+                                </div>
+                                <div class="col-12">
+                                    <label class="form-label" for="txtInstituteNgoAddress">Institute / NGO Address</label>
+                                    <textarea id="txtInstituteNgoAddress" class="form-control" rows="2" placeholder="Enter institute or NGO address">@Model.InstituteNGOAddress</textarea>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 4: Location & Outlet Information -->
+                    <div class="card pmu-section-card mb-0">
+                        <div class="card-header">
+                            <h6 class="pmu-section-title">
+                                <i class="ri-map-pin-line"></i> Location &amp; Outlet Information
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="ddlThana">Thana</label>
+                                    <select id="ddlThana" class="form-select select2" data-placeholder="Select thana">
+                                        <option value="">Select thana</option>
+                                    </select>
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtUnionName">Union / Pourashava / City Corporation</label>
+                                    <input type="text" id="txtUnionName" class="form-control" value="@Model.UnionName" placeholder="Enter union / pourashava / city corporation" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtUCC">UCC / UM / R</label>
+                                    <input type="text" id="txtUCC" class="form-control" value="@Model.UCC" placeholder="Enter UCC / UM / R" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtWardOrMarket">Ward / Market</label>
+                                    <input type="text" id="txtWardOrMarket" class="form-control" value="@Model.WardOrMarket" placeholder="Enter ward or market" />
+                                </div>
+                                <div class="col-md-4">
+                                    <label class="form-label" for="txtOutlet">Outlet</label>
+                                    <input type="text" id="txtOutlet" class="form-control" value="@Model.Outlet" placeholder="Enter outlet" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 5: API Integration -->
+                    <div class="card pmu-section-card mb-0">
+                        <div class="card-header">
+                            <h6 class="pmu-section-title">
+                                <i class="ri-plug-line"></i> API Integration
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="row g-3">
+                                <div class="col-md-6">
+                                    <label class="form-label" for="txtApiMobileNo">Mobile Number <span class="text-muted fw-normal">(For API Search Only)</span></label>
+                                    <input type="text" id="txtApiMobileNo" class="form-control" value="@Model.MobileNo" placeholder="e.g. 017xxxxxxxx" maxlength="11" inputmode="numeric" autocomplete="off" />
+                                </div>
+                                <div class="col-md-6">
+                                    <label class="form-label" for="ddlApiThana">Thana <span class="text-muted fw-normal">(For API Search Only)</span></label>
+                                    <select id="ddlApiThana" class="form-select select2" data-placeholder="Select thana">
+                                        <option value="">Select thana</option>
+                                    </select>
+                                </div>
+                                <div class="col-12">
+                                    <div class="d-flex justify-content-between align-items-center mb-2">
+                                        <label class="form-label mb-0" for="ddlOutletNames">Outlet Name</label>
+                                        <span id="outletNameCountBadge" class="badge bg-primary-subtle text-primary border border-primary-subtle" style="display:none;">0 e-DMS</span>
+                                    </div>
+                                    <select id="ddlOutletNames"
+                                            class="form-select select2-multi"
+                                            multiple="multiple"
+                                            data-placeholder="Select from e-DMS or type &amp; press Enter">
+                                    </select>
+                                    <div id="outletNameSuggestionWrap" class="pmu-suggestion-box" style="display:none;">
+                                        <div class="pmu-suggestion-label">
+                                            <i class="ri-store-2-line"></i>
+                                            <span>API Suggestions (<span id="outletNameSuggestionCount">0</span>)</span>
+                                        </div>
+                                        <select id="ddlOutletNameSuggestion"
+                                                class="form-select form-select-sm select2 pmu-suggestion-select"
+                                                data-placeholder="-- Select Outlet Name --">
+                                            <option value="">-- Select Outlet Name --</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Section 5: Status & Remarks -->
+                    <div class="card pmu-section-card mb-0">
+                        <div class="card-header">
+                            <h6 class="pmu-section-title">
+                                <i class="ri-settings-3-line"></i> Status &amp; Remarks
+                            </h6>
+                        </div>
+                        <div class="card-body p-3">
+                            <div class="row g-3">
+                                <div class="col-12">
+                                    <label class="form-label" for="txtRemarks">Remarks</label>
+                                    <textarea id="txtRemarks" class="form-control" rows="2" placeholder="Write any remarks here...">@Model.Remark</textarea>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="pmu-switch-box">
+                                        <div>
+                                            <div class="fw-semibold text-dark" style="font-size: 0.875rem;">TFOS?</div>
+                                            <small class="text-muted">Enable if provider is marked as TFOS</small>
+                                        </div>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input" type="checkbox" id="chkTfos" @(Model.IsTFOS == true ? "checked" : "") />
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="col-md-6">
+                                    <div class="pmu-switch-box">
+                                        <div>
+                                            <div class="fw-semibold text-dark" style="font-size: 0.875rem;">Active Status</div>
+                                            <small class="text-muted">Toggle provider active/inactive status</small>
+                                        </div>
+                                        <div class="form-check form-switch m-0">
+                                            <input class="form-check-input" type="checkbox" id="chkIsActive" @(Model.IsActive ? "checked" : "") />
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="row g-3 mt-3">
+                    <div class="col-md-6">
+                        <button type="button" class="btn btn-pmu-reset w-100" id="btnResetProviderUpdate">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                    </div>
+                    <div class="col-md-6">
+                        <button type="button" class="btn btn-pmu-save w-100" id="btnUpdateProvider">
+                            <i class="ri-save-line me-1"></i> Update Provider
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script>
+        const initialThanaName = @Html.Raw(System.Text.Json.JsonSerializer.Serialize((Model.ThanaName ?? "").Trim()));
+        const initialOutletDetails = @Html.Raw(System.Text.Json.JsonSerializer.Serialize(
+            Model.OutletDetails ?? new List<EPROGRAM.DAO.Entities.Provider.ProviderOutletDetailDao>(),
+            new System.Text.Json.JsonSerializerOptions { PropertyNamingPolicy = System.Text.Json.JsonNamingPolicy.CamelCase }
+        ));
+        const apiOutletMetaMap = new Map();
+        const selectedOutletMetaMap = new Map();
+        let outletLookupTimer = null;
+        let outletLookupSeq = 0;
+        let lastQueriedKey = '';
+
+        $(function () {
+            window._initialMobileNo = ($('#txtMobileNo').val() || '').trim();
+
+            if ($.fn.select2) {
+                initSelect2('#ddlProgram');
+                initSelect2('#ddlDoctorType');
+                initSelect2('#ddlAcademicQualification');
+                initSelect2('#ddlProfessionalQualification');
+                initSelect2('#ddlThana');
+                initSelect2('#ddlApiThana');
+                initSelect2('#ddlOutletNameSuggestion');
+
+                initMultiTagSelect2('#ddlOutletNames', 'Select from e-DMS or type & press Enter');
+            }
+
+            initSavedOutletDetails();
+
+            loadPrograms();
+            loadDoctorTypes();
+            loadAcademicQualifications();
+            loadProfessionalQualifications();
+            loadThanas();
+
+            // Keep existing Basic Mobile No numeric-only without altering its stored behavior
+            bindNumericMobileGuard('#txtMobileNo');
+
+            // API Integration card Mobile Number drives external e-DMS lookup (with or without Thana)
+            bindNumericMobileGuard('#txtApiMobileNo', function (cleanNum) {
+                clearTimeout(outletLookupTimer);
+                if (cleanNum.length === 11) {
+                    outletLookupTimer = setTimeout(function () {
+                        fetchExternalOutletSuggestions(cleanNum, getSelectedPureThanaName('#ddlApiThana'));
+                    }, 250);
+                } else if (cleanNum.length === 0) {
+                    fetchExternalOutletSuggestions('', getSelectedPureThanaName('#ddlApiThana'));
+                } else {
+                    lastQueriedKey = '';
+                    clearOutletSuggestions();
+                }
+            }).on('change blur', function () {
+                const cleanNum = ($(this).val() || '').replace(/\D/g, '');
+                if (cleanNum.length === 0 || cleanNum.length >= 10) {
+                    clearTimeout(outletLookupTimer);
+                    fetchExternalOutletSuggestions(cleanNum, getSelectedPureThanaName('#ddlApiThana'));
+                }
+            });
+
+            // API Integration card Thana dropdown triggers e-DMS lookup (works with empty or full Mobile Number)
+            $('#ddlApiThana').on('change', function () {
+                const cleanNum = ($('#txtApiMobileNo').val() || '').replace(/\D/g, '');
+                fetchExternalOutletSuggestions(cleanNum, getSelectedPureThanaName('#ddlApiThana'));
+            });
+
+            $('#ddlOutletNameSuggestion').on('change', function () {
+                const val = ($(this).val() || '').trim();
+                if (!val) return;
+                captureSelectedOutletMeta(val);
+                ensureTagSelected('#ddlOutletNames', val, true);
+                $(this).val('').trigger('change.select2');
+            });
+
+            $('#ddlOutletNames').on('select2:select', function (e) {
+                const val = String((e.params && e.params.data && (e.params.data.id || e.params.data.text)) || '').trim();
+                if (val) {
+                    captureSelectedOutletMeta(val);
+                }
+            }).on('select2:unselect', function (e) {
+                const val = String((e.params && e.params.data && (e.params.data.id || e.params.data.text)) || '').trim().toLowerCase();
+                if (val) selectedOutletMetaMap.delete(val);
+            }).on('select2:clear', function () {
+                selectedOutletMetaMap.clear();
+            });
+
+            $('#btnResetProviderUpdate').on('click', function () {
+                window.location.reload();
+            });
+
+            $('#btnUpdateProvider').on('click', function () {
+                submitProviderUpdate();
+            });
+        });
+
+        function initMultiTagSelect2(selector, fallbackPlaceholder) {
+            $(selector).select2({
+                width: '100%',
+                placeholder: $(selector).data('placeholder') || fallbackPlaceholder,
+                allowClear: true,
+                tags: true,
+                closeOnSelect: false
+            });
+        }
+
+        function bindNumericMobileGuard(selector, onInputCallback) {
+            return $(selector).on('input', function () {
+                this.value = this.value.replace(/\D/g, '').slice(0, 11);
+                if (typeof onInputCallback === 'function') {
+                    onInputCallback(this.value);
+                }
+            }).on('keypress', function (e) {
+                if (e.ctrlKey || e.metaKey || e.which === 8 || e.which === 13 || e.which === 0) return;
+                if (e.which < 48 || e.which > 57) {
+                    e.preventDefault();
+                }
+            }).on('paste', function (e) {
+                const clipboardData = e.originalEvent.clipboardData || window.clipboardData;
+                const pastedData = clipboardData ? clipboardData.getData('text') : '';
+                if (/\D/.test(pastedData) || pastedData.length > 11) {
+                    setTimeout(() => {
+                        this.value = this.value.replace(/\D/g, '').slice(0, 11);
+                        $(this).trigger('input');
+                    }, 0);
+                }
+            });
+        }
+
+        function stripThanaMetaSuffix(rawText) {
+            const text = String(rawText ?? '').trim();
+            const divIdx = text.indexOf(' (Div:');
+            return (divIdx >= 0 ? text.substring(0, divIdx) : text).trim();
+        }
+
+        function getSelectedPureThanaName(selector) {
+            const $ddl = $(selector || '#ddlApiThana');
+            const val = ($ddl.val() || '').trim();
+            if (!val) {
+                if ($ddl.find('option').length <= 1 && initialThanaName) {
+                    return stripThanaMetaSuffix(initialThanaName);
+                }
+                return '';
+            }
+
+            const $selected = $ddl.find('option:selected');
+            const pureAttr = ($selected.attr('data-thana-name') || '').trim();
+            if (pureAttr) return pureAttr;
+
+            return stripThanaMetaSuffix($selected.text());
+        }
+
+        function flashAppliedField(selector) {
+            const $el = $(selector);
+            $el.addClass('pmu-input-applied');
+            setTimeout(function () {
+                $el.removeClass('pmu-input-applied');
+            }, 1200);
+        }
+
+        function normalizeOutletMeta(raw) {
+            const src = raw || {};
+            const parsedId = parseInt(src.providerOutletDetailId ?? 0, 10);
+            return {
+                providerOutletDetailId: !Number.isNaN(parsedId) && parsedId > 0 ? parsedId : 0,
+                outletCode: String(src.outletCode ?? '').trim(),
+                outletName: String(src.outletName ?? '').trim(),
+                outletMarketName: String(src.outletMarketName ?? '').trim(),
+                divisionName: String(src.divisionName ?? '').trim(),
+                districtName: String(src.districtName ?? '').trim(),
+                thanaName: String(src.thanaName ?? '').trim(),
+                outletMobileNo: String(src.outletMobileNo ?? '').trim()
+            };
+        }
+
+        function getSelectedApiThanaInfo() {
+            const $ddl = $('#ddlApiThana');
+            const val = ($ddl.val() || '').trim();
+            if (!val) {
+                return {
+                    divisionName: '',
+                    districtName: '',
+                    thanaName: $ddl.find('option').length <= 1 ? stripThanaMetaSuffix(initialThanaName) : ''
+                };
+            }
+
+            const $selected = $ddl.find('option:selected');
+            return {
+                divisionName: ($selected.attr('data-division-name') || '').trim(),
+                districtName: ($selected.attr('data-district-name') || '').trim(),
+                thanaName: ($selected.attr('data-thana-name') || stripThanaMetaSuffix($selected.text())).trim()
+            };
+        }
+
+        function ensureTagSelected(targetSelector, value, shouldFlash) {
+            const val = String(value ?? '').trim();
+            if (!val) return;
+
+            const $target = $(targetSelector);
+            let matchedOption = null;
+
+            $target.find('option').each(function () {
+                const optVal = String($(this).val() || '').trim();
+                if (optVal.toLowerCase() === val.toLowerCase()) {
+                    matchedOption = this;
+                    return false;
+                }
+            });
+
+            if (matchedOption) {
+                $(matchedOption).prop('selected', true);
+            } else {
+                const $newOpt = $('<option></option>').attr('value', val).text(val).prop('selected', true);
+                $target.append($newOpt);
+            }
+
+            $target.trigger('change.select2');
+            if (shouldFlash) {
+                flashAppliedField($target.next('.select2-container').find('.select2-selection--multiple'));
+            }
+        }
+
+        function captureSelectedOutletMeta(outletName) {
+            const key = String(outletName ?? '').trim().toLowerCase();
+            if (!key) return;
+            const apiMeta = apiOutletMetaMap.get(key);
+            if (!apiMeta) return;
+
+            const existing = selectedOutletMetaMap.get(key);
+            const preservedId = existing && existing.providerOutletDetailId > 0 ? existing.providerOutletDetailId : 0;
+            selectedOutletMetaMap.set(key, Object.assign({}, apiMeta, { providerOutletDetailId: preservedId }));
+        }
+
+        function initSavedOutletDetails() {
+            if (!Array.isArray(initialOutletDetails) || initialOutletDetails.length === 0) return;
+
+            initialOutletDetails.forEach(function (row) {
+                const meta = normalizeOutletMeta(row);
+                if (meta.outletName) {
+                    const oKey = meta.outletName.toLowerCase();
+                    if (!selectedOutletMetaMap.has(oKey)) {
+                        selectedOutletMetaMap.set(oKey, meta);
+                    }
+                    ensureTagSelected('#ddlOutletNames', meta.outletName, false);
+                }
+            });
+        }
+
+        function collectOutletDetailsForSave() {
+            const selectedOutlets = ($('#ddlOutletNames').val() || [])
+                .map(function (v) { return String(v ?? '').trim(); })
+                .filter(Boolean);
+
+            const apiThanaInfo = getSelectedApiThanaInfo();
+            const apiMobileNo = ($('#txtApiMobileNo').val() || '').trim();
+            const details = [];
+
+            selectedOutlets.forEach(function (outletName) {
+                const oKey = outletName.toLowerCase();
+                const cached = selectedOutletMetaMap.get(oKey) || apiOutletMetaMap.get(oKey);
+
+                details.push({
+                    providerOutletDetailId: (cached && cached.providerOutletDetailId > 0) ? cached.providerOutletDetailId : 0,
+                    outletCode: (cached && cached.outletCode) || '',
+                    outletName: outletName,
+                    outletMarketName: (cached && cached.outletMarketName) || '',
+                    divisionName: (cached && cached.divisionName) || apiThanaInfo.divisionName,
+                    districtName: (cached && cached.districtName) || apiThanaInfo.districtName,
+                    thanaName: (cached && cached.thanaName) || apiThanaInfo.thanaName,
+                    outletMobileNo: (cached && cached.outletMobileNo) || apiMobileNo
+                });
+            });
+
+            return details;
+        }
+
+        function syncMultiSelectOptions(selector, apiMap) {
+            const $ddl = $(selector);
+            const existingSelected = ($ddl.val() || [])
+                .map(function (v) { return String(v ?? '').trim(); })
+                .filter(Boolean);
+
+            const selectedSet = new Set();
+            const mergedMap = new Map();
+            existingSelected.forEach(function (val) {
+                const key = val.toLowerCase();
+                selectedSet.add(key);
+                if (!mergedMap.has(key)) {
+                    mergedMap.set(key, val);
+                }
+            });
+
+            if (apiMap) {
+                apiMap.forEach(function (entry, key) {
+                    if (!mergedMap.has(key)) {
+                        mergedMap.set(key, entry.value);
+                    }
+                });
+            }
+
+            const optionsHtml = [];
+            mergedMap.forEach(function (val, key) {
+                const selectedAttr = selectedSet.has(key) ? ' selected="selected"' : '';
+                const safeVal = escapeHtml(val);
+                optionsHtml.push('<option value="' + safeVal + '"' + selectedAttr + '>' + safeVal + '</option>');
+            });
+
+            $ddl.html(optionsHtml.join('')).trigger('change.select2');
+        }
+
+        function updateApiSuggestionGroup(config, itemMap) {
+            const $suggestionSelect = $(config.suggestionSelect);
+            const optionsHtml = ['<option value="">' + escapeHtml(config.defaultOptionText) + '</option>'];
+
+            if (itemMap && itemMap.size > 0) {
+                itemMap.forEach(function (entry) {
+                    optionsHtml.push('<option value="' + escapeHtml(entry.value) + '">' + escapeHtml(entry.label) + '</option>');
+                });
+                $suggestionSelect.html(optionsHtml.join('')).val('').trigger('change.select2');
+                $(config.suggestionCount).text(itemMap.size);
+                $(config.suggestionWrap).show();
+                $(config.countBadge).text(itemMap.size + ' e-DMS').show();
+            } else {
+                $suggestionSelect.html(optionsHtml.join('')).val('').trigger('change.select2');
+                $(config.suggestionCount).text('0');
+                $(config.suggestionWrap).hide();
+                $(config.countBadge).hide().text('0 e-DMS');
+            }
+
+            syncMultiSelectOptions(config.targetSelect, itemMap || null);
+        }
+
+        const apiOutletGroupConfig = {
+            suggestionWrap: '#outletNameSuggestionWrap',
+            suggestionSelect: '#ddlOutletNameSuggestion',
+            suggestionCount: '#outletNameSuggestionCount',
+            countBadge: '#outletNameCountBadge',
+            targetSelect: '#ddlOutletNames',
+            defaultOptionText: '-- Select Outlet Name --'
+        };
+
+        function clearOutletSuggestions() {
+            apiOutletMetaMap.clear();
+            updateApiSuggestionGroup(apiOutletGroupConfig, null);
+        }
+
+        function fetchExternalOutletSuggestions(mobileNo, thanaName) {
+            const rawMobile = mobileNo === undefined ? ($('#txtApiMobileNo').val() || '') : String(mobileNo ?? '');
+            const cleanMobile = rawMobile.replace(/\D/g, '');
+            const cleanThana = String(thanaName === undefined ? getSelectedPureThanaName('#ddlApiThana') : (thanaName ?? '')).trim();
+
+            const hasValidMobile = cleanMobile.length >= 10;
+            const hasPartialMobile = cleanMobile.length > 0 && cleanMobile.length < 10;
+            const hasThana = cleanThana.length > 0;
+
+            if (hasPartialMobile || (!hasValidMobile && !hasThana)) {
+                lastQueriedKey = '';
+                clearOutletSuggestions();
+                return;
+            }
+
+            const effectiveMobile = hasValidMobile ? cleanMobile : '';
+            const queryKey = effectiveMobile + '|' + cleanThana.toLowerCase();
+            if (queryKey === lastQueriedKey) {
+                return;
+            }
+            lastQueriedKey = queryKey;
+            const seq = ++outletLookupSeq;
+
+            $.get('@Url.Action("GetExternalOutletInfo", "Provider")', { mobileNo: effectiveMobile, thanaName: cleanThana })
+                .done(function (res) {
+                    if (seq !== outletLookupSeq) return;
+
+                    if (!(res && res.success)) {
+                        clearOutletSuggestions();
+                        return;
+                    }
+
+                    const rows = Array.isArray(res.data) ? res.data : [];
+                    populateOutletSuggestionDropdowns(rows);
+                })
+                .fail(function () {
+                    if (seq !== outletLookupSeq) return;
+                    clearOutletSuggestions();
+                });
+        }
+
+        function populateOutletSuggestionDropdowns(rows) {
+            const outletMap = new Map();
+            apiOutletMetaMap.clear();
+
+            (rows || []).forEach(function (rawItem) {
+                const item = normalizeOutletMeta(rawItem);
+                const outletName = item.outletName;
+
+                if (outletName) {
+                    const oKey = outletName.toLowerCase();
+                    if (!outletMap.has(oKey)) {
+                        outletMap.set(oKey, { value: outletName, label: outletName });
+                        apiOutletMetaMap.set(oKey, item);
+                    }
+                }
+            });
+
+            updateApiSuggestionGroup(apiOutletGroupConfig, outletMap);
+        }
+
+        function initSelect2(selector) {
+            $(selector).select2({
+                width: '100%',
+                placeholder: $(selector).data('placeholder') || 'Select',
+                allowClear: true
+            });
+        }
+
+        function loadPrograms() {
+            const $ddl = $('#ddlProgram');
+            const selectedProgramId = '@selectedProgramId';
+            $ddl.empty().append('<option value="">Select program</option>');
+
+            $.get('@Url.Action("GetProgramDDL", "ProgramWiseProviderTagging")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (p) {
+                    const id = p.programId || p.ProgramId || '';
+                    const name = p.programName || p.ProgramName || '';
+                    if (!id) return;
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (selectedProgramId) {
+                    $ddl.val(selectedProgramId);
+                }
+
+                if ($.fn.select2) {
+                    $ddl.trigger('change');
+                }
+            });
+        }
+
+        function loadDoctorTypes() {
+            const $ddl = $('#ddlDoctorType');
+            const selectedId = '@selectedDoctorTypeId';
+            $ddl.empty().append('<option value="">Select doctor type</option>');
+
+            $.get('@Url.Action("GetDoctorTypeDDL", "Provider")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.doctorTypeId || item.DoctorTypeId || '';
+                    const name = item.doctorTypeName || item.DoctorTypeName || '';
+                    if (!id) return;
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (selectedId) {
+                    $ddl.val(selectedId);
+                }
+
+                if ($.fn.select2) {
+                    $ddl.trigger('change');
+                }
+            });
+        }
+
+        function loadAcademicQualifications() {
+            const $ddl = $('#ddlAcademicQualification');
+            const selectedId = '@selectedAcademicQualificationId';
+            $ddl.empty().append('<option value="">Select academic qualification</option>');
+
+            $.get('@Url.Action("GetAcademicQualificationDDL", "Provider")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.qualificationId || item.QualificationId || '';
+                    const name = item.qualificationName || item.QualificationName || '';
+                    if (!id) return;
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (selectedId) {
+                    $ddl.val(selectedId);
+                }
+
+                if ($.fn.select2) {
+                    $ddl.trigger('change');
+                }
+            });
+        }
+
+        function loadProfessionalQualifications() {
+            const $ddl = $('#ddlProfessionalQualification');
+            const selectedId = '@selectedProfessionalQualificationId';
+            $ddl.empty().append('<option value="">Select professional qualification</option>');
+
+            $.get('@Url.Action("GetProfessionalQualificationDDL", "Provider")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.qualificationId || item.QualificationId || '';
+                    const name = item.qualificationName || item.QualificationName || '';
+                    if (!id) return;
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (selectedId) {
+                    $ddl.val(selectedId);
+                }
+
+                if ($.fn.select2) {
+                    $ddl.trigger('change');
+                }
+            });
+        }
+
+        function loadThanas() {
+            const $ddlLocationThana = $('#ddlThana');
+            const $ddlApiThana = $('#ddlApiThana');
+            const selectedId = '@selectedThanaId';
+
+            $ddlLocationThana.empty().append('<option value="">Select thana</option>');
+            $ddlApiThana.empty().append('<option value="">Select thana</option>');
+
+            $.get('@Url.Action("GetThanaDDL", "Provider")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.thanaId || item.ThanaId || '';
+                    const name = item.thanaName || item.ThanaName || '';
+                    const divisionName = item.divisionName || item.DivisionName || '';
+                    const districtName = item.districtName || item.DistrictName || '';
+
+                    if (!id) return;
+
+                    const text = name + ' (Div: ' + divisionName + ', Dis: ' + districtName + ')';
+                    const optionHtml = '<option value="' + id + '" data-thana-name="' + escapeHtml(name) + '" data-division-name="' + escapeHtml(divisionName) + '" data-district-name="' + escapeHtml(districtName) + '">' + escapeHtml(text) + '</option>';
+                    $ddlLocationThana.append(optionHtml);
+                    $ddlApiThana.append(optionHtml);
+                });
+
+                if (selectedId) {
+                    $ddlLocationThana.val(selectedId);
+                    $ddlApiThana.val(selectedId);
+                }
+
+                if ($.fn.select2) {
+                    $ddlLocationThana.trigger('change.select2');
+                    $ddlApiThana.trigger('change.select2');
+                }
+            }).always(function () {
+                const initialApiDigits = ($('#txtApiMobileNo').val() || '').replace(/\D/g, '');
+                const initialPureThana = getSelectedPureThanaName('#ddlApiThana');
+                if (initialApiDigits.length >= 10 || (initialApiDigits.length === 0 && initialPureThana)) {
+                    fetchExternalOutletSuggestions(initialApiDigits, initialPureThana);
+                }
+            });
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function submitProviderUpdate() {
+            const $btn = $('#btnUpdateProvider');
+            const docTypeVal = $('#ddlDoctorType').val();
+            const acadQualVal = $('#ddlAcademicQualification').val();
+            const profQualVal = $('#ddlProfessionalQualification').val();
+            const thanaVal = $('#ddlThana').val();
+
+            const payload = {
+                providerId: parseInt($('#hdnProviderId').val() || '0', 10),
+                providerName: ($('#txtProviderName').val() || '').trim(),
+                basicTrainingDate: $('#txtBasicTrainingDate').val() || null,
+                mobileNo: ($('#txtMobileNo').val() || '').trim(),
+                programId: parseNullableInt($('#ddlProgram').val()),
+                presentAddress: ($('#txtAddress').val() || '').trim(),
+                tradeLicense: ($('#txtTradeLicense').val() || '').trim(),
+                nid: ($('#txtNid').val() || '').trim(),
+                doctorTypeId: parseNullableInt(docTypeVal),
+                doctorTypeText: docTypeVal ? ($('#ddlDoctorType option:selected').text() || '').trim() : '',
+                isTFOS: $('#chkTfos').is(':checked'),
+                focalPersonName: ($('#txtFocalPersonName').val() || '').trim(),
+                focalPersonMobileNo: ($('#txtFocalPersonMobileNo').val() || '').trim(),
+                instituteNGOAddress: ($('#txtInstituteNgoAddress').val() || '').trim(),
+                instituteFocalPersonName: ($('#txtInstituteFocalPersonName').val() || '').trim(),
+                instituteFocalPersonMobileNo: ($('#txtInstituteFocalPersonMobileNo').val() || '').trim(),
+                gender: ($('#txtGender').val() || '').trim(),
+                dateOfBirth: $('#txtDateOfBirth').val() || null,
+                email: ($('#txtEmail').val() || '').trim(),
+                maritalStatus: ($('#txtMaritalStatus').val() || '').trim(),
+                academicQualificationId: parseNullableInt(acadQualVal),
+                academicQualificationName: acadQualVal ? ($('#ddlAcademicQualification option:selected').text() || '').trim() : '',
+                professionalQualificationId: parseNullableInt(profQualVal),
+                professionalQualificationName: profQualVal ? ($('#ddlProfessionalQualification option:selected').text() || '').trim() : '',
+                thanaId: parseNullableInt(thanaVal),
+                thanaName: thanaVal ? ($('#ddlThana option:selected').text() || '').trim() : '',
+                unionName: ($('#txtUnionName').val() || '').trim(),
+                ucc: ($('#txtUCC').val() || '').trim(),
+                outlet: ($('#txtOutlet').val() || '').trim(),
+                wardOrMarket: ($('#txtWardOrMarket').val() || '').trim(),
+                remarks: ($('#txtRemarks').val() || '').trim(),
+                isActive: $('#chkIsActive').is(':checked'),
+                outletDetails: collectOutletDetailsForSave()
+            };
+
+            if (!payload.providerId || !payload.providerName) {
+                showProviderUpdateMessage(false, 'Provider Name is required.');
+                return;
+            }
+
+            if (payload.mobileNo && payload.mobileNo !== window._initialMobileNo && !/^\d{11}$/.test(payload.mobileNo)) {
+                showProviderUpdateMessage(false, 'Mobile No must be exactly 11 digits.');
+                return;
+            }
+
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                url: '@Url.Action("UpdateProviderMaster", "Provider")',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload)
+            }).done(function (res) {
+                const ok = !!(res && (res.success || res.Success));
+                const message = (res && (res.message || res.Message)) || (ok ? 'Provider updated successfully.' : 'Failed to update provider.');
+
+                if (ok) {
+                    showProviderUpdateMessage(true, message, function () {
+                        window.location.href = '@Url.Action("ProviderMasterList", "Provider")';
+                    });
+                    return;
+                }
+
+                showProviderUpdateMessage(false, message);
+            }).fail(function () {
+                showProviderUpdateMessage(false, 'Failed to update provider.');
+            }).always(function () {
+                $btn.prop('disabled', false);
+            });
+        }
+
+        function parseNullableInt(value) {
+            const text = String(value ?? '').trim();
+            if (!text) return null;
+            const parsed = parseInt(text, 10);
+            return Number.isNaN(parsed) ? null : parsed;
+        }
+
+        function showProviderUpdateMessage(isSuccess, message, onClose) {
+            if (window.Swal) {
+                Swal.fire({
+                    icon: isSuccess ? 'success' : 'error',
+                    iconColor: isSuccess ? '#22c55e' : '#ef4444',
+                    title: isSuccess ? 'Updated' : 'Error',
+                    text: message,
+                    buttonsStyling: false,
+                    showConfirmButton: !isSuccess,
+                    timer: isSuccess ? 1200 : undefined,
+                    timerProgressBar: !!isSuccess,
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                }).then(function () {
+                    if (typeof onClose === 'function') onClose();
+                });
+                return;
+            }
+
+            alert(message);
+            if (typeof onClose === 'function') onClose();
+        }
+    </script>
+}

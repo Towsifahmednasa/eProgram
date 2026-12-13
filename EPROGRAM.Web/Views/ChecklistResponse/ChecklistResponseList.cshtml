@@ -1,0 +1,1721 @@
+@{
+    ViewBag.Title = "Checklist Response List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+
+    .epg-pager-btn {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-radius: .5rem;
+    }
+
+    .epg-page-size {
+        width: 90px;
+        min-width: 90px;
+    }
+
+    .epg-col-tools .dropdown-menu {
+        width: 320px;
+    }
+
+    .epg-col-tools-list {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .epg-col-tools-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .epg-col-tools-item:last-child {
+        border-bottom: 0;
+    }
+
+    .epg-col-tools-handle {
+        cursor: move;
+        color: #6b7280;
+    }
+
+    .checklist-table-wrap {
+        min-height: 320px;
+        position: relative;
+    }
+
+    .loader {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-block;
+        position: relative;
+        border-top: 4px solid #ffffff;
+        border-right: 4px solid transparent;
+        box-sizing: border-box;
+        animation: checklistRotation 1s linear infinite;
+    }
+
+    .loader::after {
+        content: '';
+        box-sizing: border-box;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border-left: 4px solid #ff5b1f;
+        border-bottom: 4px solid transparent;
+        animation: checklistRotation .5s linear infinite reverse;
+    }
+
+    .checklist-body-loader {
+        position: sticky;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        min-height: 260px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        background: linear-gradient(180deg, rgba(248, 251, 255, 0.98) 0%, rgba(255, 255, 255, 0.98) 100%);
+        z-index: 11;
+        border-top: 1px solid #dbe3f1;
+    }
+
+    .checklist-body-loader.show {
+        display: flex;
+    }
+
+    .checklist-table-loading-text {
+        color: #5b6b88;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+
+    @@keyframes checklistRotation {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h5 class="mb-1">Checklist Response List</h5>
+                        <small class="text-muted">Filter by date and search providers.</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-light btn-sm" id="btnResetFilters">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnApplyFilters">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <div class="dropdown epg-col-tools" data-bs-auto-close="outside">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                                    data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools" data-bs-auto-close="outside">
+                                <div class="small text-muted px-2 mb-2">Show/Hide + Drag to reorder</div>
+                                <div id="columnToolsList" class="epg-col-tools-list"></div>
+                                <div class="d-flex justify-content-end pt-2">
+                                    <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 filter-compact" data-placeholder="All programs" data-allow-clear="true">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">User</label>
+                                <select id="ddlUser" class="form-select form-select-sm select2 filter-compact" data-placeholder="All users" data-allow-clear="true">
+                                    <option value="">All users</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">From Date</label>
+                                <input type="date" id="fromDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">To Date</label>
+                                <input type="date" id="toDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices" data-allow-clear="true">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices" data-allow-clear="true">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices" data-allow-clear="true">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Division</label>
+                                <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions" data-allow-clear="true">
+                                    <option value="">All divisions</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts" data-allow-clear="true">
+                                    <option value="">All districts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlGeoThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas" data-allow-clear="true">
+                                    <option value="">All thanas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0">Search</label>
+                </div>
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-light border-0">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text"
+                           id="txtSearch"
+                           class="form-control border-0"
+                           placeholder="Search by provider / code / mobile / program..." />
+                </div>
+
+                <div class="table-responsive border rounded-3 checklist-table-wrap">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblChecklistResponse">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;" data-col-id="sl">SL</th>
+                                <th data-col-id="providerCode">Provider Code</th>
+                                <th data-col-id="providerName">Provider Name</th>
+                                <th data-col-id="program">Program</th>
+                                <th data-col-id="userName">User Name</th>
+                                <th data-col-id="setName">Set Name</th>
+                                <th data-col-id="mobile">Mobile</th>
+                                <th data-col-id="presentAddress">Present Address</th>
+                                <th data-col-id="responseDate">Response Date</th>
+                                <th data-col-id="division">Division</th>
+                                <th data-col-id="district">District</th>
+                                <th data-col-id="upazila">Upazila</th>
+                                <th data-col-id="unionName">Union/Pourashava/City Corporation</th>
+                                <th data-col-id="wardOrMarket">Ward / Market</th>
+                                <th data-col-id="location">Location</th>
+                                <th style="width:90px;" data-col-id="map">Map</th>
+                                <th data-col-id="remarks">Remarks</th>
+                                <th style="width:120px;" data-col-id="action">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="18" class="text-center text-muted py-3">Loading data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="checklist-body-loader" id="checklistBodyLoader">
+                        <span class="loader"></span>
+                        <div class="checklist-table-loading-text">Loading checklist responses...</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2 gap-2">
+                    <small class="text-muted mb-0">
+                        Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                        <span id="totalCount">0</span> providers
+                    </small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">Rows per page</span>
+                            <select id="ddlPageSize" class="form-select form-select-sm epg-page-size">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+
+                        <button type="button"
+                                id="btnPrevPage"
+                                class="btn btn-outline-primary btn-sm epg-pager-btn"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Previous page">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+
+                        <span class="small text-muted" id="pageLabel">Page 1 of 1</span>
+
+                        <button type="button"
+                                id="btnNextPage"
+                                class="btn btn-outline-primary btn-sm epg-pager-btn"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Next page">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        :root {
+            --checklist-modal-offset: 132px;
+        }
+
+        #submissionModal .modal-dialog {
+            margin-top: var(--checklist-modal-offset);
+        }
+
+        @@media (max-width: 767.98px) {
+            #submissionModal .modal-dialog {
+                margin-top: 104px;
+            }
+        }
+
+        .date-match-select2 {
+            box-sizing: border-box;
+            height: calc(1.5em + .4rem + 2px);
+            padding: .2rem .45rem;
+            line-height: 1.5;
+            padding-right: 2rem;
+            width: 100%;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .4rem + 2px);
+            padding: .2rem .45rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: calc(1.5em + .4rem);
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: calc(1.5em + .4rem + 2px);
+            right: .5rem;
+        }
+
+        .filter-compact {
+            min-height: calc(1.5em + .4rem + 2px);
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute;
+            right: 1.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-right: 2.25rem;
+        }
+
+        .checklist-map-btn {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid #cfe0f5;
+            background: linear-gradient(135deg, #eff6ff 0%, #dbeafe 100%);
+            color: #1d4ed8;
+            box-shadow: 0 8px 18px rgba(37, 99, 235, .12);
+        }
+
+        .checklist-map-btn:hover {
+            color: #1e40af;
+            border-color: #93c5fd;
+            background: linear-gradient(135deg, #dbeafe 0%, #bfdbfe 100%);
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+
+    <script>
+                let allRows = [];
+                let searchText = "";
+                let pageSize = 10;
+                let currentPage = 1;
+                let totalPagesCache = 1;
+                let lastSubmissionRows = [];
+                let lastSubmissionHeader = null;
+                let userLookup = [];
+                let geoThanaLookup = [];
+                let g_columnOrder = [];
+                let g_columnHidden = new Set();
+                let g_columnDefaultOrder = [];
+                let permittedFilters = {
+                    programs: [],
+                    divisionalOffices: [],
+                    regionalOffices: [],
+                    areaOffices: [],
+                    divisions: [],
+                    districts: [],
+                    thanas: []
+                };
+                const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+
+                $(function () {
+                    initSelect2();
+                    setDefaultDates();
+                    $.when(loadPermittedDropdowns()).always(function () {
+                        $.when(loadUsers()).always(loadProviderList);
+                    });
+
+                    $('#ddlProgram').on('change', function () {
+                        loadUsers();
+                    });
+
+                    $('#ddlDivisionalOffice').on('change', function () {
+                        loadRegionalOffices();
+                        loadAreaOffices();
+                        loadUsers();
+                    });
+
+                    $('#ddlRegionalOffice').on('change', function () {
+                        loadAreaOffices();
+                        loadUsers();
+                    });
+
+                    $('#ddlAreaOffice').on('change', function () {
+                        loadDistrictsForDivision();
+                        loadThanasForDistrict();
+                        loadUsers();
+                    });
+
+                    $('#ddlGeoDivision').on('change', function () {
+                        loadDistrictsForDivision();
+                        loadThanasForDistrict();
+                    });
+
+                    $('#ddlGeoDistrict').on('change', function () {
+                        loadThanasForDistrict();
+                    });
+
+                    // User dropdown auto-populate off (per request)
+                    // $('#ddlUser').on('change', function () {
+                    //     const userId = $(this).val();
+                    //     if (userId) {
+                    //         loadUserOffices(userId);
+                    //     } else {
+                    //         $('#ddlDivisionalOffice').val('');
+                    //         clearRegional();
+                    //         clearAreaOffice();
+                    //         if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+                    //         if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+                    //         if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+                    //     }
+                    // });
+
+                    $('#btnApplyFilters').on('click', function () {
+                        loadProviderList();
+                    });
+
+                    $('#btnResetFilters').on('click', function () {
+                        resetFilters();
+                        loadProviderList();
+                    });
+
+                    $('#txtSearch').on('keyup', function () {
+                        searchText = $(this).val().toLowerCase();
+                        currentPage = 1;
+                        renderTable();
+                    });
+
+                    $('#ddlPageSize').on('change', function () {
+                        pageSize = parseInt($(this).val() || '10', 10);
+                        currentPage = 1;
+                        renderTable();
+                    });
+
+                    $('#btnPrevPage').on('click', function () {
+                        if (currentPage > 1) { currentPage--; renderTable(); }
+                    });
+
+                    $('#btnNextPage').on('click', function () {
+                        if (currentPage < totalPagesCache) { currentPage++; renderTable(); }
+                    });
+
+                    $('#btnSubmissionExcel').on('click', function () {
+                        exportSubmissionToCsv();
+                    });
+
+                    $('#btnSubmissionPrint').on('click', function () {
+                        printSubmission();
+                    });
+
+                    $('#btnExportExcel').on('click', function () {
+                        exportVisibleToCsv('ChecklistResponseList.csv');
+                    });
+
+                    initColumnTools();
+                });
+
+                function renderInlineListMessage(message) {
+                    hideTableLoading();
+                    const tbody = $('#tblChecklistResponse tbody');
+                    const msg = (message || 'No data found.').toString();
+                    tbody.html(`<tr><td colspan="18" class="text-center text-muted py-3">${escapeHtml(msg)}</td></tr>`);
+                    allRows = [];
+                    currentPage = 1;
+                    $('#totalCount').text(0);
+                    $('#showFrom').text(0);
+                    $('#showTo').text(0);
+                    $('#pageLabel').text('Page 1 of 1');
+                    setPagerState(1, 1);
+                }
+
+                function loadProviderList() {
+                    const tbody = $('#tblChecklistResponse tbody');
+                    showTableLoading();
+
+                    if (!(canView === true || canView === 'true')) {
+                        renderInlineListMessage('You do not have view permission.');
+                        return;
+                    }
+
+                    const payload = buildFilters();
+
+                    $.get('@Url.Action("GetProviderList", "ChecklistResponse")', payload, function (res) {
+                        if (res && res.success) {
+                            let data = res.data || [];
+
+                            if (typeof data === "string") {
+                                try { data = JSON.parse(data); }
+                                catch (e) { console.error("res.data JSON parse failed:", e, data); data = []; }
+                            }
+
+                            if (!Array.isArray(data)) {
+                                console.warn("res.data is not an array:", data);
+                                data = [];
+                            }
+
+                            allRows = data;
+                            currentPage = 1;
+                            try {
+                                renderTable();
+                            } catch (e) {
+                                console.error("Checklist response render failed:", e);
+                                allRows = [];
+                                renderInlineListMessage('Failed to render checklist response data.');
+                            }
+                        } else {
+                            const msg = (res && res.message) || 'Failed to load provider list.';
+                            if (msg.toLowerCase().indexOf('view permission') !== -1) {
+                                renderInlineListMessage(msg);
+                                return;
+                            }
+
+                            showError(msg);
+                            tbody.html('<tr><td colspan="18" class="text-center text-muted py-3">No data found.</td></tr>');
+                        }
+                    }).fail(function (xhr) {
+                        console.error("GetProviderList failed:", xhr);
+                        showError('Server error. Please try again later.');
+                        tbody.html('<tr><td colspan="18" class="text-center text-muted py-3">No data found.</td></tr>');
+                    }).always(function () {
+                        hideTableLoading();
+                    });
+                }
+
+                function renderTable() {
+                    hideTableLoading();
+                    const tbody = $('#tblChecklistResponse tbody');
+                    tbody.empty();
+
+                    const data = getFilteredRows();
+                    const total = data.length;
+                    $('#totalCount').text(total);
+
+                    if (total === 0) {
+                        $('#showFrom').text(0);
+                        $('#showTo').text(0);
+                        $('#pageLabel').text('Page 1 of 1');
+                        setPagerState(1, 1);
+                        tbody.append('<tr><td colspan="18" class="text-center text-muted py-3">No records match your search.</td></tr>');
+                        return;
+                    }
+
+                    const totalPages = Math.max(1, Math.ceil(total / pageSize));
+                    totalPagesCache = totalPages;
+                    if (currentPage > totalPages) currentPage = totalPages;
+
+                    const startIndex = (currentPage - 1) * pageSize;
+                    const endIndex = Math.min(startIndex + pageSize, total);
+                    const pageItems = data.slice(startIndex, endIndex);
+
+                    $('#showFrom').text(startIndex + 1);
+                    $('#showTo').text(endIndex);
+                    $('#pageLabel').text(`Page ${currentPage} of ${totalPages}`);
+                    setPagerState(currentPage, totalPages);
+
+                    $.each(pageItems, function (i, row) {
+                        const submissionId = row.submissionId ?? row.SubmissionId ?? '';
+
+                        const providerCode = row.providerCode ?? row.ProviderCode ?? '';
+                        const providerName = row.providerName ?? row.ProviderName ?? '';
+                        const program = row.programName ?? row.ProgramName ?? '';
+                        const userName = row.userName ?? row.UserName ?? '';
+                        const setName = row.setName ?? row.SetName ?? '';
+                        const mobile = row.mobileNoNorm ?? row.MobileNoNorm ?? '';
+                        const presentAddress = row.presentAddress ?? row.PresentAddress ?? '';
+                        const division = row.division ?? row.Division ?? '';
+                        const district = row.district ?? row.District ?? '';
+                        const upazila = row.upazila ?? row.Upazila ?? '';
+                        const unionName = row.unionName ?? row.UnionName ?? '';
+                        const wardOrMarket = row.wardOrMarket ?? row.WardOrMarket ?? '';
+                        const location = row.location ?? row.Location ?? '';
+                        const latitude = row.latitude ?? row.Latitude ?? '';
+                        const longitude = row.longitude ?? row.Longitude ?? '';
+                        const remarks = row.remarks ?? row.Remarks ?? '';
+                        const responseRaw = row.submittedAt ?? row.SubmittedAt
+                            ?? row.entryDateTime ?? row.EntryDateTime
+                            ?? row.submissionDate ?? row.SubmissionDate
+                            ?? row.entryDate ?? row.EntryDate
+                            ?? row.createdAt ?? row.CreatedAt;
+                        const responseDate = formatDisplayDate(responseRaw);
+
+                        const tr = `
+                            <tr>
+                                <td data-col-id="sl">${startIndex + i + 1}</td>
+                                <td data-col-id="providerCode">${escapeHtml(providerCode)}</td>
+                                <td data-col-id="providerName">${escapeHtml(providerName)}</td>
+                                <td data-col-id="program">${escapeHtml(program)}</td>
+                                <td data-col-id="userName">${escapeHtml(userName)}</td>
+                                <td data-col-id="setName">${escapeHtml(setName)}</td>
+                                <td data-col-id="mobile">${escapeHtml(mobile)}</td>
+                                <td data-col-id="presentAddress">${escapeHtml(presentAddress)}</td>
+                                <td data-col-id="responseDate">${escapeHtml(responseDate)}</td>
+                                <td data-col-id="division">${escapeHtml(division)}</td>
+                                <td data-col-id="district">${escapeHtml(district)}</td>
+                                <td data-col-id="upazila">${escapeHtml(upazila)}</td>
+                                <td data-col-id="unionName">${escapeHtml(unionName)}</td>
+                                <td data-col-id="wardOrMarket">${escapeHtml(wardOrMarket)}</td>
+                                <td data-col-id="location">${escapeHtml(location)}</td>
+                                <td data-col-id="map">${buildMapButton(latitude, longitude, location)}</td>
+                                <td data-col-id="remarks">${escapeHtml(remarks)}</td>
+                                <td data-col-id="action">
+                                    ${(canView === true || canView === 'true')
+                                        ? `<button class="btn btn-sm btn-outline-primary" type="button"
+                                            onclick="openSubmissionModal(${submissionId || 'null'}, '${escapeHtml(providerCode)}')">
+                                            View
+                                        </button>`
+                                        : ''}
+                                </td>
+                            </tr>`;
+                        tbody.append(tr);
+                    });
+
+                    applyColumnOrder(g_columnOrder);
+                    applyHiddenColumns();
+                }
+
+                function setPagerState(page, totalPages) {
+                    $('#btnPrevPage').prop('disabled', page <= 1);
+                    $('#btnNextPage').prop('disabled', page >= totalPages);
+                }
+
+                function showTableLoading() {
+                    $('#tblChecklistResponse tbody').empty();
+                    $('#checklistBodyLoader').addClass('show');
+                }
+
+                function hideTableLoading() {
+                    $('#checklistBodyLoader').removeClass('show');
+                }
+
+                function buildMapButton(latitude, longitude, location) {
+                    const mapUrl = getMapUrl(latitude, longitude, location);
+                    if (!mapUrl) return '<span class="text-muted small">-</span>';
+
+                    return `<button class="btn btn-sm checklist-map-btn" type="button" onclick="openChecklistMap('${escapeJs(mapUrl)}')" title="Open map">
+                                <i class="ri-map-pin-2-fill"></i>
+                            </button>`;
+                }
+
+                function getMapUrl(latitude, longitude, location) {
+                    const lat = Number(latitude);
+                    const lng = Number(longitude);
+                    if (isFinite(lat) && isFinite(lng)) {
+                        return `https://www.google.com/maps?q=${lat},${lng}`;
+                    }
+
+                    const text = String(location || '').trim();
+                    if (!text) return '';
+
+                    const match = text.match(/(-?\d+(?:\.\d+)?)\s*,\s*(-?\d+(?:\.\d+)?)/);
+                    if (!match) return '';
+
+                    const parsedLat = Number(match[1]);
+                    const parsedLng = Number(match[2]);
+                    if (!isFinite(parsedLat) || !isFinite(parsedLng)) return '';
+
+                    return `https://www.google.com/maps?q=${parsedLat},${parsedLng}`;
+                }
+
+                window.openChecklistMap = function (url) {
+                    if (!url) return;
+                    window.open(url, '_blank', 'noopener');
+                };
+
+                function getFilteredRows() {
+                    if (!Array.isArray(allRows)) return [];
+
+                    const term = (searchText || '').trim();
+                    const fromDate = $('#fromDate').val() || '';
+                    const toDate = $('#toDate').val() || '';
+
+                    let data = allRows;
+
+                    if (fromDate || toDate) {
+                        data = data.filter(function (row) {
+                            const raw = row.submittedAt ?? row.SubmittedAt
+                                ?? row.entryDateTime ?? row.EntryDateTime
+                                ?? row.submissionDate ?? row.SubmissionDate
+                                ?? row.entryDate ?? row.EntryDate
+                                ?? row.createdAt ?? row.CreatedAt;
+
+                            const dt = parseDate(raw);
+                            if (!dt) return true;
+
+                            const key = toDateKey(dt);
+                            if (fromDate && key < fromDate) return false;
+                            if (toDate && key > toDate) return false;
+                            return true;
+                        });
+                    }
+
+                    if (!term) return data;
+
+                    return data.filter(function (row) {
+                        const providerName = (row.providerName ?? row.ProviderName ?? '').toString().toLowerCase();
+                        const providerCode = (row.providerCode ?? row.ProviderCode ?? '').toString().toLowerCase();
+                        const mobile = (row.mobileNoNorm ?? row.MobileNoNorm ?? '').toString().toLowerCase();
+                        const program = (row.programName ?? row.ProgramName ?? '').toString().toLowerCase();
+                        const userName = (row.userName ?? row.UserName ?? '').toString().toLowerCase();
+                        const setName = (row.setName ?? row.SetName ?? '').toString().toLowerCase();
+                        const address = (row.presentAddress ?? row.PresentAddress ?? '').toString().toLowerCase();
+                        const division = (row.division ?? row.Division ?? '').toString().toLowerCase();
+                        const district = (row.district ?? row.District ?? '').toString().toLowerCase();
+                        const upazila = (row.upazila ?? row.Upazila ?? '').toString().toLowerCase();
+                        const unionName = (row.unionName ?? row.UnionName ?? '').toString().toLowerCase();
+                        const ward = (row.wardOrMarket ?? row.WardOrMarket ?? '').toString().toLowerCase();
+                        const remarks = (row.remarks ?? row.Remarks ?? '').toString().toLowerCase();
+
+                        return providerName.includes(term)
+                            || providerCode.includes(term)
+                            || mobile.includes(term)
+                            || program.includes(term)
+                            || userName.includes(term)
+                            || setName.includes(term)
+                            || address.includes(term)
+                            || division.includes(term)
+                            || district.includes(term)
+                            || upazila.includes(term)
+                            || unionName.includes(term)
+                            || ward.includes(term)
+                            || remarks.includes(term);
+                    });
+                }
+
+                function setDefaultDates() {
+                    $('#fromDate').val('');
+                    $('#toDate').val('');
+                }
+
+                function resetFilters() {
+                    setDefaultDates();
+                    $('#ddlUser').val('');
+                    $('#ddlProgram').val('');
+                    $('#ddlDivisionalOffice').val('');
+                    $('#ddlRegionalOffice').val('');
+                    $('#ddlAreaOffice').val('');
+                    $('#ddlGeoDivision').val('');
+                    $('#ddlGeoDistrict').val('');
+                    $('#ddlGeoThana').val('');
+                    loadRegionalOffices();
+                    loadAreaOffices();
+                    loadDistrictsForDivision();
+                    loadThanasForDistrict();
+                    if ($.fn.select2) $('#ddlUser').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlGeoDivision').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlGeoDistrict').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlGeoThana').trigger('change.select2');
+                    $('#txtSearch').val('');
+                    searchText = '';
+                    currentPage = 1;
+                    loadUsers();
+                }
+
+                function formatInputDate(d) {
+                    const year = d.getFullYear();
+                    const month = String(d.getMonth() + 1).padStart(2, '0');
+                    const day = String(d.getDate()).padStart(2, '0');
+                    return `${year}-${month}-${day}`;
+                }
+
+                function formatDisplayDate(val) {
+                    if (!val) return '';
+                    const d = new Date(val);
+                    if (isNaN(d.getTime())) return String(val);
+                    return d.toLocaleDateString('en-GB');
+                }
+
+                function parseDate(val) {
+                    if (!val) return null;
+                    const d = new Date(val);
+                    return isNaN(d.getTime()) ? null : d;
+                }
+
+                function buildFilters() {
+                    return {
+                        fromDate: $('#fromDate').val() || null,
+                        toDate: $('#toDate').val() || null,
+                        programId: $('#ddlProgram').val() || null,
+                        userId: $('#ddlUser').val() || null,
+                        divisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                        regionalOfficeId: $('#ddlRegionalOffice').val() || null,
+                        areaOfficeId: $('#ddlAreaOffice').val() || null,
+                        divisionId: $('#ddlGeoDivision').val() || null,
+                        districtId: $('#ddlGeoDistrict').val() || null,
+                        thanaId: $('#ddlGeoThana').val() || null
+                    };
+                }
+
+                function toDateKey(val) {
+                    const dObj = new Date(val);
+                    if (isNaN(dObj.getTime())) return '';
+                    return dObj.toISOString().substring(0, 10);
+                }
+
+                function escapeHtml(text) {
+                    if (text === null || text === undefined) return '';
+                    return text.toString()
+                        .replace(/&/g, "&amp;")
+                        .replace(/"/g, "&quot;")
+                        .replace(/'/g, "&#39;")
+                        .replace(/</g, "&lt;")
+                        .replace(/>/g, "&gt;");
+                }
+
+                // Column tools: build list, toggle show/hide, and drag-drop reorder in UI.
+                function initColumnTools() {
+                    const $headerCells = $('#tblChecklistResponse thead th[data-col-id]');
+                    g_columnDefaultOrder = $headerCells.map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    g_columnOrder = g_columnDefaultOrder.slice();
+                    g_columnHidden = new Set();
+
+                    buildColumnToolsList();
+                    bindColumnToolsEvents();
+                    initColumnSortable();
+                }
+
+                function buildColumnToolsList() {
+                    const $list = $('#columnToolsList');
+                    $list.empty();
+
+                    g_columnOrder.forEach(function (colId) {
+                        const $th = $('#tblChecklistResponse thead th[data-col-id="' + colId + '"]');
+                        const label = $th.text().trim();
+                        const checked = !g_columnHidden.has(colId);
+
+                        const item = `
+                            <div class="epg-col-tools-item" data-col-id="${colId}">
+                                <i class="ri-drag-move-2-line epg-col-tools-handle"></i>
+                                <input class="form-check-input me-1 epg-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                                <span class="small">${escapeHtml(label)}</span>
+                            </div>`;
+                        $list.append(item);
+                    });
+
+                    initColumnListSortable();
+                }
+
+                function bindColumnToolsEvents() {
+                    $('#columnToolsList').on('click', '.epg-col-tools-item', function (e) {
+                        if ($(e.target).is('input, label, i, svg, path')) return;
+                        const $checkbox = $(this).find('.epg-col-toggle');
+                        if ($checkbox.length) {
+                            $checkbox.prop('checked', !$checkbox.prop('checked')).trigger('change');
+                        }
+                    });
+
+                    $('#columnToolsList').on('change', '.epg-col-toggle', function () {
+                        const colId = $(this).closest('[data-col-id]').data('col-id');
+                        if (this.checked) g_columnHidden.delete(colId);
+                        else g_columnHidden.add(colId);
+                        applyHiddenColumns();
+                    });
+
+                    $('#btnColumnReset').on('click', function () {
+                        g_columnOrder = g_columnDefaultOrder.slice();
+                        g_columnHidden = new Set();
+                        applyColumnOrder(g_columnOrder);
+                        applyHiddenColumns();
+                        buildColumnToolsList();
+                    });
+                }
+
+                function initColumnSortable() {
+                    const headerRow = document.querySelector('#tblChecklistResponse thead tr');
+                    if (!headerRow) return;
+
+                    Sortable.create(headerRow, {
+                        animation: 150,
+                        draggable: 'th',
+                        onEnd: function () {
+                            g_columnOrder = $('#tblChecklistResponse thead th[data-col-id]').map(function () {
+                                return $(this).data('col-id');
+                            }).get();
+                            applyColumnOrder(g_columnOrder);
+                            buildColumnToolsList();
+                        }
+                    });
+                }
+
+                function initColumnListSortable() {
+                    const list = document.getElementById('columnToolsList');
+                    if (!list) return;
+
+                    Sortable.create(list, {
+                        animation: 150,
+                        handle: '.epg-col-tools-handle',
+                        onEnd: function () {
+                            g_columnOrder = $('#columnToolsList [data-col-id]').map(function () {
+                                return $(this).data('col-id');
+                            }).get();
+                            applyColumnOrder(g_columnOrder);
+                        }
+                    });
+                }
+
+                function applyColumnOrder(order) {
+                    if (!order || !order.length) return;
+
+                    const $headerRow = $('#tblChecklistResponse thead tr');
+                    order.forEach(function (colId) {
+                        $headerRow.append($headerRow.find('th[data-col-id="' + colId + '"]'));
+                    });
+
+                    $('#tblChecklistResponse tbody tr').each(function () {
+                        const $row = $(this);
+                        order.forEach(function (colId) {
+                            $row.append($row.find('td[data-col-id="' + colId + '"]'));
+                        });
+                    });
+                }
+
+                function applyHiddenColumns() {
+                    const allCols = $('#tblChecklistResponse thead th[data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+
+                    allCols.forEach(function (colId) {
+                        const show = !g_columnHidden.has(colId);
+                        $('#tblChecklistResponse thead th[data-col-id="' + colId + '"]').toggle(show);
+                        $('#tblChecklistResponse tbody td[data-col-id="' + colId + '"]').toggle(show);
+                    });
+                }
+
+                function exportVisibleToCsv(fileName) {
+                    const $table = $('#tblChecklistResponse');
+                    const visibleHeaders = $table.find('thead th[data-col-id]:visible');
+
+                    if (!visibleHeaders.length) return;
+
+                    const colIds = [];
+                    const headers = [];
+                    visibleHeaders.each(function () {
+                        colIds.push($(this).data('col-id'));
+                        headers.push($(this).text().trim());
+                    });
+
+                    const rows = getFilteredRows();
+                    const lines = [];
+                    lines.push(headers.map(csvEscape).join(','));
+
+                    rows.forEach(function (r, idx) {
+                        const cells = colIds.map(function (colId) {
+                            return csvEscape(getExportValue(r, colId, idx));
+                        });
+                        lines.push(cells.join(','));
+                    });
+
+                    const csv = lines.join('\r\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName || 'ChecklistResponseList.csv';
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }
+
+                function getExportValue(r, colId, idx) {
+                    switch (colId) {
+                        case 'sl': return (idx + 1);
+                        case 'providerCode': return r.providerCode ?? r.ProviderCode ?? '';
+                        case 'providerName': return r.providerName ?? r.ProviderName ?? '';
+                        case 'program': return r.programName ?? r.ProgramName ?? '';
+                        case 'userName': return r.userName ?? r.UserName ?? '';
+                        case 'setName': return r.setName ?? r.SetName ?? '';
+                        case 'mobile': return r.mobileNoNorm ?? r.MobileNoNorm ?? '';
+                        case 'presentAddress': return r.presentAddress ?? r.PresentAddress ?? '';
+                        case 'responseDate': return formatDisplayDate(r.submittedAt ?? r.SubmittedAt ?? r.entryDateTime ?? r.EntryDateTime ?? r.submissionDate ?? r.SubmissionDate ?? r.entryDate ?? r.EntryDate ?? r.createdAt ?? r.CreatedAt);
+                        case 'division': return r.division ?? r.Division ?? '';
+                        case 'district': return r.district ?? r.District ?? '';
+                        case 'upazila': return r.upazila ?? r.Upazila ?? '';
+                        case 'unionName': return r.unionName ?? r.UnionName ?? '';
+                        case 'wardOrMarket': return r.wardOrMarket ?? r.WardOrMarket ?? '';
+                        case 'location': return r.location ?? r.Location ?? '';
+                        case 'map': return getMapUrl(r.latitude ?? r.Latitude ?? '', r.longitude ?? r.Longitude ?? '', r.location ?? r.Location ?? '');
+                        case 'remarks': return r.remarks ?? r.Remarks ?? '';
+                        case 'action': return '';
+                        default: return '';
+                    }
+                }
+
+                function csvEscape(val) {
+                    const s = val === null || val === undefined ? '' : String(val);
+                    if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                        return '"' + s.replace(/"/g, '""') + '"';
+                    }
+                    return s;
+                }
+
+                function escapeJs(text) {
+                    return String(text ?? '')
+                        .replace(/\\/g, '\\\\')
+                        .replace(/'/g, "\\'");
+                }
+
+                function loadPermittedDropdowns() {
+                    return $.get('@Url.Action("GetPermittedDropdowns", "ChecklistResponse")', function (res) {
+                        const ok = res && (res.success ?? res.Success);
+                        if (!ok) {
+                            showError(res?.message || res?.Message || 'Failed to load permitted filters.');
+                            return;
+                        }
+
+                        permittedFilters = normalizePermittedFilters(res.data || res.Data || {});
+                        populatePrograms();
+                        populateDivisionalOffices();
+                        loadRegionalOffices();
+                        loadAreaOffices();
+                        populateGeoDivisions();
+                        loadDistrictsForDivision();
+                        loadThanasForDistrict();
+                    }).fail(function () {
+                        showError('Failed to load permitted filters.');
+                    });
+                }
+
+                function normalizePermittedFilters(data) {
+                    return {
+                        programs: data.programs || data.Programs || [],
+                        divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                        regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                        areaOffices: data.areaOffices || data.AreaOffices || [],
+                        divisions: data.divisions || data.Divisions || [],
+                        districts: data.districts || data.Districts || [],
+                        thanas: data.thanas || data.Thanas || []
+                    };
+                }
+
+                function loadUsers() {
+                    const $ddl = $('#ddlUser');
+                    $ddl.empty().append('<option value="">All users</option>');
+
+                    return $.get('@Url.Action("GetProgramWiseUserDropdown", "ChecklistResponse")',
+                        {
+                            programId: $('#ddlProgram').val() || null,
+                            areaOfficeId: $('#ddlAreaOffice').val() || null
+                        },
+                        function (res) {
+                        if (res && res.success) {
+                            userLookup = res.data || [];
+                            userLookup.forEach(u => {
+                                const name = u.userName || u.UserName || u.loginName || u.LoginName || 'User';
+                                $ddl.append(`<option value="${u.userId ?? u.UserId}">${escapeHtml(name)}</option>`);
+                            });
+                            if ($.fn.select2) $ddl.trigger('change.select2');
+                        } else {
+                            showError(res?.message || 'Failed to load users.');
+                        }
+                    }).fail(function () {
+                        showError('Failed to load users.');
+                    });
+                }
+
+                function populatePrograms() {
+                    const $ddl = $('#ddlProgram');
+                    $ddl.empty().append('<option value="">All programs</option>');
+                    (permittedFilters.programs || []).forEach(function (p) {
+                        const id = p.programId || p.ProgramId || '';
+                        const name = p.programName || p.ProgramName || '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+
+                function populateDivisionalOffices() {
+                    const $ddl = $('#ddlDivisionalOffice');
+                    $ddl.empty().append('<option value="">All divisional offices</option>');
+                    (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                        const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                        const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+
+                function clearRegional() {
+                    $('#ddlRegionalOffice').empty().append('<option value="">All regional offices</option>');
+                }
+
+                function clearAreaOffice() {
+                    $('#ddlAreaOffice').empty().append('<option value="">All area offices</option>');
+                }
+
+                function clearGeoDistricts() {
+                    const $ddl = $('#ddlGeoDistrict');
+                    $ddl.empty().append('<option value="">All districts</option>');
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+
+                function clearGeoThanas() {
+                    const $ddl = $('#ddlGeoThana');
+                    $ddl.empty().append('<option value="">All thanas</option>');
+                    geoThanaLookup = [];
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+
+                function loadRegionalOffices(divisionalId, callback) {
+                    const selectedDivisionalId = toInt(divisionalId || $('#ddlDivisionalOffice').val());
+                    const currentValue = $('#ddlRegionalOffice').val();
+                    const $ddl = $('#ddlRegionalOffice');
+                    $ddl.empty().append('<option value="">All regional offices</option>');
+                    (permittedFilters.regionalOffices || []).forEach(function (item) {
+                        if (selectedDivisionalId && toInt(item.divisionalOfficeId ?? item.DivisionalOfficeId) !== selectedDivisionalId) return;
+                        const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                        const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    keepValueIfExists($ddl, currentValue);
+                    if (callback) callback();
+                }
+
+                function loadAreaOffices(regionalId, callback) {
+                    const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+                    const selectedRegionalId = toInt(regionalId || $('#ddlRegionalOffice').val());
+                    const currentValue = $('#ddlAreaOffice').val();
+                    const $ddl = $('#ddlAreaOffice');
+                    $ddl.empty().append('<option value="">All area offices</option>');
+                    (permittedFilters.areaOffices || []).forEach(function (item) {
+                        if (selectedDivisionalId && toInt(item.divisionalOfficeId ?? item.DivisionalOfficeId) !== selectedDivisionalId) return;
+                        if (selectedRegionalId && toInt(item.regionalOfficeId ?? item.RegionalOfficeId) !== selectedRegionalId) return;
+                        const id = item.areaOfficeId ?? item.AreaOfficeId;
+                        const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    keepValueIfExists($ddl, currentValue);
+                    if (callback) callback();
+                }
+
+                function populateGeoDivisions(callback) {
+                    const $ddl = $('#ddlGeoDivision');
+                    $ddl.empty().append('<option value="">All divisions</option>');
+                    (permittedFilters.divisions || []).forEach(function (item) {
+                        const id = item.divisionId ?? item.DivisionId;
+                        const name = item.divisionName ?? item.DivisionName ?? '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                    if (callback) callback();
+                }
+
+                function loadGeoDivisions(callback) {
+                    populateGeoDivisions(callback);
+                }
+
+                function loadDistrictsForDivision(divisionId, callback) {
+                    const selectedDivisionId = toInt(divisionId || $('#ddlGeoDivision').val());
+                    const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+                    const currentValue = $('#ddlGeoDistrict').val();
+                    const $ddl = $('#ddlGeoDistrict');
+                    const added = new Set();
+                    $ddl.empty().append('<option value="">All districts</option>');
+                    (permittedFilters.districts || []).forEach(function (item) {
+                        if (selectedDivisionId && toInt(item.divisionId ?? item.DivisionId) !== selectedDivisionId) return;
+                        if (selectedAreaOfficeId && toInt(item.areaOfficeId ?? item.AreaOfficeId) !== selectedAreaOfficeId) return;
+                        const id = item.districtId ?? item.DistrictId;
+                        const name = item.districtName ?? item.DistrictName ?? '';
+                        if (!id || added.has(String(id))) return;
+                        added.add(String(id));
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    keepValueIfExists($ddl, currentValue);
+                    if (callback) callback();
+                }
+
+                function loadThanasForDistrict(districtId) {
+                    const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+                    const selectedDistrictId = toInt(districtId || $('#ddlGeoDistrict').val());
+                    const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+                    const currentValue = $('#ddlGeoThana').val();
+                    const $ddl = $('#ddlGeoThana');
+                    const added = new Set();
+                    $ddl.empty().append('<option value="">All thanas</option>');
+                    geoThanaLookup = [];
+                    (permittedFilters.thanas || []).forEach(function (item) {
+                        if (selectedDivisionId && toInt(item.divisionId ?? item.DivisionId) !== selectedDivisionId) return;
+                        if (selectedDistrictId && toInt(item.districtId ?? item.DistrictId) !== selectedDistrictId) return;
+                        if (selectedAreaOfficeId && toInt(item.areaOfficeId ?? item.AreaOfficeId) !== selectedAreaOfficeId) return;
+                        const id = item.thanaId ?? item.ThanaId;
+                        const name = item.thanaName ?? item.ThanaName ?? '';
+                        if (!id || added.has(String(id))) return;
+                        added.add(String(id));
+                        geoThanaLookup.push(item);
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    keepValueIfExists($ddl, currentValue);
+                }
+
+                function loadUserOffices(userId) {
+                    $.get('@Url.Action("GetById", "AuthUser")', { id: userId }, function (res) {
+                        if (!res || !res.success || !res.data) {
+                            showError(res?.message || 'Failed to load user office info.');
+                            return;
+                        }
+
+                        const u = res.data;
+                        const divId = u.divisionId ?? u.DivisionId ?? '';
+                        const regId = u.regionId ?? u.RegionId ?? '';
+                        const areaId = u.areaOfficeId ?? u.AreaOfficeId ?? '';
+
+                        $('#ddlDivisionalOffice').val(divId);
+                        if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+
+                        if (divId) {
+                            loadRegionalOffices(divId, function () {
+                                $('#ddlRegionalOffice').val(regId);
+                                if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+
+                                if (regId) {
+                                    loadAreaOffices(regId, function () {
+                                        $('#ddlAreaOffice').val(areaId);
+                                        if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+                                    });
+                                } else {
+                                    clearAreaOffice();
+                                }
+                            });
+                        } else {
+                            clearRegional();
+                            clearAreaOffice();
+                        }
+                    }).fail(function () {
+                        showError('Failed to load user office info.');
+                    });
+                }
+
+                function keepValueIfExists($ddl, currentValue) {
+                    if (currentValue && $ddl.find('option[value="' + currentValue + '"]').length) {
+                        $ddl.val(currentValue);
+                    } else {
+                        $ddl.val('');
+                    }
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+
+                function toInt(value) {
+                    const n = parseInt(value, 10);
+                    return isNaN(n) ? 0 : n;
+                }
+
+                function showError(message) {
+                    const msg = (message || '').toString();
+                    if (msg.toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineListMessage(msg);
+                        return;
+                    }
+
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Operation failed',
+                        text: message || 'Something went wrong.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                }
+
+                // START: Select2 clear option enablement
+                function initSelect2() {
+                    if (!$.fn.select2) return;
+                    $('.select2').each(function () {
+                        const $el = $(this);
+                        $el.select2({
+                            width: '100%',
+                            placeholder: $el.data('placeholder') || '-- Select --',
+                            allowClear: true
+                        });
+                    });
+                }
+                // END: Select2 clear option enablement
+
+                // ---------- Submission modal ----------
+                function openSubmissionModal(submissionId, providerCode) {
+                    if (!(canView === true || canView === 'true')) {
+                        renderInlineListMessage('You do not have view permission.');
+                        return;
+                    }
+
+                    if (!submissionId) {
+                        showError('SubmissionId missing for this row.');
+                        return;
+                    }
+
+                    $('#submissionModalLabel').text('Checklist Submission');
+                    const tbody = $('#tblSubmissionAnswers tbody').empty();
+                    $('#submissionHeader').empty();
+                    lastSubmissionRows = [];
+                    lastSubmissionHeader = null;
+                    $('#btnSubmissionExcel').prop('disabled', true);
+                    $('#btnSubmissionPrint').prop('disabled', true);
+
+                    $.get('@Url.Action("GetSubmissionWithAnswers", "ChecklistResponse")',
+                        { submissionId: submissionId },
+                        function (res) {
+                            if (!res || !res.success) {
+                                showError((res && res.message) || 'Failed to load submission.');
+                                return;
+                            }
+
+                            const rows = res.data || [];
+                            if (rows.length === 0) {
+                                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No submission found.</td></tr>');
+                                showSubmissionModal();
+                                return;
+                            }
+
+                            const header = rows[0];
+                            const providerName = header.providerName || header.ProviderName || '';
+                            const providerCodeVal = header.providerCode || header.ProviderCode || providerCode || '';
+                            const setCode = header.setCode || header.SetCode || '';
+                            const setName = header.setName || header.SetName || '';
+
+                            lastSubmissionRows = rows;
+                            lastSubmissionHeader = { providerName, providerCode: providerCodeVal, setCode, setName };
+
+                            const labelParts = [];
+                            if (providerName) labelParts.push(providerName);
+                            if (providerCodeVal) labelParts.push('(' + providerCodeVal + ')');
+                            const label = labelParts.length ? `Checklist Submission — ${labelParts.join(' ')}` : 'Checklist Submission';
+                            $('#submissionModalLabel').text(label);
+
+                            $('#btnSubmissionExcel').prop('disabled', false);
+                            $('#btnSubmissionPrint').prop('disabled', false);
+
+                            $('#submissionHeader').html(`
+                                <div class="col-md-3 col-6">
+                                    <div class="p-3 rounded-3 border bg-light-subtle h-100">
+                                        <div class="text-muted small mb-1">Provider Code</div>
+                                        <div class="fw-semibold">${escapeHtml(providerCodeVal)}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="p-3 rounded-3 border bg-light-subtle h-100">
+                                        <div class="text-muted small mb-1">Provider Name</div>
+                                        <div class="fw-semibold">${escapeHtml(providerName)}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="p-3 rounded-3 border bg-light-subtle h-100">
+                                        <div class="text-muted small mb-1">Set Code</div>
+                                        <div class="fw-semibold">${escapeHtml(setCode)}</div>
+                                    </div>
+                                </div>
+                                <div class="col-md-3 col-6">
+                                    <div class="p-3 rounded-3 border bg-light-subtle h-100">
+                                        <div class="text-muted small mb-1">Set Name</div>
+                                        <div class="fw-semibold">${escapeHtml(setName)}</div>
+                                    </div>
+                                </div>
+                            `);
+
+                            $.each(rows, function (i, r) {
+                                const q = r.questionTitle || r.QuestionTitle || '';
+                                const answerHtml = getSubmissionAnswerHtml(r);
+                                const img = r.imageBase64 || r.ImageBase64 || '';
+                                const sort = r.sortOrder || r.SortOrder || (i + 1);
+
+                                let imgHtml = '';
+                                if (img) {
+                                    imgHtml = `<img src="data:image/png;base64,${img}" alt="answer image" class="img-thumbnail" style="max-width:140px;">`;
+                                }
+
+                                tbody.append(`
+                                    <tr>
+                                        <td>${escapeHtml(sort)}</td>
+                                        <td>${escapeHtml(q)}</td>
+                                        <td>${answerHtml}</td>
+                                        <td>${imgHtml}</td>
+                                    </tr>`);
+                            });
+
+                            showSubmissionModal();
+                        })
+                        .fail(function () {
+                            showError('Server error. Please try again later.');
+                        });
+                }
+
+                function showSubmissionModal() {
+                    const modal = new bootstrap.Modal(document.getElementById('submissionModal'));
+                    modal.show();
+                }
+
+                function getSubmissionAnswerText(row) {
+                    const answerText = row.answerText || row.AnswerText || '';
+                    const questionOptions = row.questionOptions || row.QuestionOptions || [];
+                    if (questionOptions.length) {
+                        const selectedIds = getSelectedOptionIdSet(row);
+                        return questionOptions.filter(function (option) {
+                            const optionId = option.questionOptionId ?? option.QuestionOptionId;
+                            return selectedIds.has(String(optionId));
+                        }).map(function (option) {
+                            return option.optionText ?? option.OptionText ?? '';
+                        }).filter(Boolean).join(', ');
+                    }
+
+                    if (String(answerText).trim()) return String(answerText);
+
+                    const optionTextsJson = row.optionTextsJson || row.OptionTextsJson || '';
+                    const optionTexts = parseSubmissionJsonValues(optionTextsJson, 'OptionText');
+                    if (optionTexts.length) return optionTexts.join(', ');
+
+                    const selectedIdsJson = row.selectedOptionIdsJson || row.SelectedOptionIdsJson || '';
+                    return parseSubmissionJsonValues(selectedIdsJson).join(', ');
+                }
+
+                function getSubmissionAnswerHtml(row) {
+                    const questionOptions = row.questionOptions || row.QuestionOptions || [];
+                    if (!questionOptions.length) return escapeHtml(getSubmissionAnswerText(row));
+
+                    const selectedIds = getSelectedOptionIdSet(row);
+                    const selectedOptions = questionOptions.filter(function (option) {
+                        const optionId = option.questionOptionId ?? option.QuestionOptionId;
+                        return selectedIds.has(String(optionId));
+                    });
+
+                    if (!selectedOptions.length) return escapeHtml(getSubmissionAnswerText(row));
+
+                    const optionRows = selectedOptions.map(function (option) {
+                        const optionText = option.optionText ?? option.OptionText ?? '';
+                        return `<div class="py-1 border-bottom">${escapeHtml(optionText)}</div>`;
+                    }).join('');
+
+                    return `<div style="min-width:260px;max-width:520px;">${optionRows}</div>`;
+                }
+
+                function getSelectedOptionIdSet(row) {
+                    const selectedIdsJson = row.selectedOptionIdsJson || row.SelectedOptionIdsJson || '';
+                    return new Set(parseSubmissionJsonValues(selectedIdsJson).map(function (id) { return String(id); }));
+                }
+
+                function parseSubmissionJsonValues(json, propertyName) {
+                    if (!json) return [];
+                    try {
+                        const values = JSON.parse(json);
+                        if (!Array.isArray(values)) return [];
+                        return values.map(function (item) {
+                            if (item === null || item === undefined) return '';
+                            if (propertyName && typeof item === 'object') {
+                                return item[propertyName] ?? item[propertyName.charAt(0).toLowerCase() + propertyName.slice(1)] ?? '';
+                            }
+                            return typeof item === 'object' ? '' : item;
+                        }).filter(function (item) { return String(item).trim() !== ''; });
+                    } catch (_) {
+                        return [String(json)];
+                    }
+                }
+
+                function exportSubmissionToCsv() {
+                    if (!lastSubmissionRows || lastSubmissionRows.length === 0) {
+                        showError('No submission data to export.');
+                        return;
+                    }
+
+                    const header = lastSubmissionHeader || {};
+                    const lines = [];
+                    lines.push(['Provider Code', header.providerCode || ''].map(csvEscape).join(','));
+                    lines.push(['Provider Name', header.providerName || ''].map(csvEscape).join(','));
+                    lines.push(['Set Code', header.setCode || ''].map(csvEscape).join(','));
+                    lines.push(['Set Name', header.setName || ''].map(csvEscape).join(','));
+                    lines.push('');
+                    lines.push(['SL', 'Question', 'Answer'].map(csvEscape).join(','));
+
+                    lastSubmissionRows.forEach(function (r, i) {
+                        const q = r.questionTitle || r.QuestionTitle || '';
+                        const ans = getSubmissionAnswerText(r);
+                        const img = r.imageBase64 || r.ImageBase64 || '';
+                        const sort = r.sortOrder || r.SortOrder || (i + 1);
+                        const imgLabel = img ? 'Yes' : '';
+
+                        lines.push([sort, q, ans, imgLabel].map(csvEscape).join(','));
+                    });
+
+                    const csv = lines.join('\r\n');
+                    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+                    const url = URL.createObjectURL(blob);
+                    const fileName = buildSubmissionExportName(header);
+
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = fileName;
+                    document.body.appendChild(a);
+                    a.click();
+                    document.body.removeChild(a);
+                    URL.revokeObjectURL(url);
+                }
+
+                function buildSubmissionExportName(header) {
+                    const code = (header && header.providerCode) ? String(header.providerCode).trim() : 'Provider';
+                    const setCode = (header && header.setCode) ? String(header.setCode).trim() : 'Checklist';
+                    const today = new Date();
+                    const y = today.getFullYear();
+                    const m = String(today.getMonth() + 1).padStart(2, '0');
+                    const d = String(today.getDate()).padStart(2, '0');
+                    return `${code}_${setCode}_${y}${m}${d}.csv`;
+                }
+
+                function csvEscape(val) {
+                    const s = val === null || val === undefined ? '' : String(val);
+                    if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                        return '"' + s.replace(/"/g, '""') + '"';
+                    }
+                    return s;
+                }
+
+                // ✅✅ FIXED PRINT (Razor-safe)
+                       function printSubmission() {
+            if (!lastSubmissionRows || lastSubmissionRows.length === 0) {
+                showError('No submission data to print.');
+                return;
+            }
+
+            const header = lastSubmissionHeader || {};
+            const headerHtml = `
+                <div class="print-header">
+                    <div><strong>Provider Code:</strong> ${escapeHtml(header.providerCode || '')}</div>
+                    <div><strong>Provider Name:</strong> ${escapeHtml(header.providerName || '')}</div>
+                    <div><strong>Set Code:</strong> ${escapeHtml(header.setCode || '')}</div>
+                    <div><strong>Set Name:</strong> ${escapeHtml(header.setName || '')}</div>
+                </div>`;
+
+            const rowsHtml = lastSubmissionRows.map(function (r, i) {
+                const q = r.questionTitle || r.QuestionTitle || '';
+                const ans = getSubmissionAnswerText(r);
+                const img = r.imageBase64 || r.ImageBase64 || '';
+                const sort = r.sortOrder || r.SortOrder || (i + 1);
+                const imgCell = img
+                    ? `<img src="data:image/png;base64,${img}" alt="answer image" style="max-width:120px;max-height:120px;">`
+                    : '';
+                return `
+                    <tr>
+                        <td>${escapeHtml(sort)}</td>
+                        <td>${escapeHtml(q)}</td>
+                        <td>${escapeHtml(ans)}</td>
+                        <td>${imgCell}</td>
+                    </tr>`;
+            }).join('');
+
+            // ✅ Razor-safe: MVC built-in encoding (NO Newtonsoft)
+            var printHead = '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(@"<!doctype html>
+        <html>
+        <head>
+            <meta charset=""utf-8"" />
+            <title>Checklist Submission</title>
+            <style>
+                body { font-family: Arial, sans-serif; font-size: 12px; color:#111; }
+                .print-header { margin-bottom: 12px; }
+                .print-header div { margin-bottom: 4px; }
+                table { width: 100%; border-collapse: collapse; }
+                th, td { border: 1px solid #ccc; padding: 6px; vertical-align: top; }
+                th { background: #f3f4f6; text-align: left; }
+                img { display: block; }
+            </style>
+        </head>
+        <body>
+        "))';
+
+        var printTail = '@Html.Raw(System.Web.HttpUtility.JavaScriptStringEncode(@"</body></html>"))';
+
+            const html = printHead + headerHtml + `
+                <table>
+                    <thead>
+                        <tr>
+                            <th style="width:70px;">SL</th>
+                            <th style="width:240px;">Question</th>
+                            <th>Answer</th>
+                            <th style="width:180px;"></th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        ${rowsHtml}
+                    </tbody>
+                </table>
+            ` + printTail;
+
+            const frame = document.createElement('iframe');
+            frame.style.position = 'fixed';
+            frame.style.right = '0';
+            frame.style.bottom = '0';
+            frame.style.width = '0';
+            frame.style.height = '0';
+            frame.style.border = '0';
+            document.body.appendChild(frame);
+
+            const doc = frame.contentWindow ? frame.contentWindow.document : null;
+            if (!doc) {
+                showError('Unable to open print preview.');
+                document.body.removeChild(frame);
+                return;
+            }
+
+            doc.open();
+            doc.write(html);
+            doc.close();
+
+            setTimeout(function () {
+                frame.contentWindow.focus();
+                frame.contentWindow.print();
+                document.body.removeChild(frame);
+            }, 150);
+        }
+
+    </script>
+}
+
+<!-- Submission Modal -->
+<div class="modal fade" id="submissionModal" tabindex="-1" aria-labelledby="submissionModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title" id="submissionModalLabel">Checklist Submission</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-success btn-sm" id="btnSubmissionExcel" disabled>
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                    <button type="button" class="btn btn-outline-primary btn-sm" id="btnSubmissionPrint" disabled>
+                        <i class="ri-printer-line me-1"></i> Print
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div id="submissionHeader" class="row g-3 mb-3"></div>
+
+                <div class="table-responsive border rounded-3 shadow-sm">
+                    <table class="table table-sm align-middle mb-0" id="tblSubmissionAnswers">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:70px;">SL</th>
+                                <th style="width:240px;">Question</th>
+                                <th>Answer</th>
+                                <th style="width:180px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>

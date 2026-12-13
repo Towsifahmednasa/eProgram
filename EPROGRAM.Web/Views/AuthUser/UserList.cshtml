@@ -1,0 +1,1175 @@
+@{
+    ViewBag.Title = "User List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+
+@{
+    bool canAdd = ViewBag.CanAdd is bool b1 && b1;
+    bool canEdit = ViewBag.CanEdit is bool b2 && b2;
+    bool canView = ViewBag.CanView is bool b3 && b3;
+}
+
+<style>
+    .epg-list-search .input-group-text {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-right: 0;
+    }
+
+    .epg-list-search .form-control {
+        border: 1px solid #e5e7eb;
+        border-left: 0;
+    }
+
+    .epg-col-tools .dropdown-menu {
+        width: 320px;
+    }
+
+    .epg-col-tools-list {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .epg-col-tools-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .epg-col-tools-item:last-child {
+        border-bottom: 0;
+    }
+
+    .epg-col-tools-handle {
+        cursor: move;
+        color: #6b7280;
+    }
+
+    .user-table-wrap {
+        max-height: 520px;
+        min-height: 320px;
+        overflow: auto;
+        position: relative;
+    }
+
+    .user-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        white-space: nowrap;
+    }
+
+    .user-pager-select {
+        width: 90px;
+    }
+
+    .user-pager-btn {
+        width: 36px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .user-filter-panel .select2-container {
+        width: 100% !important;
+    }
+
+    .user-filter-panel .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .5rem + 2px);
+        min-height: calc(1.5em + .5rem + 2px);
+        padding: .25rem 2rem .25rem .5rem;
+        border: 1px solid #ced4da;
+        border-radius: .25rem;
+        background-color: #fff;
+    }
+
+    .user-filter-panel .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding: 0;
+        line-height: 1.5;
+        color: #212529;
+    }
+
+    .user-filter-panel .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 100%;
+        right: .5rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                <h5 class="mb-0">User List</h5>
+                <div class="d-flex flex-wrap align-items-center gap-2">
+                <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                    <i class="ri-refresh-line me-1"></i> Reset
+                </button>
+                <button class="btn btn-primary btn-sm" type="button" id="btnApplyFilters">
+                    <i class="ri-filter-3-line me-1"></i> Apply Filters
+                </button>
+                @if (canAdd)
+                {
+                    <a href="@Url.Action("UserEntry", "AuthUser")" class="btn btn-outline-primary btn-sm">
+                        <i class="ri-add-line me-1"></i> New User
+                    </a>
+                }
+                <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                    <i class="ri-file-excel-2-line me-1"></i> Excel
+                </button>
+                <div class="dropdown epg-col-tools">
+                    <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                            data-bs-toggle="dropdown" aria-expanded="false">
+                        <i class="ri-layout-column-line me-1"></i> Columns
+                    </button>
+                    <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools">
+                        <div class="small text-muted px-2 mb-2">Show/Hide + Drag to reorder</div>
+                        <div id="columnToolsList" class="epg-col-tools-list"></div>
+                        <div class="d-flex justify-content-end pt-2">
+                            <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                        </div>
+                    </div>
+                </div>
+                </div>
+            </div>
+
+            <!-- Filter panel -->
+            <div class="p-3 rounded-3 border bg-light mb-3 user-filter-panel">
+                <div class="row g-3">
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label mb-1">Program</label>
+                        <select id="ddlFilterProgram" class="form-select form-select-sm select2" data-placeholder="All">
+                            <option value="0">All</option>
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label mb-1">Active Status</label>
+                        <select id="ddlFilterActiveStatus" class="form-select form-select-sm select2" data-placeholder="All">
+                            <option value="ALL">All</option>
+                            <option value="1">Active</option>
+                            <option value="0">Inactive</option>
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label mb-1">Designation</label>
+                        <select id="ddlFilterDesignation" class="form-select form-select-sm select2" data-placeholder="All">
+                            <option value="0">All</option>
+                            @* options via AJAX *@
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label mb-1">Division</label>
+                        <select id="ddlFilterDivision" class="form-select form-select-sm select2" data-placeholder="All">
+                            <option value="0">All</option>
+                            @* options via AJAX *@
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label mb-1">Region</label>
+                        <select id="ddlFilterRegion" class="form-select form-select-sm select2" data-placeholder="All">
+                            <option value="0">All</option>
+                            @* options via AJAX (depends on Division) *@
+                        </select>
+                    </div>
+
+                    <div class="col-lg-3 col-md-6">
+                        <label class="form-label mb-1">Area Office Name</label>
+                        <select id="ddlFilterAreaOffice" class="form-select form-select-sm select2" data-placeholder="All">
+                            <option value="0">All</option>
+                            @* options via AJAX (depends on Region) *@
+                        </select>
+                    </div>
+                </div>
+            </div>
+
+            <div class="input-group epg-list-search mb-3">
+                    <span class="input-group-text bg-light border-0">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text"
+                           id="txtSearchUser"
+                           class="form-control border-0"
+                           placeholder="Search by any table value..." />
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive rounded-3 border user-table-wrap">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblUser">
+                    <thead class="table-light">
+                        <tr>
+                            <th data-col-id="sl" style="width:60px;">SL</th>
+                            <th data-col-id="userName">User Name</th>
+                            <th data-col-id="loginName" style="width:140px;">Login Name</th>
+                            <th data-col-id="mobileNo" style="width:140px;">Mobile No</th>
+                            <th data-col-id="designation" style="width:160px;">Designation</th>
+                            <th data-col-id="areaOffice" style="width:160px;">Area Office</th>
+                            <th data-col-id="program" style="width:220px;">Program</th>
+                            <th data-col-id="roleName" style="width:160px;">Role Name</th>
+                            <th data-col-id="supervisorName" style="width:160px;">Supervisor Name</th>
+                            <th data-col-id="password" style="width:130px;">Password</th>
+                            <th data-col-id="status" style="width:120px;">Status</th>
+                            <th data-col-id="actions" style="width:170px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-none">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showUserFrom">0</span>�<span id="showUserTo">0</span> of
+                    <span id="totalUserCount">0</span> users
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="userPager">
+                        <!-- filled by jQuery -->
+                    </ul>
+                </nav>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                <small class="text-muted" id="lblUserShowing">Showing 0-0 of 0 users</small>
+                <div class="d-flex align-items-center gap-2">
+                    <span class="text-muted small">Rows per page</span>
+                    <select id="ddlUserPageSize" class="form-select form-select-sm user-pager-select">
+                        <option value="10" selected>10</option>
+                        <option value="20">20</option>
+                        <option value="50">50</option>
+                    </select>
+                    <button type="button" class="btn btn-outline-primary btn-sm user-pager-btn" id="btnUserPrev">
+                        <i class="ri-arrow-left-s-line"></i>
+                    </button>
+                    <span class="text-muted small" id="lblUserPageInfo">Page 0 of 0</span>
+                    <button type="button" class="btn btn-outline-primary btn-sm user-pager-btn" id="btnUserNext">
+                        <i class="ri-arrow-right-s-line"></i>
+                    </button>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal fade" id="userDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-user-line me-1"></i> User Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Row 1: User + Login -->
+                <div class="row mb-2">
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">User Name</label>
+                        <div class="fw-semibold" id="lblDetUserName">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Login Name</label>
+                        <div id="lblDetLoginName">-</div>
+                    </div>
+                </div>
+
+                <!-- Row 2: Designation, Area Office, Supervisor -->
+                <div class="row mb-2">
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Designation</label>
+                        <div id="lblDetDesignation">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Area Office</label>
+                        <div id="lblDetAreaOffice">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Supervisor Name</label>
+                        <div id="lblDetSupervisor">-</div>
+                    </div>
+                </div>
+
+                <!-- Row 3: Email, Mobile, Password -->
+                <div class="row mb-2">
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Email</label>
+                        <div id="lblDetEmail">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Mobile</label>
+                        <div id="lblDetMobile">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Password</label>
+                        <div id="lblDetPassword">-</div>
+                    </div>
+                </div>
+
+                <!-- Row 4: Status, Default Project -->
+                <div class="row mb-3">
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Status</label>
+                        <div id="lblDetStatus">-</div>
+                    </div>
+                    <div class="col-md-8">
+                        <label class="text-muted small d-block mb-1">Default Project</label>
+                        <div id="lblDetProject">-</div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script>
+        let allUsers = [];
+        let filteredUsers = [];
+        let userPageSize = 10;
+        let currentUserPage = 1;
+        let currentUserFilter = "";    // text search
+
+        // filter dropdown state
+        let filterActiveStatus = "ALL"; // ALL / "1" / "0"
+        let filterProgramId = 0;
+        let filterDesignationId = 0;
+        let filterDivisionId = 0;
+        let filterRegionId = 0;
+        let filterAreaOfficeId = 0;
+        let g_columnOrder = [];
+        let g_columnHidden = new Set();
+        let g_columnDefaultOrder = [];
+
+        // Permission flags from Razor
+        const canEdit = @canEdit.ToString().ToLower();
+
+        $(function () {
+            initFilterSelect2();
+            initColumnTools();
+            // load filter lookups
+            loadFilterLookups();
+
+            // load users
+            loadUsers();
+
+            // global text search
+            $('#txtSearchUser').on('keyup', function () {
+                currentUserFilter = normalizeText($(this).val());
+                currentUserPage = 1;
+                renderUserTable();
+            });
+
+            // filter change handlers
+            $('#ddlFilterActiveStatus').on('change', function () {
+                filterActiveStatus = $(this).val() || "ALL";
+            });
+
+            $('#ddlFilterProgram').on('change', function () {
+                filterProgramId = parseInt($(this).val() || '0', 10) || 0;
+            });
+
+            $('#ddlFilterDesignation').on('change', function () {
+                filterDesignationId = parseInt($(this).val() || '0', 10) || 0;
+            });
+
+            $('#ddlFilterDivision').on('change', function () {
+                filterDivisionId = parseInt($(this).val() || '0', 10) || 0;
+                filterRegionId = 0;
+                filterAreaOfficeId = 0;
+
+                resetFilterRegion();
+                resetFilterAreaOffice();
+
+                if (filterDivisionId > 0) {
+                    loadFilterRegions(filterDivisionId);
+                }
+            });
+
+            $('#ddlFilterRegion').on('change', function () {
+                filterRegionId = parseInt($(this).val() || '0', 10) || 0;
+                filterAreaOfficeId = 0;
+
+                resetFilterAreaOffice();
+
+                if (filterRegionId > 0) {
+                    loadFilterAreaOffices(filterRegionId);
+                }
+            });
+
+            $('#ddlFilterAreaOffice').on('change', function () {
+                filterAreaOfficeId = parseInt($(this).val() || '0', 10) || 0;
+            });
+
+            $('#btnApplyFilters').on('click', function () {
+                currentUserPage = 1;
+                loadUsers();
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                currentUserPage = 1;
+                loadUsers();
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportVisibleToCsv('UserList.csv');
+            });
+
+            $('#ddlUserPageSize').on('change', function () {
+                userPageSize = parseInt($(this).val(), 10) || 10;
+                currentUserPage = 1;
+                renderUserTable();
+            });
+
+            $('#btnUserPrev').on('click', function () {
+                if (currentUserPage > 1) {
+                    currentUserPage -= 1;
+                    renderUserTable();
+                }
+            });
+
+            $('#btnUserNext').on('click', function () {
+                const totalPages = Math.ceil(getFilteredUserData().length / userPageSize);
+                if (currentUserPage < totalPages) {
+                    currentUserPage += 1;
+                    renderUserTable();
+                }
+            });
+        });
+
+        // ================= LOOKUP LOADERS FOR FILTERS ===================
+
+        function loadFilterLookups() {
+            loadFilterPrograms(function () {
+                loadFilterDesignations(function () {
+                    loadFilterDivisions();
+                });
+            });
+        }
+
+        function loadFilterPrograms(callback) {
+            $.get('@Url.Action("GetProgramDDL", "AuthUser")', function (res) {
+                const ddl = $('#ddlFilterProgram');
+                ddl.empty();
+                ddl.append('<option value="0">All</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.programId || item.ProgramId || 0;
+                        const name = item.programName || item.ProgramName || '';
+                        if (!id) return;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+
+                if (callback) callback();
+            });
+        }
+
+        function loadFilterDesignations(callback) {
+            $.get('@Url.Action("GetAll", "Designation")',
+                { onlyActive: true },
+                function (res) {
+                    const ddl = $('#ddlFilterDesignation');
+                    ddl.empty();
+                    ddl.append('<option value="0">All</option>');
+
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            if (item.isActive || item.IsActive) {
+                                ddl.append(
+                                    `<option value="${item.designationId || item.DesignationId}">
+                                        ${item.designationName || item.DesignationName}
+                                     </option>`);
+                            }
+                        });
+                    }
+
+
+                    if (callback) callback();
+                });
+        }
+
+        function loadFilterDivisions(callback) {
+            $.get('@Url.Action("GetAll", "DivisionalOffice")', function (res) {
+                const ddl = $('#ddlFilterDivision');
+                ddl.empty();
+                ddl.append('<option value="0">All</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        if (item.isActive || item.IsActive) {
+                            ddl.append(
+                                `<option value="${item.divisionalOfficeId || item.DivisionalOfficeId}">
+                                    ${item.divisionalOfficeName || item.DivisionalOfficeName}
+                                 </option>`);
+                        }
+                    });
+                }
+
+
+                if (callback) callback();
+            });
+        }
+
+        function loadFilterRegions(divisionalId, callback) {
+            $.get('@Url.Action("GetByDivisional", "RegionalOffice")',
+                { divisionalOfficeId: divisionalId },
+                function (res) {
+                    const ddl = $('#ddlFilterRegion');
+                    ddl.empty();
+                    ddl.append('<option value="0">All</option>');
+
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            if (item.isActive || item.IsActive) {
+                                ddl.append(
+                                    `<option value="${item.regionalOfficeId || item.RegionalOfficeId}">
+                                        ${item.regionalOfficeName || item.RegionalOfficeName}
+                                     </option>`);
+                            }
+                        });
+                    }
+
+
+                    if (callback) callback();
+                });
+        }
+
+        function loadFilterAreaOffices(regionalId, callback) {
+            $.get('@Url.Action("GetByRegional", "AreaOffice")',
+                { regionalOfficeId: regionalId },
+                function (res) {
+                    const ddl = $('#ddlFilterAreaOffice');
+                    ddl.empty();
+                    ddl.append('<option value="0">All</option>');
+
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            if (item.isActive || item.IsActive) {
+                                ddl.append(
+                                    `<option value="${item.areaOfficeId || item.AreaOfficeId}">
+                                        ${item.areaOfficeName || item.AreaOfficeName}
+                                     </option>`);
+                            }
+                        });
+                    }
+
+
+                    if (callback) callback();
+                });
+        }
+
+        function resetFilterRegion() {
+            const ddl = $('#ddlFilterRegion');
+            ddl.empty();
+            ddl.append('<option value="0">All</option>');
+        }
+
+        function resetFilterAreaOffice() {
+            const ddl = $('#ddlFilterAreaOffice');
+            ddl.empty();
+            ddl.append('<option value="0">All</option>');
+        }
+
+        function resetFilters() {
+            currentUserFilter = '';
+            filterActiveStatus = 'ALL';
+            filterProgramId = 0;
+            filterDesignationId = 0;
+            filterDivisionId = 0;
+            filterRegionId = 0;
+            filterAreaOfficeId = 0;
+
+            $('#txtSearchUser').val('');
+            $('#ddlFilterProgram').val('0').trigger('change.select2');
+            $('#ddlFilterActiveStatus').val('ALL').trigger('change.select2');
+            $('#ddlFilterDesignation').val('0').trigger('change.select2');
+            $('#ddlFilterDivision').val('0').trigger('change.select2');
+
+            resetFilterRegion();
+            resetFilterAreaOffice();
+        }
+
+        function initFilterSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: false
+            });
+        }
+
+
+        // ================= USER LOAD + FILTER ===================
+
+        function loadUsers() {
+            const activeStatusParam = filterActiveStatus === "ALL"
+                ? null
+                : (filterActiveStatus === "1");
+
+            $.get('@Url.Action("GetAll", "AuthUser")',
+                {
+                    areaOfficeId: filterAreaOfficeId > 0 ? filterAreaOfficeId : null,
+                    regionalOfficeId: filterRegionId > 0 ? filterRegionId : null,
+                    divisionalOfficeId: filterDivisionId > 0 ? filterDivisionId : null,
+                    activeStatus: activeStatusParam,
+                    programId: filterProgramId > 0 ? filterProgramId : null
+                },
+                function (res) {
+                    if (!res || !res.success) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Failed to load users.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                        return;
+                    }
+
+                    allUsers = res.data || [];
+                    currentUserPage = 1;
+                    renderUserTable();
+                });
+        }
+
+        function getFilteredUserData() {
+            let data = allUsers || [];
+
+            // 1) global text search
+            if (currentUserFilter) {
+                const textFilter = currentUserFilter;
+                data = data.filter(x => {
+                    const values = [
+                        x.userName ?? x.UserName,
+                        x.loginName ?? x.LoginName,
+                        x.mobileNo ?? x.MobileNo,
+                        x.email ?? x.Email,
+                        x.designationName ?? x.DesignationName,
+                        x.areaOfficeName ?? x.AreaOfficeName,
+                        x.programName ?? x.ProgramName,
+                        x.roleName ?? x.RoleName,
+                        x.supervisorName ?? x.SupervisorName,
+                        x.passwordHash ?? x.PasswordHash ?? x.passwordPlain ?? x.PasswordPlain,
+                        (x.isActive ?? x.IsActive) ? 'Active' : 'Inactive'
+                    ];
+
+                    return values.some(function (value) {
+                        return normalizeText(value ?? '').indexOf(textFilter) !== -1;
+                    });
+                });
+            }
+
+            // 2) Designation filter
+            if (filterDesignationId > 0) {
+                data = data.filter(x => {
+                    const id = parseInt(x.designationId || x.DesignationId || 0);
+                    return id === filterDesignationId;
+                });
+            }
+
+            return data;
+        }
+
+        function renderUserTable() {
+            const tbody = $('#tblUser tbody');
+            tbody.empty();
+
+            const data = getFilteredUserData();
+            filteredUsers = data.slice();
+            const total = data.length;
+            $('#totalUserCount').text(total);
+
+            if (total === 0) {
+                $('#showUserFrom').text(0);
+                $('#showUserTo').text(0);
+                $('#userPager').empty();
+                $('#lblUserShowing').text('Showing 0-0 of 0 users');
+                $('#lblUserPageInfo').text('Page 0 of 0');
+                $('#btnUserPrev, #btnUserNext').prop('disabled', true);
+                tbody.append(`<tr><td colspan="${getVisibleColumnCount()}" class="text-center text-muted py-3">No records found.</td></tr>`);
+                return;
+            }
+
+            const totalPages = Math.ceil(total / userPageSize);
+            if (currentUserPage > totalPages) currentUserPage = totalPages;
+
+            const startIndex = (currentUserPage - 1) * userPageSize;
+            const endIndex = Math.min(startIndex + userPageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showUserFrom').text(startIndex + 1);
+            $('#showUserTo').text(endIndex);
+            $('#lblUserShowing').text(`Showing ${startIndex + 1}-${endIndex} of ${total} users`);
+
+            $.each(pageItems, function (i, row) {
+                const id = row.userId || row.UserId;
+                const name = row.userName || row.UserName || '';
+                const login = row.loginName || row.LoginName || '';
+                const email = row.email || row.Email || '';
+                const mobile = row.mobileNo || row.MobileNo || '';
+
+                const designation = row.designationName || row.DesignationName || '';
+                const areaOffice = row.areaOfficeName || row.AreaOfficeName || '';
+                const program = row.programName || row.ProgramName || '';
+                const roleName = row.roleName || row.RoleName || '';
+                const supervisor = row.supervisorName || row.SupervisorName || '';
+
+                // show password (hash/plain) as returned from API
+                const password = row.passwordHash || row.PasswordHash || row.passwordPlain || row.PasswordPlain || '';
+
+                const isActive = !!(row.isActive ?? row.IsActive);
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const viewButtonHtml = `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewUser(${id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="View details">
+                        <i class="ri-eye-line"></i>
+                    </button>`;
+
+                const editButtonHtml = canEdit ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editUser(${id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Edit this user">
+                        <i class="ri-edit-line"></i>
+                    </button>` : '';
+
+                // Delete button removed as per requirements
+                const deleteButtonHtml = '';
+
+                const tr = `
+                    <tr>
+                        <td data-col-id="sl">${startIndex + i + 1}</td>
+                        <td data-col-id="userName">${escapeHtml(name)}</td>
+                        <td data-col-id="loginName">${escapeHtml(login)}</td>
+                        <td data-col-id="mobileNo">${escapeHtml(mobile)}</td>
+                        <td data-col-id="designation">${escapeHtml(designation)}</td>
+                        <td data-col-id="areaOffice">${escapeHtml(areaOffice)}</td>
+                        <td data-col-id="program">${escapeHtml(program)}</td>
+                        <td data-col-id="roleName">${escapeHtml(roleName)}</td>
+                        <td data-col-id="supervisorName">${escapeHtml(supervisor)}</td>
+                        <td data-col-id="password">${escapeHtml(password)}</td>
+                        <td data-col-id="status">${badge}</td>
+                        <td data-col-id="actions" class="text-center">
+                            ${viewButtonHtml}
+                            ${editButtonHtml}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            applyColumnOrder(g_columnOrder);
+            applyHiddenColumns();
+            renderUserPager(totalPages);
+            initUserTooltips();
+        }
+
+        function renderUserPager(totalPages) {
+            $('#userPager').empty();
+            $('#lblUserPageInfo').text(`Page ${totalPages ? currentUserPage : 0} of ${totalPages}`);
+            $('#btnUserPrev').prop('disabled', currentUserPage <= 1);
+            $('#btnUserNext').prop('disabled', !totalPages || currentUserPage >= totalPages);
+        }
+
+        function initColumnTools() {
+            const $headerCells = $('#tblUser thead th[data-col-id]');
+            g_columnDefaultOrder = $headerCells.map(function () {
+                return $(this).data('col-id');
+            }).get();
+            g_columnOrder = g_columnDefaultOrder.slice();
+            g_columnHidden = new Set();
+
+            buildColumnToolsList();
+            bindColumnToolsEvents();
+            initColumnSortable();
+        }
+
+        function buildColumnToolsList() {
+            const $list = $('#columnToolsList');
+            $list.empty();
+
+            g_columnOrder.forEach(function (colId) {
+                const $th = $('#tblUser thead th[data-col-id="' + colId + '"]');
+                const label = $th.text().trim();
+                const checked = !g_columnHidden.has(colId);
+
+                const item = `
+                    <div class="epg-col-tools-item" data-col-id="${colId}">
+                        <i class="ri-drag-move-2-line epg-col-tools-handle"></i>
+                        <input class="form-check-input me-1 epg-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                        <span class="small">${escapeHtml(label)}</span>
+                    </div>`;
+                $list.append(item);
+            });
+
+            initColumnListSortable();
+        }
+
+        function bindColumnToolsEvents() {
+            $('#columnToolsList').on('change', '.epg-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) g_columnHidden.delete(colId);
+                else g_columnHidden.add(colId);
+                applyHiddenColumns();
+            });
+
+            $('#btnColumnReset').on('click', function () {
+                g_columnOrder = g_columnDefaultOrder.slice();
+                g_columnHidden = new Set();
+                applyColumnOrder(g_columnOrder);
+                applyHiddenColumns();
+                buildColumnToolsList();
+            });
+        }
+
+        function initColumnSortable() {
+            const headerRow = document.querySelector('#tblUser thead tr');
+            if (!headerRow || typeof Sortable === 'undefined') return;
+
+            Sortable.create(headerRow, {
+                animation: 150,
+                draggable: 'th',
+                onEnd: function () {
+                    g_columnOrder = $('#tblUser thead th[data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                    buildColumnToolsList();
+                }
+            });
+        }
+
+        function initColumnListSortable() {
+            const list = document.getElementById('columnToolsList');
+            if (!list || typeof Sortable === 'undefined') return;
+
+            Sortable.create(list, {
+                animation: 150,
+                handle: '.epg-col-tools-handle',
+                onEnd: function () {
+                    g_columnOrder = $('#columnToolsList [data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                }
+            });
+        }
+
+        function applyColumnOrder(order) {
+            if (!order || !order.length) return;
+
+            const $headerRow = $('#tblUser thead tr');
+            order.forEach(function (colId) {
+                $headerRow.append($headerRow.find('th[data-col-id="' + colId + '"]'));
+            });
+
+            $('#tblUser tbody tr').each(function () {
+                const $row = $(this);
+                order.forEach(function (colId) {
+                    $row.append($row.find('td[data-col-id="' + colId + '"]'));
+                });
+            });
+        }
+
+        function applyHiddenColumns() {
+            const allCols = $('#tblUser thead th[data-col-id]').map(function () {
+                return $(this).data('col-id');
+            }).get();
+
+            allCols.forEach(function (colId) {
+                const show = !g_columnHidden.has(colId);
+                $('#tblUser thead th[data-col-id="' + colId + '"]').toggle(show);
+                $('#tblUser tbody td[data-col-id="' + colId + '"]').toggle(show);
+            });
+        }
+
+        function getVisibleColumnCount() {
+            return $('#tblUser thead th[data-col-id]:visible').length || 1;
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const $table = $('#tblUser');
+            const visibleHeaders = $table.find('thead th[data-col-id]:visible');
+            if (!visibleHeaders.length) return;
+
+            const colIds = [];
+            const headers = [];
+            visibleHeaders.each(function () {
+                colIds.push($(this).data('col-id'));
+                headers.push($(this).text().trim());
+            });
+
+            const lines = [];
+            lines.push(headers.map(csvEscape).join(','));
+
+            (filteredUsers || []).forEach(function (r) {
+                const cells = colIds.map(function (colId) {
+                    return csvEscape(getExportValue(r, colId));
+                });
+                lines.push(cells.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'UserList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function getExportValue(row, colId) {
+            if (!row) return '';
+
+            switch (colId) {
+                case 'sl':
+                    return '';
+                case 'userName':
+                    return row.userName || row.UserName || '';
+                case 'loginName':
+                    return row.loginName || row.LoginName || '';
+                case 'mobileNo':
+                    return row.mobileNo || row.MobileNo || '';
+                case 'designation':
+                    return row.designationName || row.DesignationName || '';
+                case 'areaOffice':
+                    return row.areaOfficeName || row.AreaOfficeName || '';
+                case 'program':
+                    return row.programName || row.ProgramName || '';
+                case 'roleName':
+                    return row.roleName || row.RoleName || '';
+                case 'supervisorName':
+                    return row.supervisorName || row.SupervisorName || '';
+                case 'password':
+                    return row.passwordHash || row.PasswordHash || row.passwordPlain || row.PasswordPlain || '';
+                case 'status':
+                    return (row.isActive ?? row.IsActive) ? 'Active' : 'Inactive';
+                case 'actions':
+                    return '';
+                default:
+                    return '';
+            }
+        }
+
+        function csvEscape(value) {
+            const text = (value === null || value === undefined) ? '' : String(value);
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        function normalizeText(value) {
+            return String(value ?? '')
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function editUser(id) {
+            window.location.href =
+                '@Url.Action("UserEntry", "AuthUser")' + '?id=' + id;
+        }
+
+        function deleteUser(id) {
+            if (!id) return;
+
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Inactivate this user?',
+                text: 'This will inactivate the user account.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Inactivate',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Inactivating�',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.post('@Url.Action("SoftDelete", "AuthUser")',
+                    { id: id },
+                    function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: 'Inactivated',
+                                text: res.message || 'User inactivated successfully.',
+                                confirmButtonText: 'OK',
+                                buttonsStyling: false,
+                                customClass: {
+                                    confirmButton: 'btn btn-primary rounded-pill px-4'
+                                }
+                            }).then(function () {
+                                loadUsers();
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed',
+                                text: (res && res.message) || 'Inactivation failed.',
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    })
+                    .fail(function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    });
+            });
+        }
+
+                function viewUser(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetById", "AuthUser")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire('Error',
+                            (res && res.message) || 'Failed to load user details.',
+                            'error');
+                        return;
+                    }
+
+                    const u = res.data;
+
+                    const name       = u.userName || u.UserName || '';
+                    const login      = u.loginName || u.LoginName || '';
+                    const email      = u.email || u.Email || '';
+                    const mobile     = u.mobileNo || u.MobileNo || '';
+                    const project    = u.defaultProjectName || u.DefaultProjectName || '';
+
+                    const designation = u.designationName || u.DesignationName || '';
+                    const areaOffice  = u.areaOfficeName || u.AreaOfficeName || '';
+                    const supervisor  = u.supervisorName || u.SupervisorName || '';
+
+                    const password    = u.passwordHash || u.PasswordHash
+                                     || u.passwordPlain || u.PasswordPlain || '';
+
+                    const isActive = !!(u.isActive ?? u.IsActive);
+
+                    $('#lblDetUserName').text(name || '-');
+                    $('#lblDetLoginName').text(login || '-');
+
+                    $('#lblDetDesignation').text(designation || '-');
+                    $('#lblDetAreaOffice').text(areaOffice || '-');
+                    $('#lblDetSupervisor').text(supervisor || '-');
+
+                    $('#lblDetEmail').text(email || '-');
+                    $('#lblDetMobile').text(mobile || '-');
+                    $('#lblDetPassword').text(password || '-');
+
+                    $('#lblDetProject').text(project || '-');
+
+                    $('#lblDetStatus').html(
+                        isActive
+                            ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                            : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>'
+                    );
+
+                    const modalEl = document.getElementById('userDetailModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                });
+        }
+
+
+        function initUserTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList =
+                [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            text = text.toString();
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+
+
+
+
+
+
+

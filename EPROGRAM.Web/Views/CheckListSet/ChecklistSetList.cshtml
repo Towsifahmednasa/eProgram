@@ -1,0 +1,613 @@
+@{
+    ViewBag.Title = "Checklist Set List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canAdd = ViewBag.CanAdd != null && (bool)ViewBag.CanAdd;
+    bool canEdit = ViewBag.CanEdit != null && (bool)ViewBag.CanEdit;
+    bool canView = ViewBag.CanView != null && (bool)ViewBag.CanView;
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+
+                <!-- Header + filters row -->
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h5 class="mb-1">Checklist Set List</h5>
+                        <small class="text-muted">
+                            View existing checklist sets and create new versions from the latest set.
+                        </small>
+                    </div>
+
+                    <div class="d-flex flex-wrap align-items-center gap-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkOnlyActive" checked />
+                            <label class="form-check-label small" for="chkOnlyActive">
+                                Only active
+                            </label>
+                        </div>
+
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkOnlyLatest" checked />
+                            <label class="form-check-label small" for="chkOnlyLatest">
+                                Only latest version
+                            </label>
+                        </div>
+
+
+                        @if (canAdd)
+                        {
+                            <a id="btnNewSet"
+                               href="@Url.Action("ChecklistSetEntry", "ChecklistSet")"
+                               class="btn btn-outline-primary">
+                                <i class="ri-add-line me-1"></i> New Checklist
+                            </a>
+                        }
+
+                        
+                    </div>
+                </div>
+
+                <!-- Search box -->
+                <div class="row mb-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by set code / name / change summary..." />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 epg-heat-table" id="tblSetList">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:50px;">SL</th>
+                                <th style="width:120px;">Set Code</th>
+                                <th>Set Name</th>
+                                <th style="width:90px;">Version</th>
+                                <th style="width:110px;">Is Latest</th>
+                                <th style="width:110px;">Status</th>
+                                <th style="width:260px;">Change Summary</th>
+                                <th style="width:210px;">Audit</th>
+                                <th style="width:140px;" class="text-end">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- rows via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                    <div class="small text-muted" id="pagerInfo">
+                        Showing 0-0 of 0
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="small text-muted">Rows per page</span>
+                            <select id="ddlPageSize"
+                                    class="form-select form-select-sm"
+                                    style="width: auto;">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button"
+                                    id="btnPrevPage"
+                                    class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-left-s-line"></i>
+                            </button>
+                            <span class="small" id="pagerPageLabel">
+                                Page 1 of 1
+                            </span>
+                            <button type="button"
+                                    id="btnNextPage"
+                                    class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-right-s-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="listMessage" class="mt-2 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<!-- ====================== CHECKLIST SET DETAILS MODAL ====================== -->
+<div class="modal fade" id="setDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-file-list-3-line me-1"></i> Checklist Set Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+
+                <div class="row mb-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="text-muted small d-block mb-1">Set Code</label>
+                        <div class="fw-semibold" id="lblDetSetCode">-</div>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="text-muted small d-block mb-1">Set Name</label>
+                        <div id="lblDetSetName">-</div>
+                    </div>
+                </div>
+
+                <div class="row mb-2">
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Version</label>
+                        <div id="lblDetVersion">-</div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Latest</label>
+                        <div id="lblDetLatest">-</div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Status</label>
+                        <div id="lblDetStatus">-</div>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="text-muted small d-block mb-1">Change Summary</label>
+                    <div id="lblDetSummary">-</div>
+                </div>
+
+                <hr />
+
+                <h6 class="mb-2">Questions</h6>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Question</th>
+                                <th style="width:100px;">Order</th>
+                                <th style="width:100px;">Active</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyDetQuestions"></tbody>
+                    </table>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ====================== /CHECKLIST SET DETAILS MODAL ====================== -->
+
+@section Styles {
+}
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        const CAN_ADD = @canAdd.ToString().ToLowerInvariant();
+        const CAN_EDIT = @canEdit.ToString().ToLowerInvariant();
+        const CAN_VIEW = @canView.ToString().ToLowerInvariant();
+
+        let g_allSets = [];
+        let g_filter = "";
+        let pageSize = 10;
+        let currentPage = 1;
+        $(function () {
+            if (!CAN_VIEW) {
+                $('#listMessage').text('You do not have view permission.');
+                $('#tblSetList tbody').html('<tr><td colspan="9" class="text-center text-danger py-3">Permission denied.</td></tr>');
+                return;
+            }
+
+            loadChecklistSets();
+
+            $('#chkOnlyActive, #chkOnlyLatest').on('change', function () {
+                loadChecklistSets();
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                g_filter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            if (CAN_ADD) {
+                $('#btnNewSet').on('click', function () {
+                    window.location.href = '@Url.Action("ChecklistSetEntry", "ChecklistSet")';
+                });
+            }
+
+        });
+
+        function loadChecklistSets() {
+            $('#listMessage').text('Loading...');
+            $('#tblSetList tbody').empty();
+
+            const onlyActive = $('#chkOnlyActive').is(':checked');
+            const onlyLatest = $('#chkOnlyLatest').is(':checked');
+
+            $.get('@Url.Action("GetAll", "ChecklistSet")',
+                { onlyActive: onlyActive, onlyLatest: onlyLatest },
+                function (res) {
+                    if (!res || !res.success) {
+                        $('#listMessage').text(res && res.message ? res.message : 'Failed to load checklist sets.');
+                        return;
+                    }
+
+                    g_allSets = res.data || [];
+                    $('#listMessage').text('');
+                    currentPage = 1;
+                    renderTable();
+                })
+                .fail(function () {
+                    $('#listMessage').text('Server error while loading checklist sets.');
+                });
+        }
+
+        function getFiltered() {
+            if (!g_filter) return g_allSets;
+
+            return g_allSets.filter(function (x) {
+                const code = (x.setCode || x.SetCode || '').toLowerCase();
+                const name = (x.setName || x.SetName || '').toLowerCase();
+                const summary = (x.changeSummary || x.ChangeSummary || '').toLowerCase();
+
+                return code.indexOf(g_filter) !== -1
+                    || name.indexOf(g_filter) !== -1
+                    || summary.indexOf(g_filter) !== -1;
+            });
+        }
+
+        function renderTable() {
+            const tbody = $('#tblSetList tbody');
+            tbody.empty();
+
+            const list = getFiltered();
+            if (!list.length) {
+                tbody.append('<tr><td colspan="9" class="text-center text-muted py-3">No checklist sets found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, list.length);
+
+            let sl = 1;
+            list.slice(startIndex, endIndex).forEach(function (item, idx) {
+                const id = item.setId || item.SetId;
+                const code = item.setCode || item.SetCode || '';
+                const name = item.setName || item.SetName || '';
+                const version = item.versionNo || item.VersionNo || 1;
+                const isLatest = !!(item.isLatest ?? item.IsLatest);
+                const isActive = !!(item.isActive ?? item.IsActive);
+                const summary = item.changeSummary || item.ChangeSummary || '';
+
+                const entryDate = item.entryDateTime || item.EntryDateTime;
+                const updateDate = item.updateDateTime || item.UpdateDateTime;
+
+                const latestBadge = isLatest
+                    ? '<span class="badge bg-info-subtle text-info">Latest</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Old</span>';
+
+                const statusBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-danger-subtle text-danger">Inactive</span>';
+
+                let audit = '';
+                if (entryDate) {
+                    audit += 'Entry: ' + formatDate(entryDate);
+                }
+                if (updateDate) {
+                    if (audit) audit += ' | ';
+                    audit += 'Update: ' + formatDate(updateDate);
+                }
+
+                const viewUrl = '@Url.Action("ChecklistSetEntry", "ChecklistSet")' + '?id=' + id;
+
+                const actionsHtml =
+                    '<div class="d-flex justify-content-end gap-1">' +
+                    (CAN_VIEW
+                        ? '<button type="button" class="btn btn-soft-info btn-sm" onclick="viewSetDetails(' + id + ')" ' +
+                          'data-bs-toggle="tooltip" title="View details">' +
+                          '<i class="ri-eye-line"></i></button>'
+                        : '') +
+                    // open/view (and from there they can save new version)
+                    // '<button type="button" class="btn btn-soft-primary btn-sm" onclick="openSet(' + id + ')" ' +
+                    // 'data-bs-toggle="tooltip" title="Open checklist set">' +
+                    // '<i class="ri-file-list-3-line"></i></button>' +
+
+                    // explicit "new version" shortcut (optional but nice)
+                    (CAN_EDIT && isLatest
+                        ? '<button type="button" class="btn btn-sm btn-soft-primary epg-action-btn" onclick="editSet(' + id + ')" ' +
+                          'data-bs-toggle="tooltip" title="Edit checklist set">' +
+                          '<i class="ri-edit-line"></i></button>'
+                        : '') +
+                    '</div>';
+
+                const tr =
+                    '<tr>' +
+                    '<td>' + (startIndex + idx + 1) + '</td>' +
+                    '<td>' + escapeHtml(code) + '</td>' +
+                    '<td>' + escapeHtml(name) + '</td>' +
+                    '<td>V-' + version + '</td>' +
+                    '<td>' + latestBadge + '</td>' +
+                    '<td>' + statusBadge + '</td>' +
+                    '<td class="small">' + escapeHtml(summary) + '</td>' +
+                    '<td class="small text-muted">' + audit + '</td>' +
+                    '<td class="text-end">' + actionsHtml + '</td>' +
+                    '</tr>';
+
+                tbody.append(tr);
+            });
+
+            initTooltips();
+            updatePagerInfo();
+        }
+
+        function getTotalPages() {
+            const total = getFiltered().length;
+            if (total === 0) return 1;
+            return Math.max(1, Math.ceil(total / pageSize));
+        }
+
+        function updatePagerInfo() {
+            const total = getFiltered().length;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(
+                `Showing ${startIndex + 1}-${endIndex} of ${total}`
+            );
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function openSet(id) {
+            const baseUrl = '@Url.Action("ChecklistSetEntry", "ChecklistSet")' + '?id=' + id;
+            window.location.href = baseUrl;
+        }
+
+        function newVersion(id) {
+            // actually same as openSet; entry page will treat save as a new version
+            openSet(id);
+        }
+
+        function editSet(id) {
+            $.get('@Url.Action("HasSubmission", "ChecklistSet")', { id: id }, function (res) {
+                if (!res || res.success === false) {
+                    showErrorPopup(res, 'Unable to verify checklist set linkage.');
+                    return;
+                }
+
+                const linked = !!(res.data ?? res.Data);
+                if (linked) {
+                    Swal.fire({
+                        icon: 'info',
+                        iconColor: '#3b82f6',
+                        title: 'Update disabled',
+                        text: 'This checklist set has submissions linked. You can create a new version only.',
+                        confirmButtonText: 'Continue to entry',
+                        buttonsStyling: false,
+                        customClass: {
+                            confirmButton: 'btn btn-primary rounded-pill px-4'
+                        }
+                    }).then(function () {
+                        const url = '@Url.Action("ChecklistSetEntry", "ChecklistSet")' + '?id=' + id;
+                        window.location.href = url;
+                    });
+                    return;
+                }
+
+                const url = '@Url.Action("ChecklistSetEntry", "ChecklistSet")' + '?id=' + id;
+                window.location.href = url;
+            }).fail(function () {
+                showServerError();
+            });
+        }
+
+        // ======== VIEW DETAILS (MODAL) =========
+        function viewSetDetails(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetById", "ChecklistSet")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        showErrorPopup(res, 'Failed to load checklist set details.');
+                        return;
+                    }
+
+                    const s = res.data;
+                    const code = s.setCode || s.SetCode || '';
+                    const name = s.setName || s.SetName || '';
+                    const version = s.versionNo || s.VersionNo || 1;
+                    const isLatest = !!(s.isLatest ?? s.IsLatest);
+                    const isActive = !!(s.isActive ?? s.IsActive);
+                    const summary = s.changeSummary || s.ChangeSummary || '';
+
+                    $('#lblDetSetCode').text(code || '-');
+                    $('#lblDetSetName').text(name || '-');
+                    $('#lblDetVersion').text('V-' + version);
+                    $('#lblDetLatest').html(
+                        isLatest
+                            ? '<span class="badge bg-info-subtle text-info">Latest</span>'
+                            : '<span class="badge bg-secondary-subtle text-secondary">Old</span>'
+                    );
+                    $('#lblDetStatus').html(
+                        isActive
+                            ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                            : '<span class="badge bg-danger-subtle text-danger">Inactive</span>'
+                    );
+                    $('#lblDetSummary').text(summary || '-');
+
+                    const tbody = $('#tbodyDetQuestions');
+                    tbody.empty();
+
+                    const qs = s.questions || s.Questions || [];
+                    if (!qs.length) {
+                        tbody.append('<tr><td colspan="4" class="text-center text-muted py-2">No questions found.</td></tr>');
+                    } else {
+                        $.each(qs, function (idx, q) {
+                            const title = q.questionTitle || q.QuestionTitle || '';
+                            const order = q.sortOrder || q.SortOrder || 0;
+                            const active = !!(q.isActive ?? q.IsActive);
+                            const badge = active
+                                ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                                : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                            const tr = `
+                                <tr>
+                                    <td>${idx + 1}</td>
+                                    <td>${escapeHtml(title)}</td>
+                                    <td>${order}</td>
+                                    <td>${badge}</td>
+                                </tr>`;
+                            tbody.append(tr);
+                        });
+                    }
+
+                    const modalEl = document.getElementById('setDetailModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                })
+            .fail(function () {
+                showServerError();
+            });
+        }
+
+        // ================= POPUP HELPERS ==================
+        function showErrorPopup(res, fallbackMsg) {
+            let msg = fallbackMsg || 'Operation failed.';
+
+            if (res && res.message) msg = res.message;
+
+            let extraHtml = '';
+            if (res && res.errors && res.errors.length) {
+                extraHtml =
+                    '<ul class="mb-0 text-start">' +
+                    res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('') +
+                    '</ul>';
+            }
+
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed !!',
+                html: extraHtml || escapeHtml(msg),
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        function showServerError() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Server error',
+                text: 'Something went wrong. Please try again later.',
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        // ================= UTILS ==================
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList =
+                [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function formatDate(val) {
+            if (!val) return '';
+            const d = new Date(val);
+            if (isNaN(d.getTime())) return '';
+            const dd = ('0' + d.getDate()).slice(-2);
+            const mm = ('0' + (d.getMonth() + 1)).slice(-2);
+            const yyyy = d.getFullYear();
+            return dd + '-' + mm + '-' + yyyy;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}
+

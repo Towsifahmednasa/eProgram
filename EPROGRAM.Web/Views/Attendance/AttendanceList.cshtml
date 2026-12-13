@@ -1,0 +1,1094 @@
+@{
+    ViewBag.Title = "Attendance";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h5 class="mb-1">Attendance List</h5>
+                        <small class="text-muted">Filter by date and user to see punches.</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-light btn-sm" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" id="btnColumns"
+                                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2 attendance-column-menu" aria-labelledby="btnColumns">
+                                <div class="small text-muted px-2 pb-1">Show/Hide Columns</div>
+                                <div id="columnToggleList"></div>
+                                <div class="d-flex gap-2 border-top pt-2 mt-2">
+                                    <button type="button" class="btn btn-light btn-sm flex-fill" id="btnUncheckAllColumns">Uncheck All</button>
+                                    <button type="button" class="btn btn-light btn-sm flex-fill" id="btnResetColumns">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 filter-compact" data-placeholder="All programs">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">User</label>
+                                <select id="ddlUser" class="form-select form-select-sm select2 filter-compact" data-placeholder="All users">
+                                    <option value="">All users</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">From Date</label>
+                                <input type="date" id="fromDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">To Date</label>
+                                <input type="date" id="toDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Division</label>
+                                <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions" data-allow-clear="true">
+                                    <option value="">All divisions</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts" data-allow-clear="true">
+                                    <option value="">All districts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlGeoThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas" data-allow-clear="true">
+                                    <option value="">All thanas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-light border-0">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text" id="txtSearch" class="form-control border-0"
+                           placeholder="Search by user / designation / address / remarks..." />
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblAttendance">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:130px;">Attendance Date</th>
+                                <th style="width:110px;">User Code</th>
+                                <th style="width:150px;">User Name</th>
+                                <th style="width:140px;">Designation</th>
+                                <th style="width:150px;">Punch In Time</th>
+                                <th style="width:120px;">Punch In Image</th>
+                                <th style="width:200px;">Punch In Address</th>
+                                <th style="width:150px;">Punch Out Time</th>
+                                <th style="width:120px;">Punch Out Image</th>                              
+                                <th style="width:200px;">Punch Out Address</th>
+                                <th style="width:180px;">Remarks</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="12" class="text-center text-muted py-3">Loading data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                    <div class="epg-body-loader" id="attendanceBodyLoader">
+                        <span class="loader"></span>
+                        <div class="epg-table-loading-text">Loading attendance...</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 attendance</small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">Rows per page</span>
+                            <select id="ddlPageSize" class="form-select form-select-sm epg-page-size">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="btnPrevPage" class="btn btn-outline-primary btn-sm epg-pager-btn" title="Previous page">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small text-muted" id="pageLabel">Page 1 of 1</span>
+                        <button type="button" id="btnNextPage" class="btn btn-outline-primary btn-sm epg-pager-btn" title="Next page">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .date-match-select2 {
+            box-sizing: border-box;
+            height: calc(1.5em + .4rem + 2px);
+            padding: .2rem .45rem;
+            line-height: 1.5;
+            padding-right: 2rem;
+            width: 100%;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .4rem + 2px);
+            padding: .2rem .45rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: calc(1.5em + .4rem);
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: calc(1.5em + .4rem + 2px);
+            right: .5rem;
+        }
+
+        .filter-compact {
+            min-height: calc(1.5em + .4rem + 2px);
+        }
+
+        .epg-pager-btn {
+            width: 34px;
+            height: 34px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            padding: 0;
+            border-radius: .5rem;
+        }
+
+        .epg-page-size {
+            width: 90px;
+            min-width: 90px;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute;
+            right: 1.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-right: 2.25rem;
+        }
+
+        .loader {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            display: inline-block;
+            position: relative;
+            border-top: 4px solid #ffffff;
+            border-right: 4px solid transparent;
+            box-sizing: border-box;
+            animation: attendanceRotation 1s linear infinite;
+        }
+
+        .loader::after {
+            content: '';
+            box-sizing: border-box;
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            border-left: 4px solid #ff5b1f;
+            border-bottom: 4px solid transparent;
+            animation: attendanceRotation .5s linear infinite reverse;
+        }
+
+        .epg-body-loader {
+            position: sticky;
+            left: 0;
+            bottom: 0;
+            width: 100%;
+            min-height: 260px;
+            display: none;
+            align-items: center;
+            justify-content: center;
+            flex-direction: column;
+            gap: 14px;
+            background: linear-gradient(180deg, rgba(248, 251, 255, 0.98) 0%, rgba(255, 255, 255, 0.98) 100%);
+            z-index: 11;
+            border-top: 1px solid #dbe3f1;
+        }
+
+        .epg-body-loader.show {
+            display: flex;
+        }
+
+        .epg-table-loading-text {
+            color: #5b6b88;
+            font-size: .88rem;
+            font-weight: 600;
+        }
+
+        @@keyframes attendanceRotation {
+            to {
+                transform: rotate(360deg);
+            }
+        }
+
+        .attendance-column-menu {
+            width: 260px;
+            max-height: 420px;
+            overflow-y: auto;
+        }
+
+        .attendance-column-menu .form-check {
+            border-bottom: 1px dashed #e5e7eb;
+            padding-top: .45rem;
+            padding-bottom: .45rem;
+        }
+
+        .attendance-column-menu .form-check:last-child {
+            border-bottom: 0;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let allAttendance = [];
+        let userLookup = [];
+        let geoThanaLookup = [];
+        let permittedFilters = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+        let currentSearch = '';
+        let visibleColumns = new Set();
+        let filteredAttendance = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let totalPagesCache = 1;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const attendanceColumns = [
+            { key: 'attendanceDate', label: 'Attendance Date', width: 130, value: row => formatDate(row.attendanceDate ?? row.AttendanceDate) || '-' },
+            { key: 'userCode', label: 'User Code', width: 110, value: row => row.userCode ?? row.UserCode ?? '' },
+            { key: 'userName', label: 'User Name', width: 150, value: row => row.userName ?? row.UserName ?? '', className: 'fw-semibold' },
+            { key: 'designationName', label: 'Designation', width: 140, value: row => row.designationName ?? row.DesignationName ?? '' },
+            { key: 'punchInTime', label: 'Punch In Time', width: 150, value: row => formatTime(row.pINCreatedDateTime ?? row.PINCreatedDateTime ?? row.punchInTime ?? row.PunchInTime), html: row => renderTimeWithMap(formatTime(row.pINCreatedDateTime ?? row.PINCreatedDateTime ?? row.punchInTime ?? row.PunchInTime), row.pInLat ?? row.PInLat, row.pInLog ?? row.PInLog) },
+            // { key: 'punchInImage', label: 'Punch In Image', width: 120, value: row => row.image ?? row.Image ?? '', html: row => renderImage(row.image ?? row.Image ?? '') },
+            { key: 'inAddress', label: 'Punch In Address', width: 200, value: row => row.inAddress ?? row.InAddress ?? row.attAddress ?? row.AttAddress ?? '' },
+            { key: 'punchOutTime', label: 'Punch Out Time', width: 150, value: row => formatTime(row.punchOutTime ?? row.PunchOutTime ?? row.pOUTCreatedDateTime ?? row.POUTCreatedDateTime), html: row => renderTimeWithMap(formatTime(row.punchOutTime ?? row.PunchOutTime ?? row.pOUTCreatedDateTime ?? row.POUTCreatedDateTime), row.pOutLat ?? row.POutLat, row.pOutLog ?? row.POutLog) },
+            // { key: 'punchOutImage', label: 'Punch Out Image', width: 120, value: row => row.punchOutImage ?? row.PunchOutImage ?? '', html: row => renderImage(row.punchOutImage ?? row.PunchOutImage ?? '') },
+            { key: 'outAddress', label: 'Punch Out Address', width: 200, value: row => row.outAddress ?? row.OutAddress ?? row.attAddress ?? row.AttAddress ?? '' },
+            { key: 'remarks', label: 'Remarks', width: 180, value: row => row.pOutRemarks ?? row.POutRemarks ?? '' }
+        ];
+
+        $(function () {
+            initSelect2();
+            initColumns();
+            setDefaultDates();
+            $.when(loadPermittedDropdowns()).always(loadAttendance);
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                loadRegionalOffices();
+                loadAreaOffices();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                refreshUserDropdownForFilters();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                loadAreaOffices();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                refreshUserDropdownForFilters();
+            });
+
+            $('#ddlProgram').on('change', function () {
+                refreshUserDropdownForFilters();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                refreshUserDropdownForFilters();
+            });
+
+            $('#ddlUser').on('change', function () {
+                const userId = $(this).val();
+                if (userId) {
+                    loadUserOffices(userId);
+                } else {
+                    $('#ddlDivisionalOffice').val('');
+                    clearRegional();
+                    clearAreaOffice();
+                    if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+                    if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+                }
+            });
+
+            $('#ddlGeoDivision').on('change', function () {
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+            });
+
+            $('#ddlGeoDistrict').on('change', function () {
+                loadThanasForDistrict();
+            });
+
+            $('#btnFilter').on('click', function () {
+                loadAttendance();
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                loadAttendance();
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                currentSearch = String($(this).val() || '').trim().toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportVisibleToCsv('AttendanceList.csv');
+            });
+
+            $('#btnResetColumns').on('click', function () {
+                resetColumnVisibility();
+                renderColumnToggles();
+                renderTable();
+            });
+
+            $('#btnUncheckAllColumns').on('click', function () {
+                visibleColumns = new Set();
+                renderColumnToggles();
+                renderTable();
+            });
+
+            $(document).on('change', '.attendance-column-toggle', function () {
+                const key = $(this).data('column');
+                if (!key) return;
+                if ($(this).is(':checked')) visibleColumns.add(key);
+                else visibleColumns.delete(key);
+                renderTable();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10', 10);
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                if (currentPage < totalPagesCache) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+        });
+
+        function setDefaultDates() {
+            $('#fromDate').val('');
+            $('#toDate').val('');
+        }
+
+        function resetFilters() {
+            setDefaultDates();
+            $('#ddlUser').val('');
+            $('#ddlProgram').val('');
+            $('#ddlDivisionalOffice').val('');
+            $('#ddlGeoDivision').val('');
+            $('#ddlRegionalOffice').val('');
+            $('#ddlAreaOffice').val('');
+            $('#ddlGeoDistrict').val('');
+            $('#ddlGeoThana').val('');
+            loadRegionalOffices();
+            loadAreaOffices();
+            loadDistrictsForDivision();
+            loadThanasForDistrict();
+            $('#txtSearch').val('');
+            currentSearch = '';
+            currentPage = 1;
+            if ($.fn.select2) $('#ddlUser').trigger('change.select2');
+            if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+            if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDivision').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDistrict').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoThana').trigger('change.select2');
+            loadUsers();
+        }
+
+        function refreshUserDropdownForFilters() {
+            $('#ddlUser').val('');
+            if ($.fn.select2) $('#ddlUser').trigger('change.select2');
+            loadUsers();
+        }
+
+        function loadUsers() {
+            const $ddl = $('#ddlUser');
+            const programId = $('#ddlProgram').val() || '';
+            const areaOfficeId = $('#ddlAreaOffice').val() || '';
+            $ddl.empty().append('<option value=\"\">All users</option>');
+
+            return $.get('@Url.Action("GetUserDropdown", "Attendance")',
+                { programId: programId, areaOfficeId: areaOfficeId },
+                function (res) {
+                if (res && res.success) {
+                    userLookup = res.data || [];
+                    userLookup.forEach(u => {
+                        const name = u.userName || u.UserName || u.loginName || u.LoginName || 'User';
+                        $ddl.append(`<option value=\"${u.userId ?? u.UserId}\">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                } else {
+                    showError(res?.message || 'Failed to load users.');
+                }
+            }).fail(function () {
+                showError('Failed to load users.');
+            });
+        }
+
+        function loadPermittedDropdowns() {
+            return $.get('@Url.Action("GetPermittedDropdowns", "Attendance")', function (res) {
+                if (!(res && res.success)) {
+                    showError(res?.message || 'Failed to load permitted dropdowns.');
+                    return;
+                }
+
+                permittedFilters = normalizePermittedFilters(res.data || {});
+                loadPrograms();
+                loadDivisionalOffices();
+                loadRegionalOffices();
+                loadAreaOffices();
+                loadGeoDivisions();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadUsers();
+            }).fail(function () {
+                showError('Failed to load permitted dropdowns.');
+            });
+        }
+
+        function normalizePermittedFilters(data) {
+            return {
+                programs: data.programs || data.Programs || [],
+                divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                areaOffices: data.areaOffices || data.AreaOffices || [],
+                divisions: data.divisions || data.Divisions || [],
+                districts: data.districts || data.Districts || [],
+                thanas: data.thanas || data.Thanas || []
+            };
+        }
+
+        function loadPrograms() {
+            const $ddl = $('#ddlProgram');
+            $ddl.empty().append('<option value=\"\">All programs</option>');
+
+            (permittedFilters.programs || []).forEach(function (p) {
+                const id = p.programId || p.ProgramId || '';
+                const name = p.programName || p.ProgramName || '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value=\"\">All divisional offices</option>');
+
+            (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function clearRegional() {
+            $('#ddlRegionalOffice')
+                .empty()
+                .append('<option value=\"\">All regional offices</option>')
+                .trigger('change.select2');
+        }
+
+        function clearAreaOffice() {
+            $('#ddlAreaOffice')
+                .empty()
+                .append('<option value=\"\">All area offices</option>')
+                .trigger('change.select2');
+        }
+
+        function clearGeoThanas() {
+            const $ddl = $('#ddlGeoThana');
+            $ddl.empty().append('<option value=\"\">All thanas</option>');
+            geoThanaLookup = [];
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function clearGeoDistricts() {
+            const $ddl = $('#ddlGeoDistrict');
+            $ddl.empty().append('<option value=\"\">All districts</option>');
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadRegionalOffices(divisionalId, callback) {
+            const selectedDivisionalId = toInt(divisionalId || $('#ddlDivisionalOffice').val());
+            const currentValue = $('#ddlRegionalOffice').val();
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value=\"\">All regional offices</option>');
+            (permittedFilters.regionalOffices || []).forEach(function (item) {
+                const parentId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                if (selectedDivisionalId && Number(parentId) !== selectedDivisionalId) return;
+                const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadAreaOffices(regionalId, callback) {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt(regionalId || $('#ddlRegionalOffice').val());
+            const currentValue = $('#ddlAreaOffice').val();
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value=\"\">All area offices</option>');
+            (permittedFilters.areaOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const parentId = item.regionalOfficeId ?? item.RegionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                if (selectedRegionalId && Number(parentId) !== selectedRegionalId) return;
+                const id = item.areaOfficeId ?? item.AreaOfficeId;
+                const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadGeoDivisions(callback) {
+            const $ddl = $('#ddlGeoDivision');
+            $ddl.empty().append('<option value=\"\">All divisions</option>');
+            (permittedFilters.divisions || []).forEach(function (item) {
+                const id = item.divisionId ?? item.DivisionId;
+                const name = item.divisionName ?? item.DivisionName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadDistrictsForDivision(divisionId, callback) {
+            const selectedDivisionId = toInt(divisionId || $('#ddlGeoDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoDistrict').val();
+            const $ddl = $('#ddlGeoDistrict');
+            const added = new Set();
+            $ddl.empty().append('<option value=\"\">All districts</option>');
+            (permittedFilters.districts || []).forEach(function (item) {
+                const divId = item.divisionId ?? item.DivisionId;
+                const areaId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divId) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && Number(areaId) !== selectedAreaOfficeId) return;
+                const id = item.districtId ?? item.DistrictId;
+                const name = item.districtName ?? item.DistrictName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadThanasForDistrict(districtId) {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedDistrictId = toInt(districtId || $('#ddlGeoDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoThana').val();
+            const $ddl = $('#ddlGeoThana');
+            const added = new Set();
+            $ddl.empty().append('<option value=\"\">All thanas</option>');
+            geoThanaLookup = [];
+            (permittedFilters.thanas || []).forEach(function (item) {
+                const divId = item.divisionId ?? item.DivisionId;
+                const distId = item.districtId ?? item.DistrictId;
+                const areaId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divId) !== selectedDivisionId) return;
+                if (selectedDistrictId && Number(distId) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && Number(areaId) !== selectedAreaOfficeId) return;
+                const id = item.thanaId ?? item.ThanaId;
+                const name = item.thanaName ?? item.ThanaName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                geoThanaLookup.push(item);
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            return $.Deferred().resolve().promise();
+        }
+
+        function keepValueIfExists(ddl, currentValue) {
+            if (currentValue && ddl.find('option[value="' + currentValue + '"]').length) ddl.val(currentValue);
+            else ddl.val('');
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function toInt(input) {
+            const parsed = parseInt(input, 10);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function loadUserOffices(userId) {
+            $.get('@Url.Action("GetById", "AuthUser")', { id: userId }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    showError(res?.message || 'Failed to load user office info.');
+                    return;
+                }
+
+                const u = res.data;
+                const divId = u.divisionId ?? u.DivisionId ?? '';
+                const regId = u.regionId ?? u.RegionId ?? '';
+                const areaId = u.areaOfficeId ?? u.AreaOfficeId ?? '';
+                // const programIds = u.programIds ?? u.ProgramIds ?? [];
+                // const programId = u.programId ?? u.ProgramId ?? '';
+                //
+                // if (programIds && programIds.length) {
+                //     $('#ddlProgram').val(programIds);
+                // } else {
+                //     $('#ddlProgram').val(programId);
+                // }
+                // if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+
+                $('#ddlDivisionalOffice').val(divId);
+                if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+
+                if (divId) {
+                    loadRegionalOffices(divId, function () {
+                        $('#ddlRegionalOffice').val(regId);
+                        if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+
+                        if (regId) {
+                            loadAreaOffices(regId, function () {
+                                $('#ddlAreaOffice').val(areaId);
+                                if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+                            });
+                        } else {
+                            clearAreaOffice();
+                        }
+                    });
+                } else {
+                    clearRegional();
+                    clearAreaOffice();
+                }
+            }).fail(function () {
+                showError('Failed to load user office info.');
+            });
+        }
+
+        function loadAttendance() {
+            const tbody = $('#tblAttendance tbody');
+            showTableLoading();
+
+            if (!(canView === true || canView === 'true')) {
+                hideTableLoading();
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            const payload = buildFilters();
+
+            $.get('@Url.Action("GetAttendanceList", "Attendance")', payload, function (res) {
+                if (res && res.success) {
+                    allAttendance = res.data || [];
+                    currentPage = 1;
+                    renderTable();
+                } else {
+                    allAttendance = [];
+                    filteredAttendance = [];
+                    showError(res?.message || 'Failed to load attendance list.');
+                    tbody.html('<tr><td colspan=\"12\" class=\"text-center text-muted py-3\">No data found.</td></tr>');
+                    updatePaginationInfo(0, 0, 0, 1, 1);
+                }
+            }).fail(function () {
+                allAttendance = [];
+                filteredAttendance = [];
+                showError('Server error. Please try again later.');
+                tbody.html('<tr><td colspan=\"12\" class=\"text-center text-muted py-3\">No data found.</td></tr>');
+                updatePaginationInfo(0, 0, 0, 1, 1);
+            }).always(hideTableLoading);
+        }
+
+        function showTableLoading() {
+            $('#tblAttendance tbody').empty();
+            updatePaginationInfo(0, 0, 0, 1, 1);
+            $('#attendanceBodyLoader').addClass('show');
+        }
+
+        function hideTableLoading() {
+            $('#attendanceBodyLoader').removeClass('show');
+        }
+
+        function buildFilters() {
+            const programId = $('#ddlProgram').val() || '';
+            const userId = $('#ddlUser').val() || '';
+            const divisionalOfficeId = $('#ddlDivisionalOffice').val() || '';
+            const regionalOfficeId = $('#ddlRegionalOffice').val() || '';
+            const areaOfficeId = $('#ddlAreaOffice').val() || '';
+            const geoDivisionId = $('#ddlGeoDivision').val() || '';
+            const geoDistrictId = $('#ddlGeoDistrict').val() || '';
+            const geoThanaId = $('#ddlGeoThana').val() || '';
+            const fromDate = $('#fromDate').val() || '';
+            const toDate = $('#toDate').val() || '';
+
+            return {
+                programId: programId,
+                userId: userId,
+                divisionalOfficeId: divisionalOfficeId,
+                regionalOfficeId: regionalOfficeId,
+                areaOfficeId: areaOfficeId,
+                divisionId: geoDivisionId,
+                districtId: geoDistrictId,
+                thanaId: geoThanaId,
+                fromDate: fromDate,
+                toDate: toDate
+            };
+        }
+
+        function renderTable() {
+            renderTableHeader();
+            const tbody = $('#tblAttendance tbody');
+            tbody.empty();
+
+            const activeColumns = getVisibleColumns();
+            filteredAttendance = filterAttendanceRows(allAttendance);
+            const colSpan = Math.max(1, activeColumns.length + 1);
+            const total = filteredAttendance.length;
+
+            if (!total) {
+                tbody.append(`<tr><td colspan="${colSpan}" class="text-center text-muted py-3">No records found for the selected filters.</td></tr>`);
+                updatePaginationInfo(0, 0, 0, 1, 1);
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            totalPagesCache = totalPages;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = filteredAttendance.slice(startIndex, endIndex);
+
+            updatePaginationInfo(startIndex + 1, endIndex, total, currentPage, totalPages);
+
+            pageItems.forEach((row, idx) => {
+                const cells = [`<td>${startIndex + idx + 1}</td>`];
+                activeColumns.forEach(function (col) {
+                    const classAttr = col.className ? ` class="${col.className}"` : '';
+                    const content = col.html ? col.html(row) : escapeHtml(col.value(row));
+                    cells.push(`<td${classAttr}>${content}</td>`);
+                });
+                tbody.append(`<tr>${cells.join('')}</tr>`);
+            });
+        }
+
+        function updatePaginationInfo(from, to, total, page, totalPages) {
+            totalPagesCache = totalPages || 1;
+            $('#lblShowing').text(`Showing ${from}-${to} of ${total} attendance`);
+            $('#pageLabel').text(`Page ${page || 1} of ${totalPagesCache}`);
+            $('#btnPrevPage').prop('disabled', (page || 1) <= 1);
+            $('#btnNextPage').prop('disabled', (page || 1) >= totalPagesCache);
+        }
+
+        function renderTableHeader() {
+            const activeColumns = getVisibleColumns();
+            const headerCells = ['<th style="width:60px;">SL</th>'];
+            activeColumns.forEach(function (col) {
+                headerCells.push(`<th style="width:${col.width}px;">${escapeHtml(col.label)}</th>`);
+            });
+            $('#tblAttendance thead tr').html(headerCells.join(''));
+        }
+
+        function filterAttendanceRows(rows) {
+            const source = Array.isArray(rows) ? rows : [];
+            if (!currentSearch) return source.slice();
+
+            return source.filter(function (row) {
+                const hay = attendanceColumns
+                    .map(function (col) { return String(col.value(row) || ''); })
+                    .join(' ')
+                    .toLowerCase();
+                return hay.indexOf(currentSearch) !== -1;
+            });
+        }
+
+        function getVisibleColumns() {
+            return attendanceColumns.filter(function (col) {
+                return visibleColumns.has(col.key);
+            });
+        }
+
+        function initColumns() {
+            resetColumnVisibility();
+            renderColumnToggles();
+            renderTableHeader();
+        }
+
+        function resetColumnVisibility() {
+            visibleColumns = new Set(attendanceColumns.map(function (col) { return col.key; }));
+        }
+
+        function renderColumnToggles() {
+            const html = attendanceColumns.map(function (col) {
+                const checked = visibleColumns.has(col.key) ? 'checked' : '';
+                return `
+                    <div class="form-check">
+                        <input class="form-check-input attendance-column-toggle" type="checkbox"
+                               id="col_${col.key}" data-column="${col.key}" ${checked}>
+                        <label class="form-check-label small" for="col_${col.key}">
+                            ${escapeHtml(col.label)}
+                        </label>
+                    </div>`;
+            }).join('');
+            $('#columnToggleList').html(html);
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const activeColumns = getVisibleColumns();
+            if (!activeColumns.length) return;
+
+            const rows = filterAttendanceRows(allAttendance);
+            const lines = [];
+            lines.push(['SL'].concat(activeColumns.map(c => c.label)).map(csvEscape).join(','));
+
+            rows.forEach(function (row, index) {
+                const cells = [index + 1].concat(activeColumns.map(function (col) {
+                    return col.value(row);
+                }));
+                lines.push(cells.map(csvEscape).join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'AttendanceList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(value) {
+            const text = value === null || value === undefined ? '' : String(value);
+            if (text.includes('"') || text.includes(',') || text.includes('\n') || text.includes('\r')) {
+                return '"' + text.replace(/"/g, '""') + '"';
+            }
+            return text;
+        }
+
+        function formatDate(val) {
+            const d = parseDate(val);
+            if (!d) return '';
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function formatTime(val) {
+            const d = parseDate(val);
+            if (!d) return '';
+            return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+        }
+
+        function formatInputDate(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function parseDate(val) {
+            if (!val) return null;
+            const d = new Date(val);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return $('<div/>').text(text).html();
+        }
+
+        function renderTimeWithMap(timeText, lat, lon) {
+            const hasCoords = lat && lon;
+            const mapLink = hasCoords
+                ? `<a href="https://www.google.com/maps?q=${encodeURIComponent(lat)},${encodeURIComponent(lon)}"
+                       target="_blank" rel="noopener"
+                       class="ms-1 text-decoration-none" title="View on map">
+                        <i class="ri-map-pin-line text-primary"></i>
+                   </a>`
+                : '';
+            return `<span class="d-inline-flex align-items-center">${escapeHtml(timeText || '-')} ${mapLink}</span>`;
+        }
+
+        function renderImage(url) {
+            if (!url) return '';
+            const safeUrl = escapeHtml(url);
+            return `
+                <a href="javascript:void(0)" onclick="showImageModal('${safeUrl}')" class="d-inline-flex align-items-center gap-2">
+                    <img src="${safeUrl}" alt="img" class="rounded" style="width:48px;height:48px;object-fit:cover;border:1px solid #e5e7eb;" />
+                    <span class="small text-muted text-truncate" style="max-width:120px;">View</span>
+                </a>`;
+        }
+
+        function showImageModal(url) {
+            const img = document.getElementById('attModalImg');
+            img.src = url || '';
+            const modal = new bootstrap.Modal(document.getElementById('attImageModal'));
+            modal.show();
+        }
+
+        function showError(message) {
+            const msg = (message || '').toString();
+            if (msg.toLowerCase().indexOf('view permission') !== -1) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed',
+                text: message || 'Something went wrong.',
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function renderInlineNoViewMessage() {
+            const tbody = $('#tblAttendance tbody');
+            tbody.html('<tr><td colspan=\"12\" class=\"text-center text-muted py-3\">You do not have view permission.</td></tr>');
+            allAttendance = [];
+            filteredAttendance = [];
+            updatePaginationInfo(0, 0, 0, 1, 1);
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+    </script>
+}
+<!-- Image Modal -->
+<div class="modal fade" id="attImageModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title d-flex align-items-center gap-2">
+                    <i class="ri-image-line"></i> Attendance Image
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body text-center">
+                <img id="attModalImg" src="" alt="Attendance Image" class="img-fluid rounded border" style="max-height: 70vh;" />
+            </div>
+        </div>
+    </div>
+</div>

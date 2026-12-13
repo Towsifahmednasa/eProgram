@@ -1,0 +1,698 @@
+@{
+    ViewBag.Title = "Question Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.QuestionId as int?;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-1 h-100">
+            <div class="card-body">
+
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="mb-1">Question Setup</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing question." : "Create a new question.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("QuestionList", "CheckListQuestionBank")"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-3" />
+
+                <input type="hidden" id="hdnQuestionId" value="@editId.GetValueOrDefault()" />
+
+                <div class="mb-2">
+                    <label class="form-label fw-semibold" for="txtQuestionTitle">
+                        Question <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="txtQuestionTitle"
+                           class="form-control form-control-sm"
+                           placeholder="e.g. Signboard Check" />
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-semibold" for="txtQuestionDescription">
+                        Question Description
+                    </label>
+                    <textarea id="txtQuestionDescription"
+                              rows="3"
+                              class="form-control form-control-sm"
+                              placeholder="Write detailed question description here..."></textarea>
+                </div>
+
+                <div class="mb-2">
+                    <div class="checkbox-wrapper-28 mb-2">
+                        <input id="chkIsSignboard" name="chkIsSignboard" type="checkbox" class="promoted-input-checkbox" />
+                        <svg><use xlink:href="#checkmark-signboard" /></svg>
+                        <label for="chkIsSignboard">Is Signboard</label>
+                        <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+                            <symbol id="checkmark-signboard" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-miterlimit="10" fill="none" d="M22.9 3.7l-15.2 16.6-6.6-7.1"></path>
+                            </symbol>
+                        </svg>
+                    </div>
+
+                    <label class="form-label fw-semibold">
+                        Answer Group Type <span class="text-danger">*</span>
+                    </label>
+
+                    <div id="answerGroupTypeContainer" class="d-flex flex-wrap gap-3">
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoTextBox" value="TextBox" checked>
+                            <label class="form-check-label" for="qRdoTextBox">Text Box</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoTextArea" value="TextArea">
+                            <label class="form-check-label" for="qRdoTextArea">Paragraph</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoRadio" value="RadioButton">
+                            <label class="form-check-label" for="qRdoRadio">Radio Button</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoCheck" value="CheckBox">
+                            <label class="form-check-label" for="qRdoCheck">Checkboxes</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoDropdown" value="Dropdown">
+                            <label class="form-check-label" for="qRdoDropdown">Dropdown</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoRating" value="Rating">
+                            <label class="form-check-label" for="qRdoRating">Rating (1-5)</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoDate" value="Date">
+                            <label class="form-check-label" for="qRdoDate">Date</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoTime" value="Time">
+                            <label class="form-check-label" for="qRdoTime">Time</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAnswerGroupType"
+                                   id="qRdoInt" value="Int">
+                            <label class="form-check-label" for="qRdoInt">Integer</label>
+                        </div>
+                    </div>
+
+                    <small class="text-muted d-block mt-1" id="lblOptionHint">
+                        Options are required only for: <b>RadioButton</b> / <b>CheckBox</b> / <b>Dropdown</b>.
+                    </small>
+                </div>
+
+                <div class="mb-2">
+                    <div class="checkbox-wrapper-28">
+                        <input id="chkIsFileUpload" name="chkIsFileUpload" type="checkbox" class="promoted-input-checkbox" />
+                        <svg><use xlink:href="#checkmark-28" /></svg>
+                        <label for="chkIsFileUpload">File Upload (Optional)</label>
+                        <svg xmlns="http://www.w3.org/2000/svg" style="display: none">
+                            <symbol id="checkmark-28" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-miterlimit="10" fill="none" d="M22.9 3.7l-15.2 16.6-6.6-7.1"></path>
+                            </symbol>
+                        </svg>
+                    </div>
+                </div>
+
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this question.
+                            <span id="linkBadges" class="ms-2"></span>
+                        </p>
+                    </div>
+
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkQuestionActive" checked>
+                        <label class="form-check-label fw-semibold" for="chkQuestionActive">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-3"></small>
+
+                <div id="optionsPanel">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">Options</h6>
+                        <button type="button"
+                                class="btn btn-sm btn-soft-primary"
+                                id="btnAddOption">
+                            <i class="ri-add-line me-1"></i> Add Option
+                        </button>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border mb-3" style="max-height: 260px; overflow:auto;">
+                        <table class="table table-sm align-middle mb-0" id="tblQuestionOptions">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:40px;">SL</th>
+                                    <th>Option Text</th>
+                                    <th style="width:80px;">Active</th>
+                                    <th style="width:80px;">Order</th>
+                                    <th style="width:60px;">Del</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyQuestionOptions">
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="btn btn-soft-secondary w-50" id="btnResetQuestion">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-primary w-50" id="btnSaveQuestion">
+                        <i class="ri-save-3-line me-1"></i> Save Question
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <style>
+        .form-switch-lg .form-check-input {
+            width: 3.2rem;
+            height: 1.6rem;
+            cursor: pointer;
+        }
+
+        .form-switch-lg .form-check-label {
+            margin-left: .5rem;
+        }
+
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+
+        .checkbox-wrapper-28 {
+            --size: 25px;
+            position: relative;
+        }
+
+        .checkbox-wrapper-28 *,
+        .checkbox-wrapper-28 *:before,
+        .checkbox-wrapper-28 *:after {
+            box-sizing: border-box;
+        }
+
+        .checkbox-wrapper-28 .promoted-input-checkbox {
+            border: 0;
+            clip: rect(0 0 0 0);
+            height: 1px;
+            margin: -1px;
+            overflow: hidden;
+            padding: 0;
+            position: absolute;
+            width: 1px;
+        }
+
+        .checkbox-wrapper-28 input:checked ~ svg {
+            height: calc(var(--size) * 0.6);
+            -webkit-animation: draw-checkbox-28 ease-in-out 0.2s forwards;
+            animation: draw-checkbox-28 ease-in-out 0.2s forwards;
+        }
+
+        .checkbox-wrapper-28 label:active::after {
+            background-color: #e6e6e6;
+        }
+
+        .checkbox-wrapper-28 label {
+            color: #0080d3;
+            line-height: var(--size);
+            cursor: pointer;
+            position: relative;
+            font-weight: 600;
+        }
+
+        .checkbox-wrapper-28 label:after {
+            content: "";
+            height: var(--size);
+            width: var(--size);
+            margin-right: 8px;
+            float: left;
+            border: 2px solid #0080d3;
+            border-radius: 3px;
+            transition: 0.15s all ease-out;
+        }
+
+        .checkbox-wrapper-28 svg {
+            stroke: #0080d3;
+            stroke-width: 3px;
+            height: 0;
+            width: calc(var(--size) * 0.6);
+            position: absolute;
+            left: calc(var(--size) * 0.21);
+            top: calc(var(--size) * 0.2);
+            stroke-dasharray: 33;
+        }
+
+        @@-webkit-keyframes draw-checkbox-28 {
+            0% {
+                stroke-dashoffset: 33;
+            }
+
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+
+        @@keyframes draw-checkbox-28 {
+            0% {
+                stroke-dashoffset: 33;
+            }
+
+            100% {
+                stroke-dashoffset: 0;
+            }
+        }
+    </style>
+
+    <script>
+        const OptionBasedTypes = new Set(["RadioButton", "CheckBox", "Dropdown"]);
+        let originalIsActive = true;
+        let usedInSetCount = 0;
+        let usedSetNames = '';
+
+        $(function () {
+            const id = parseInt($('#hdnQuestionId').val() || '0', 10);
+
+            if (id > 0) {
+                $('#btnSaveQuestion').html('<i class="ri-save-3-line me-1"></i> Update Question');
+            }
+
+            hookButtons();
+            hookAnswerTypeChange();
+            hookSignboardToggle();
+
+            if (id > 0) loadQuestion(id);
+            else resetForm();
+        });
+
+        function hookButtons() {
+            $('#btnAddOption').on('click', function () { addOptionRow(); });
+
+            $('#btnResetQuestion').on('click', function () {
+                const id = parseInt($('#hdnQuestionId').val() || '0', 10);
+                if (id > 0) loadQuestion(id); else resetForm();
+            });
+
+            $('#btnSaveQuestion').on('click', saveQuestion);
+
+            $('#chkQuestionActive').on('change', function () {
+                const id = parseInt($('#hdnQuestionId').val() || '0', 10);
+                if (id > 0 && originalIsActive && !$(this).is(':checked') && usedInSetCount > 0) {
+                    blockDeactivate();
+                    $(this).prop('checked', true);
+                }
+            });
+        }
+
+        function hookAnswerTypeChange() {
+            $(document).on('change', 'input[name="rdoAnswerGroupType"]', function () {
+                if ($('#chkIsSignboard').is(':checked') && $(this).val() !== 'RadioButton') {
+                    $('input[name="rdoAnswerGroupType"][value="RadioButton"]').prop('checked', true);
+                }
+                toggleOptionsPanel();
+            });
+        }
+
+        function hookSignboardToggle() {
+            $('#chkIsSignboard').on('change', applySignboardMode);
+        }
+
+        function getAnswerType() {
+            return $('input[name="rdoAnswerGroupType"]:checked').val();
+        }
+
+        function toggleOptionsPanel() {
+            const type = getAnswerType();
+            const needOptions = OptionBasedTypes.has(type);
+
+            if (needOptions) {
+                $('#optionsPanel').show();
+                if ($('#tbodyQuestionOptions tr').length === 0) addOptionRow();
+            } else {
+                $('#optionsPanel').hide();
+            }
+        }
+
+        function applySignboardMode() {
+            const isSignboard = $('#chkIsSignboard').is(':checked');
+            const $allTypes = $('input[name="rdoAnswerGroupType"]');
+            const $radioType = $('input[name="rdoAnswerGroupType"][value="RadioButton"]');
+
+            if (isSignboard) {
+                $allTypes.not($radioType).prop('checked', false).prop('disabled', true);
+                $radioType.prop('disabled', false).prop('checked', true);
+            } else {
+                $allTypes.prop('disabled', false);
+                if (!$('input[name="rdoAnswerGroupType"]:checked').length) {
+                    $('input[name="rdoAnswerGroupType"][value="TextBox"]').prop('checked', true);
+                }
+            }
+
+            toggleOptionsPanel();
+        }
+
+        function resetForm() {
+            $('#txtQuestionTitle').val('');
+            $('#txtQuestionDescription').val('');
+            $('#chkIsSignboard').prop('checked', false);
+            $('#chkIsFileUpload').prop('checked', false);
+
+            $('input[name="rdoAnswerGroupType"]').prop('checked', false);
+            $('input[name="rdoAnswerGroupType"][value="TextBox"]').prop('checked', true);
+
+            $('#chkQuestionActive').prop('checked', true);
+
+            $('#tbodyQuestionOptions').empty();
+            addOptionRow();
+            originalIsActive = true;
+            usedInSetCount = 0;
+            usedSetNames = '';
+            renderBadges();
+            applySignboardMode();
+        }
+
+        function renderBadges() {
+            const $badge = $('#linkBadges');
+            const $help = $('#statusHelp');
+            $badge.empty();
+            $help.text('');
+
+            if (usedInSetCount > 0) {
+                $badge.append('<span class="badge bg-danger-subtle text-danger ms-1">Checklist set linked</span>');
+                $help.text('Cannot inactivate: question is linked with checklist set(s).');
+                if (usedSetNames) {
+                    $help.append(' Used in: ' + usedSetNames + '.');
+                }
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No checklist set linked</span>');
+                $help.text('You can toggle Active/Inactive freely.');
+            }
+        }
+
+        function loadQuestion(id) {
+            $.get('@Url.Action("GetWithOptionsById", "CheckListQuestionBank")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Failed to load question.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                        return;
+                    }
+
+                    const q = res.data;
+                    const qId = q.questionId || q.QuestionId;
+                    const title = q.questionTitle || q.QuestionTitle || '';
+                    const desc = q.questionDescription || q.QuestionDescription || '';
+                    const isSignboard = !!(q.isSignboard ?? q.IsSignboard);
+                    const type = q.answerGroupType || q.AnswerGroupType || 'TextBox';
+                    const isActive = !!(q.isActive ?? q.IsActive);
+                    const isFileUpload = !!(q.isFileUpload ?? q.IsFileUpload);
+                    const usedCount = parseInt(q.usedInSetCount ?? q.UsedInSetCount ?? '0', 10);
+                    const usedNames = q.usedSetNames ?? q.UsedSetNames ?? '';
+
+                    $('#hdnQuestionId').val(qId);
+                    $('#txtQuestionTitle').val(title);
+                    $('#txtQuestionDescription').val(desc);
+                    $('#chkIsSignboard').prop('checked', isSignboard);
+
+                    $('input[name="rdoAnswerGroupType"]').prop('checked', false);
+                    $('input[name="rdoAnswerGroupType"][value="' + type + '"]').prop('checked', true);
+
+                    $('#chkQuestionActive').prop('checked', isActive);
+                    $('#chkIsFileUpload').prop('checked', isFileUpload);
+
+                    originalIsActive = isActive;
+                    usedInSetCount = isNaN(usedCount) ? 0 : usedCount;
+                    usedSetNames = usedNames || '';
+                    renderBadges();
+
+                    $('#tbodyQuestionOptions').empty();
+                    const options = q.options || q.Options || [];
+                    if (!options.length) addOptionRow();
+                    else options.forEach(function (opt) { addOptionRow(opt); });
+
+                    applySignboardMode();
+                });
+        }
+
+        function addOptionRow(optionObj) {
+            const tbody = $('#tbodyQuestionOptions');
+            const rowIndex = tbody.find('tr').length + 1;
+
+            const optId = optionObj ? (optionObj.questionOptionId || optionObj.QuestionOptionId || 0) : 0;
+            const optText = optionObj ? (optionObj.optionText || optionObj.OptionText || '') : '';
+            const optActive = optionObj ? !!(optionObj.isActive ?? optionObj.IsActive) : true;
+            const optOrder = optionObj ? (optionObj.sortOrder || optionObj.SortOrder || rowIndex) : rowIndex;
+
+            const checked = optActive ? 'checked' : '';
+
+            const tr = `
+                <tr>
+                    <td class="align-middle sl-col"></td>
+                    <td>
+                        <input type="hidden" class="opt-id" value="${optId}" />
+                        <input type="text"
+                               class="form-control form-control-sm opt-text"
+                               placeholder="Option text"
+                               value="${escapeHtml(optText)}" />
+                    </td>
+                    <td class="text-center">
+                        <input type="checkbox" class="form-check-input opt-active" ${checked} />
+                    </td>
+                    <td>
+                        <input type="number" class="form-control form-control-sm opt-order" value="${optOrder}" readonly />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeOptionRow(this)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            tbody.append(tr);
+            renumberOptionRows();
+        }
+
+        function removeOptionRow(btn) {
+            $(btn).closest('tr').remove();
+            renumberOptionRows();
+        }
+
+        function renumberOptionRows() {
+            $('#tbodyQuestionOptions tr').each(function (idx, tr) {
+                $(tr).find('.sl-col').text(idx + 1);
+            });
+        }
+
+        function collectPayload() {
+            const qId = parseInt($('#hdnQuestionId').val() || '0', 10);
+            const title = ($('#txtQuestionTitle').val() || '').trim();
+            const desc = ($('#txtQuestionDescription').val() || '').trim();
+            const isSignboard = $('#chkIsSignboard').is(':checked');
+            const type = getAnswerType();
+            const isActive = $('#chkQuestionActive').is(':checked');
+            const isFileUpload = $('#chkIsFileUpload').is(':checked');
+
+            if (!title) return { error: "Question is required." };
+            if (!type) return { error: "Answer Group Type is required." };
+            if (isSignboard && type !== 'RadioButton') return { error: "IsSignboard select korle Answer Group Type shudhu Radio Button hobe." };
+            if (qId > 0 && originalIsActive && !isActive && usedInSetCount > 0)
+                return { error: "Cannot inactivate because checklist set(s) are linked." };
+
+            const needOptions = OptionBasedTypes.has(type);
+
+            const options = [];
+            let hasAtLeastOne = false;
+
+            if (needOptions) {
+                $('#tbodyQuestionOptions tr').each(function () {
+                    const $tr = $(this);
+                    const text = ($tr.find('.opt-text').val() || '').trim();
+                    const optId = parseInt($tr.find('.opt-id').val() || '0', 10);
+                    const active = $tr.find('.opt-active').is(':checked');
+                    const orderVal = parseInt($tr.find('.opt-order').val() || '0', 10);
+
+                    if (text) {
+                        hasAtLeastOne = true;
+                        options.push({
+                            QuestionOptionId: optId,
+                            OptionText: text,
+                            IsActive: active,
+                            SortOrder: orderVal > 0 ? orderVal : 0
+                        });
+                    }
+                });
+
+                if (!hasAtLeastOne) {
+                    return { error: "Options required for RadioButton / CheckBox / Dropdown." };
+                }
+            }
+
+            return {
+                QuestionId: qId,
+                QuestionTitle: title,
+                QuestionDescription: desc,
+                IsSignboard: isSignboard,
+                AnswerGroupType: type,
+                IsFileUpload: isFileUpload,
+                IsActive: isActive,
+                Options: options
+            };
+        }
+
+        function saveQuestion() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f97316',
+                    title: 'Validation error',
+                    text: payload.error,
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    customClass: { confirmButton: 'btn btn-warning rounded-pill px-4' }
+                });
+                return;
+            }
+
+            const isUpdate = payload.QuestionId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate ? 'Do you want to update this question?' : 'Do you want to save this question?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({ title: 'Saving...', showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithOptions", "CheckListQuestionBank")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res2) {
+                        if (res2 && res2.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res2.message || 'Question saved successfully.',
+                                showConfirmButton: false,
+                                timer: 1500,
+                                timerProgressBar: true,
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("QuestionList", "CheckListQuestionBank")';
+                            });
+                        } else {
+                            var extraHtml = '';
+                            if (res2 && res2.errors && res2.errors.length) {
+                                extraHtml = '<ul class="mb-0">' + res2.errors.map(e => `<li>${e}</li>`).join('') + '</ul>';
+                            }
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: extraHtml || (res2 && res2.message ? res2.message : 'Unable to save.'),
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                });
+            });
+        }
+
+        function blockDeactivate() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed',
+                text: 'Cannot inactivate this question while checklist set(s) are linked.',
+                buttonsStyling: false,
+                confirmButtonText: 'Close',
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}

@@ -1,0 +1,269 @@
+@{
+    ViewBag.Title = "Counseling Area Telejiggasha List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .catj-table thead th,
+    .catj-upload-table thead th {
+        background-color: #5b6ecf !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        border-bottom-color: #4f61bd !important;
+        white-space: nowrap;
+    }
+    .catj-upload-table-wrap { overflow-x: auto; }
+    .catj-upload-input {
+        width: 100%;
+        min-width: 110px;
+    }
+    .catj-upload-input.is-invalid {
+        border-color: #dc3545;
+        box-shadow: inset 0 0 0 1px rgba(220, 53, 69, .15);
+        background-color: #fff5f5;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div><h5 class="mb-1">Counseling Area Telejiggasha List</h5></div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset"><i class="ri-refresh-line me-1"></i> Reset</button>
+                        @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                        {
+                            <button class="btn btn-outline-primary btn-sm" type="button" id="btnUpload"><i class="ri-upload-2-line me-1"></i> Upload Counseling Area</button>
+                        }
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel"><i class="ri-file-excel-2-line me-1"></i> Excel</button>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0" placeholder="Search by year / month / counseling area / count..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 catj-table" id="tblCounselingAreaTelejiggasha">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:120px;">Year</th>
+                                <th style="width:150px;">Month</th>
+                                <th>Counseling Area</th>
+                                <th style="width:140px;">Count</th>
+                                <th style="width:90px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 records</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px;"><option value="10" selected>10</option><option value="20">20</option><option value="50">50</option></select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPrev"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnNext"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCounselingAreaUpload" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title">Upload Counseling Area Telejiggasha</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadFormat"><i class="ri-download-2-line me-1"></i> Download Upload Format</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileUpload">Upload Excel File</label>
+                        <input type="file" class="form-control form-control-sm" id="fileUpload" accept=".xlsx" />
+                    </div>
+                    <div class="col-md-6"><div class="small text-muted">Download the format, fill data, then upload to preview.</div></div>
+                </div>
+                <div class="table-responsive border rounded catj-upload-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 catj-upload-table" id="tblCounselingAreaUpload">
+                        <thead>
+                            <tr>
+                                <th>Year</th>
+                                <th>Month</th>
+                                <th>Counseling Area</th>
+                                <th>Count</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td colspan="4" class="text-center text-muted py-3">No data loaded.</td></tr></tbody>
+                    </table>
+                </div>
+                <datalist id="counselingAreaSuggestionList"></datalist>
+                <datalist id="monthSuggestionList"></datalist>
+                <datalist id="yearSuggestionList"></datalist>
+                <div class="small mt-2" id="uploadValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveUpload" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalCounselingAreaEdit" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Counseling Area Telejiggasha</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editCounselingAreaId" />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="editYear">Year</label>
+                        <input type="text" class="form-control form-control-sm catj-edit-input" id="editYear" list="yearSuggestionList" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="editMonthName">Month</label>
+                        <input type="text" class="form-control form-control-sm catj-edit-input" id="editMonthName" list="monthSuggestionList" />
+                    </div>
+                    <div class="col-md-8">
+                        <label class="form-label fw-semibold" for="editCounselingArea">Counseling Area</label>
+                        <input type="text" class="form-control form-control-sm catj-edit-input" id="editCounselingArea" list="counselingAreaSuggestionList" />
+                    </div>
+                    <div class="col-md-4">
+                        <label class="form-label fw-semibold" for="editCounselingCount">Count</label>
+                        <input type="number" class="form-control form-control-sm catj-edit-input" id="editCounselingCount" min="1" step="1" />
+                    </div>
+                </div>
+                <div class="small mt-2" id="editValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveEdit">Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script>
+        let g_page = 1, g_total = 0, g_pageSize = 10;
+        let g_allRows = [], g_filteredRows = [], g_currentFilter = '', g_uploadRows = [];
+        let g_counselingAreaOptions = [], g_monthOptions = [], g_yearOptions = [];
+        let g_editRow = null;
+
+        $(function () { hookEvents(); $.when(loadCounselingAreaLookup(), loadMonthLookup(), loadYearLookup()).always(loadList); });
+
+        function hookEvents() {
+            $('#txtSearch').on('keyup', function () { g_currentFilter = ($(this).val() || '').trim().toLowerCase(); g_page = 1; applyFilterAndRender(); });
+            $('#btnReset').on('click', function () { $('#txtSearch').val(''); g_currentFilter = ''; g_page = 1; loadList(); });
+            $('#ddlPageSize').on('change', function () { const val = parseInt($(this).val(), 10); g_pageSize = isNaN(val) || val <= 0 ? 10 : val; g_page = 1; applyFilterAndRender(); });
+            $('#btnPrev').on('click', function () { if (g_page > 1) { g_page -= 1; applyFilterAndRender(); } });
+            $('#btnNext').on('click', function () { const totalPages = calcTotalPages(); if (g_page < totalPages) { g_page += 1; applyFilterAndRender(); } });
+            $('#btnExportExcel').on('click', function () { exportVisibleToCsv('CounselingAreaTelejiggashaList.csv'); });
+            $('#btnUpload').on('click', function () { resetUploadModal(); const modal = new bootstrap.Modal(document.getElementById('modalCounselingAreaUpload')); modal.show(); });
+            $('#btnDownloadFormat').on('click', function () { window.location.href = '@Url.Action("DownloadCounselingAreaTelejiggashaUploadFormat", "CounselingAreaTelejiggasha")'; });
+            $('#tblCounselingAreaTelejiggasha').on('click', '.btn-edit-row', function () { openEditModal(parseInt($(this).data('id'), 10)); });
+            $('.catj-edit-input').on('input change', function () { validateEditForm(); });
+            $('#btnSaveEdit').on('click', saveEditRow);
+            $('#fileUpload').on('change', uploadExcelFile);
+            $('#tblCounselingAreaUpload').on('input', '.catj-upload-input', function () {
+                const index = parseInt($(this).data('index'), 10);
+                const field = $(this).data('field');
+                const value = $(this).val();
+                if (isNaN(index) || !g_uploadRows[index] || !field) return;
+                g_uploadRows[index][field] = value;
+                const camelField = field.charAt(0).toLowerCase() + field.slice(1);
+                g_uploadRows[index][camelField] = value;
+                validateUploadRows();
+                $(this).toggleClass('is-invalid', (g_uploadRows[index].__errors || []).indexOf(field) >= 0);
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+            $('#btnSaveUpload').on('click', saveUploadRows);
+        }
+
+        function uploadExcelFile() {
+            const file = this.files && this.files.length ? this.files[0] : null; if (!file) return;
+            const formData = new FormData(); formData.append('file', file); showSwalLoading('Uploading...');
+            $.ajax({ url: '@Url.Action("UploadCounselingAreaTelejiggashaExcel", "CounselingAreaTelejiggasha")', type: 'POST', data: formData, processData: false, contentType: false })
+            .done(function (res) {
+                Swal.close(); const ok = res && (res.success ?? res.Success);
+                if (!ok) { showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to read Excel file.'), timer: 3000 }); return; }
+                const data = res.data || res.Data || {}; g_uploadRows = data.items || data.Items || [];
+                validateUploadRows(); renderUploadTable(); updateUploadSummary(); updateSaveButtonState();
+            })
+            .fail(function () { Swal.close(); showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while uploading.', timer: 3000 }); });
+        }
+
+        function saveUploadRows() {
+            if (!g_uploadRows.length) return;
+            validateUploadRows(); updateUploadSummary(); updateSaveButtonState();
+            if (hasUploadValidationErrors()) { showSwalMessage({ icon: 'warning', title: 'Validation', text: 'Invalid Year, Month, or Count found. Please correct them before saving.', timer: 2500 }); return; }
+            showSwalLoading('Saving...');
+            $.ajax({ url: '@Url.Action("SaveCounselingAreaTelejiggashaExcel", "CounselingAreaTelejiggasha")', type: 'POST', contentType: 'application/json', data: JSON.stringify(g_uploadRows) })
+            .done(function (res) {
+                Swal.close(); const ok = res && (res.success ?? res.Success);
+                if (!ok) { showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to save rows.'), timer: 3000 }); return; }
+                showSwalMessage({ icon: 'success', title: 'Saved', text: (res && (res.message || res.Message)) || 'Rows saved successfully.', timer: 1500 }).then(function () {
+                    const modalEl = document.getElementById('modalCounselingAreaUpload');
+                    const modal = bootstrap.Modal.getInstance(modalEl);
+                    if (modal) modal.hide();
+                    loadCounselingAreaLookup();
+                    loadList();
+                });
+            })
+            .fail(function () { Swal.close(); showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while saving.', timer: 3000 }); });
+        }
+
+        function loadCounselingAreaLookup() { return $.get('@Url.Action("GetCounselingAreaLookup", "CounselingAreaTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) return; g_counselingAreaOptions = res.data || res.Data || []; renderLookupDatalist('counselingAreaSuggestionList', g_counselingAreaOptions); validateUploadRows(); updateUploadSummary(); updateSaveButtonState(); }); }
+        function loadMonthLookup() { return $.get('@Url.Action("GetMonthLookup", "CounselingAreaTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) return; g_monthOptions = res.data || res.Data || []; renderLookupDatalist('monthSuggestionList', g_monthOptions); validateUploadRows(); updateUploadSummary(); updateSaveButtonState(); }); }
+        function loadYearLookup() { return $.get('@Url.Action("GetYearLookup", "CounselingAreaTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) return; g_yearOptions = res.data || res.Data || []; renderLookupDatalist('yearSuggestionList', g_yearOptions); validateUploadRows(); updateUploadSummary(); updateSaveButtonState(); }); }
+        function renderLookupDatalist(id, items) { $('#' + id).html((items || []).map(function (item) { return '<option value="' + escapeHtml(item) + '"></option>'; }).join('')); }
+        function validateUploadRows() { (g_uploadRows || []).forEach(function (row) { row.__errors = []; if (!isAllowedLookupValue(row.year ?? row.Year, g_yearOptions)) row.__errors.push('Year'); if (!isAllowedLookupValue(row.monthName ?? row.MonthName, g_monthOptions)) row.__errors.push('MonthName'); if (!isPositiveInteger(row.counselingCount ?? row.CounselingCount)) row.__errors.push('CounselingCount'); }); }
+        function isAllowedLookupValue(value, options) { const text = String(value || '').trim(); if (!text) return false; return (options || []).some(function (item) { return String(item || '').trim().toLowerCase() === text.toLowerCase(); }); }
+        function isPositiveInteger(value) { const text = String(value || '').trim(); if (!/^\d+$/.test(text)) return false; return parseInt(text, 10) > 0; }
+        function hasUploadValidationErrors() { return (g_uploadRows || []).some(function (row) { return row.__errors && row.__errors.length > 0; }); }
+        function updateUploadSummary() { if (!g_uploadRows.length) { $('#uploadValidationSummary').removeClass('text-danger text-success').addClass('text-muted').text(''); return; } const invalidRows = []; (g_uploadRows || []).forEach(function (row, index) { if (row.__errors && row.__errors.length) invalidRows.push('Row ' + (index + 2) + ': ' + row.__errors.join(', ')); }); if (invalidRows.length) $('#uploadValidationSummary').removeClass('text-muted text-success').addClass('text-danger').text(invalidRows.slice(0, 5).join(' | ')); else $('#uploadValidationSummary').removeClass('text-muted text-danger').addClass('text-success').text('Year, Month, and Count values are valid.'); }
+        function updateSaveButtonState() { $('#btnSaveUpload').prop('disabled', !g_uploadRows.length || hasUploadValidationErrors()); }
+        function loadList() { $.get('@Url.Action("GetList", "CounselingAreaTelejiggasha")', function (res) { const ok = res && (res.success ?? res.Success); if (!ok) { renderEmpty((res && (res.message || res.Message)) || 'Failed to load list.'); return; } const data = res.data || res.Data || {}; g_allRows = data.items || data.Items || []; g_page = 1; applyFilterAndRender(); }).fail(function () { renderEmpty('Server error while loading list.'); }); }
+        function applyFilterAndRender() { g_filteredRows = getFilteredRows(); g_total = g_filteredRows.length; const totalPages = calcTotalPages(); if (totalPages === 0) g_page = 1; else if (g_page > totalPages) g_page = totalPages; renderTable(g_filteredRows, g_page, g_pageSize); renderFooterPager(g_page, g_pageSize, g_total); }
+        function getFilteredRows() { if (!g_currentFilter) return g_allRows; return g_allRows.filter(function (r) { const haystack = Object.keys(r || {}).map(function (k) { const val = r[k]; return val === null || val === undefined ? '' : String(val); }).join(' ').toLowerCase(); return haystack.indexOf(g_currentFilter) !== -1; }); }
+        function renderTable(items, page, pageSize) { const tbody = $('#tblCounselingAreaTelejiggasha tbody'); tbody.empty(); if (!items.length) { tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>'); return; } const startIndex = (page - 1) * pageSize; const pageItems = items.slice(startIndex, startIndex + pageSize); pageItems.forEach(function (r, i) { const id = r.counselingAreaTelejiggashaId ?? r.CounselingAreaTelejiggashaId ?? 0; tbody.append(`<tr><td>${startIndex + i + 1}</td><td>${escapeHtml(r.year ?? r.Year ?? '')}</td><td>${escapeHtml(r.monthName ?? r.MonthName ?? '')}</td><td>${escapeHtml(r.counselingArea ?? r.CounselingArea ?? '')}</td><td>${escapeHtml(r.counselingCount ?? r.CounselingCount ?? '')}</td><td><button type="button" class="btn btn-outline-primary btn-sm btn-edit-row" data-id="${id}" title="Edit"><i class="ri-edit-2-line"></i></button></td></tr>`); }); }
+        function renderUploadTable() { const tbody = $('#tblCounselingAreaUpload tbody'); tbody.empty(); if (!g_uploadRows.length) { tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No data loaded.</td></tr>'); return; } g_uploadRows.forEach(function (r, index) { tbody.append(`<tr><td>${buildLookupInput(index, 'Year', r.year ?? r.Year ?? '', 'yearSuggestionList')}</td><td>${buildLookupInput(index, 'MonthName', r.monthName ?? r.MonthName ?? '', 'monthSuggestionList')}</td><td>${buildLookupInput(index, 'CounselingArea', r.counselingArea ?? r.CounselingArea ?? '', 'counselingAreaSuggestionList')}</td><td>${buildLookupInput(index, 'CounselingCount', r.counselingCount ?? r.CounselingCount ?? '', '')}</td></tr>`); }); $('#tblCounselingAreaUpload .catj-upload-input').each(function () { const index = parseInt($(this).data('index'), 10); const field = $(this).data('field'); const invalid = (g_uploadRows[index] && g_uploadRows[index].__errors || []).indexOf(field) >= 0; $(this).toggleClass('is-invalid', invalid); }); }
+        function buildLookupInput(index, field, value, listId) { const listAttr = listId ? ' list="' + listId + '"' : ''; return '<input type="text" class="form-control form-control-sm catj-upload-input" data-index="' + index + '" data-field="' + field + '"' + listAttr + ' value="' + escapeHtml(value) + '" />'; }
+        function resetUploadModal() { g_uploadRows = []; $('#fileUpload').val(''); $('#uploadValidationSummary').text(''); renderUploadTable(); updateSaveButtonState(); }
+        function renderFooterPager(page, pageSize, total) { const totalPages = calcTotalPages(); const from = total === 0 ? 0 : ((page - 1) * pageSize) + 1; const to = total === 0 ? 0 : Math.min(page * pageSize, total); $('#lblShowing').text(`Showing ${from}-${to} of ${total} records`); $('#lblPageInfo').text(`Page ${totalPages === 0 ? 0 : page} of ${totalPages}`); $('#btnPrev').prop('disabled', page <= 1); $('#btnNext').prop('disabled', page >= totalPages); }
+        function calcTotalPages() { if (g_total <= 0) return 0; return Math.ceil(g_total / g_pageSize); }
+        function renderEmpty(msg) { $('#tblCounselingAreaTelejiggasha tbody').html('<tr><td colspan="6" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>'); g_total = 0; renderFooterPager(1, 0, 0); }
+        function getActiveModalTarget() { return document.querySelector('.modal.show') || undefined; }
+        function showSwalLoading(title) { Swal.fire({ title: title || 'Loading...', allowEscapeKey: false, allowOutsideClick: false, showConfirmButton: false, target: getActiveModalTarget(), didOpen: () => Swal.showLoading() }); }
+        function showSwalMessage(opts) { return Swal.fire(Object.assign({ buttonsStyling: false, showConfirmButton: false, timerProgressBar: true, target: getActiveModalTarget() }, opts || {})); }
+        function openEditModal(id) { g_editRow = (g_allRows || []).find(function (r) { return Number(r.counselingAreaTelejiggashaId ?? r.CounselingAreaTelejiggashaId ?? 0) === id; }) || null; if (!g_editRow) return; $('#editCounselingAreaId').val(id); $('#editYear').val(g_editRow.year ?? g_editRow.Year ?? ''); $('#editMonthName').val(g_editRow.monthName ?? g_editRow.MonthName ?? ''); $('#editCounselingArea').val(g_editRow.counselingArea ?? g_editRow.CounselingArea ?? ''); $('#editCounselingCount').val(g_editRow.counselingCount ?? g_editRow.CounselingCount ?? ''); validateEditForm(); const modal = new bootstrap.Modal(document.getElementById('modalCounselingAreaEdit')); modal.show(); }
+        function getEditPayload() { return { CounselingAreaTelejiggashaId: parseInt($('#editCounselingAreaId').val(), 10) || 0, Year: $('#editYear').val(), MonthName: $('#editMonthName').val(), CounselingArea: $('#editCounselingArea').val(), CounselingCount: $('#editCounselingCount').val() }; }
+        function getEditErrors(payload) { const errors = []; if (!isAllowedLookupValue(payload.Year, g_yearOptions)) errors.push('Year'); if (!isAllowedLookupValue(payload.MonthName, g_monthOptions)) errors.push('Month'); if (!isPositiveInteger(payload.CounselingCount)) errors.push('Count'); return errors; }
+        function validateEditForm() { const payload = getEditPayload(); const errors = getEditErrors(payload); $('#editYear').toggleClass('is-invalid', errors.indexOf('Year') >= 0); $('#editMonthName').toggleClass('is-invalid', errors.indexOf('Month') >= 0); $('#editCounselingArea').removeClass('is-invalid'); $('#editCounselingCount').toggleClass('is-invalid', errors.indexOf('Count') >= 0); $('#btnSaveEdit').prop('disabled', errors.length > 0); if (errors.length) $('#editValidationSummary').removeClass('text-success text-muted').addClass('text-danger').text('Invalid: ' + errors.join(', ')); else $('#editValidationSummary').removeClass('text-danger text-muted').addClass('text-success').text('Values are valid.'); return errors.length === 0; }
+        function saveEditRow() { const payload = getEditPayload(); if (!validateEditForm()) return; showSwalLoading('Updating...'); $.ajax({ url: '@Url.Action("UpdateCounselingAreaTelejiggasha", "CounselingAreaTelejiggasha")', type: 'POST', contentType: 'application/json', data: JSON.stringify(payload) }).done(function (res) { Swal.close(); const ok = res && (res.success ?? res.Success); if (!ok) { showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to update row.'), timer: 3000 }); return; } showSwalMessage({ icon: 'success', title: 'Updated', text: (res && (res.message || res.Message)) || 'Row updated successfully.', timer: 1500 }).then(function () { const modalEl = document.getElementById('modalCounselingAreaEdit'); const modal = bootstrap.Modal.getInstance(modalEl); if (modal) modal.hide(); loadCounselingAreaLookup(); loadList(); }); }).fail(function () { Swal.close(); showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while updating.', timer: 3000 }); }); }
+        function getResponseMessageHtml(res, fallback) { const msg = (res && (res.message || res.Message)) || fallback || ''; const errors = res && (res.errors || res.Errors); let html = escapeHtml(msg); if (errors && errors.length) html += '<br>' + errors.map(function (e) { return escapeHtml(e); }).join('<br>'); return html; }
+        function exportVisibleToCsv(fileName) { const rows = (g_filteredRows && g_filteredRows.length ? g_filteredRows : g_allRows) || []; const headers = ['SL', 'Year', 'Month', 'Counseling Area', 'Count']; const lines = [headers.map(csvEscape).join(',')]; rows.forEach(function (r, index) { const values = [index + 1, r.year ?? r.Year ?? '', r.monthName ?? r.MonthName ?? '', r.counselingArea ?? r.CounselingArea ?? '', r.counselingCount ?? r.CounselingCount ?? '']; lines.push(values.map(csvEscape).join(',')); }); const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' }); const url = URL.createObjectURL(blob); const a = document.createElement('a'); a.href = url; a.download = fileName || 'CounselingAreaTelejiggashaList.csv'; document.body.appendChild(a); a.click(); document.body.removeChild(a); URL.revokeObjectURL(url); }
+        function csvEscape(value) { const text = String(value ?? ''); return '"' + text.replace(/"/g, '""') + '"'; }
+        function escapeHtml(text) { return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    </script>
+}

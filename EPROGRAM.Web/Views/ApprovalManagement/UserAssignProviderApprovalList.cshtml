@@ -1,0 +1,506 @@
+@{
+    ViewBag.Title = "Provider Assignment Approval";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .pa-card {
+        background: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 14px;
+        box-shadow: 0 4px 18px rgba(15, 23, 42, 0.05);
+        padding: 1.5rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .pa-header-title {
+        font-size: 1.25rem;
+        font-weight: 700;
+        color: #1e293b;
+        margin-bottom: 0.25rem;
+    }
+
+    .pa-header-subtitle {
+        font-size: 0.88rem;
+        color: #64748b;
+        margin-bottom: 0;
+    }
+
+    .pa-pending-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0.35rem 0.85rem;
+        background: #fee2e2;
+        border: 1px solid #fca5a5;
+        color: #b91c1c;
+        border-radius: 999px;
+        font-size: 0.82rem;
+        font-weight: 700;
+    }
+
+    .pa-table-wrap {
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        overflow-x: auto;
+        background: #ffffff;
+        min-height: 200px;
+    }
+
+    .pa-table {
+        margin-bottom: 0;
+        font-size: 0.88rem;
+    }
+
+    .pa-table thead th {
+        background: #f8fafc;
+        color: #475569;
+        font-weight: 700;
+        font-size: 0.84rem;
+        padding: 0.75rem 0.75rem;
+        border-bottom: 1px solid #e2e8f0;
+        white-space: nowrap;
+        vertical-align: middle;
+    }
+
+    .pa-table thead th.col-decision {
+        background: #fef9c3 !important;
+        color: #854d0e !important;
+        border-bottom: 1px solid #fde047 !important;
+    }
+
+    .pa-table tbody td {
+        padding: 0.75rem 0.75rem;
+        vertical-align: middle;
+        border-bottom: 1px solid #f1f5f9;
+        color: #334155;
+    }
+
+    .pa-table tbody tr:hover {
+        background-color: #f8fafc;
+    }
+
+    .provider-code-badge {
+        background: #2563eb;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding: 0.22rem 0.65rem;
+        border-radius: 6px;
+        letter-spacing: 0.3px;
+        display: inline-block;
+    }
+
+    .badge-passed {
+        background: #dcfce7;
+        color: #15803d;
+        border: 1px solid #bbf7d0;
+        font-weight: 600;
+        font-size: 0.78rem;
+        padding: 0.2rem 0.6rem;
+        border-radius: 999px;
+        display: inline-block;
+    }
+
+    .proposed-pofo-text {
+        color: #2563eb;
+        font-weight: 600;
+        display: inline-block;
+    }
+
+    .decision-select {
+        border: 1.5px solid #f59e0b;
+        background-color: #ffffff;
+        color: #1e293b;
+        font-size: 0.85rem;
+        font-weight: 500;
+        border-radius: 8px;
+        padding: 0.38rem 0.65rem;
+        width: 100%;
+        min-width: 210px;
+        transition: all 0.2s ease;
+    }
+
+    .decision-select:focus {
+        border-color: #d97706;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.18);
+        outline: none;
+    }
+
+    .pa-footer-bar {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        padding: 0.9rem 1.25rem;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-top: 1.25rem;
+    }
+
+    .pa-footer-note {
+        font-size: 0.88rem;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .btn-approve-finalize {
+        background-color: #16a34a;
+        border-color: #16a34a;
+        color: #ffffff;
+        font-weight: 600;
+        font-size: 0.88rem;
+        padding: 0.45rem 1.25rem;
+        border-radius: 8px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        box-shadow: 0 2px 6px rgba(22, 163, 74, 0.25);
+        transition: all 0.2s ease;
+    }
+
+    .btn-approve-finalize:hover {
+        background-color: #15803d;
+        border-color: #15803d;
+        color: #ffffff;
+        box-shadow: 0 4px 12px rgba(22, 163, 74, 0.35);
+    }
+
+    .pa-empty-state {
+        padding: 3rem 1rem;
+        text-align: center;
+        color: #64748b;
+    }
+</style>
+
+<div class="container-fluid py-2">
+    <!-- Main Card -->
+    <div class="pa-card">
+        <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 pb-2 border-bottom">
+            <div>
+                <h4 class="pa-header-title">Provider Assignment Approval</h4>
+                <p class="pa-header-subtitle">Verify and approve provider tagging to respective field officers.</p>
+            </div>
+            <div class="mt-2 mt-md-0 d-flex align-items-center gap-2">
+                <span class="pa-pending-badge" id="badgePendingCount">
+                    <span id="pendingCountNum">0</span> Assignments Pending Approval
+                </span>
+                <button type="button" class="btn btn-outline-secondary btn-sm" id="btnRefreshQueue" title="Refresh Queue">
+                    <i class="ri-refresh-line me-1"></i> Refresh Queue
+                </button>
+            </div>
+        </div>
+
+        <!-- Table Container -->
+        <div class="pa-table-wrap">
+            <table class="table align-middle pa-table" id="tblAssignQueue">
+                <thead>
+                    <tr>
+                        <th style="width: 45px;" class="text-center">
+                            <input type="checkbox" class="form-check-input" id="chkSelectAll" />
+                        </th>
+                        <th style="width: 50px;">SL</th>
+                        <th style="width: 140px;">Provider Code</th>
+                        <th>Provider Name</th>
+                        <th style="width: 160px;">Location</th>
+                        <th style="width: 120px;">Training Status</th>
+                        <th style="width: 220px;">Proposed PO/FO (From Entry)</th>
+                        <th style="min-width: 230px;" class="col-decision">
+                            <i class="ri-edit-line me-1"></i> Approver Decision / Final Officer
+                        </th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyQueue">
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-muted">
+                            <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                            Loading pending assignments...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Bottom Footer Action Bar -->
+        <div class="pa-footer-bar">
+            <div class="pa-footer-note">
+                <i class="ri-information-line text-primary fs-5"></i>
+                <span>Select providers using checkboxes and click <strong>"Approve &amp; Finalize Assignments"</strong>.</span>
+            </div>
+            <div>
+                <button type="button" class="btn btn-approve-finalize" id="btnApproveSelected">
+                    <i class="ri-checkbox-circle-line"></i> Approve &amp; Finalize Assignments
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let queueItems = [];
+        let pofoUserMapByProgram = {};
+
+        $(function () {
+            loadApprovalQueue();
+
+            $('#btnRefreshQueue').on('click', function () {
+                loadApprovalQueue();
+            });
+
+            $('#chkSelectAll').on('change', function () {
+                const checked = $(this).is(':checked');
+                $('.row-chk:visible').prop('checked', checked);
+            });
+
+            $(document).on('change', '.row-chk', function () {
+                const total = $('.row-chk:visible').length;
+                const checked = $('.row-chk:visible:checked').length;
+                $('#chkSelectAll').prop('checked', total > 0 && total === checked);
+            });
+
+            $('#btnApproveSelected').on('click', function () {
+                processApprove();
+            });
+        });
+
+        function loadApprovalQueue() {
+            $('#tbodyQueue').html(`
+                <tr>
+                    <td colspan="8" class="text-center py-4 text-muted">
+                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                        Loading pending assignments...
+                    </td>
+                </tr>
+            `);
+            $('#chkSelectAll').prop('checked', false);
+
+            $.get('@Url.Action("GetQueue", "UserAssignProviderApproval")', function (res) {
+                if (!res || !res.success) {
+                    $('#tbodyQueue').html(`
+                        <tr>
+                            <td colspan="8" class="text-center py-4 text-danger">
+                                ${(res && res.message) || 'Failed to load assignments.'}
+                            </td>
+                        </tr>
+                    `);
+                    $('#pendingCountNum').text('0');
+                    return;
+                }
+
+                queueItems = res.data || [];
+                $('#pendingCountNum').text(queueItems.length);
+
+                if (queueItems.length === 0) {
+                    $('#tbodyQueue').html(`
+                        <tr>
+                            <td colspan="8" class="pa-empty-state">
+                                <i class="ri-checkbox-circle-fill text-success fs-2 d-block mb-2"></i>
+                                No pending provider assignments found.
+                            </td>
+                        </tr>
+                    `);
+                    return;
+                }
+
+                // Gather distinct program IDs to fetch PO/FO dropdown users
+                const progIds = [...new Set(queueItems.map(x => x.programId || x.ProgramId).filter(x => x > 0))];
+                loadPoFoUsersForPrograms(progIds).then(function () {
+                    renderTable(queueItems);
+                });
+            }).fail(function () {
+                $('#tbodyQueue').html(`
+                    <tr>
+                        <td colspan="8" class="text-center py-4 text-danger">
+                            Server error occurred while loading assignments.
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function loadPoFoUsersForPrograms(progIds) {
+            const defers = progIds.map(progId => {
+                if (pofoUserMapByProgram[progId]) {
+                    return $.Deferred().resolve().promise();
+                }
+                return $.get('@Url.Action("GetPoFoUsers", "UserAssignProviderApproval")', { programId: progId }, function (res) {
+                    if (res && res.success) {
+                        pofoUserMapByProgram[progId] = res.data || [];
+                    } else {
+                        pofoUserMapByProgram[progId] = [];
+                    }
+                }).fail(function () {
+                    pofoUserMapByProgram[progId] = [];
+                });
+            });
+
+            return $.when.apply($, defers);
+        }
+
+        function renderTable(items) {
+            const $tbody = $('#tbodyQueue');
+            $tbody.empty();
+
+            items.forEach((item, index) => {
+                const assignId = item.providerUserAssignId || item.ProviderUserAssignId;
+                const providerId = item.providerId || item.ProviderId;
+                const programId = item.programId || item.ProgramId;
+                const providerCode = item.providerCode || item.ProviderCode || 'N/A';
+                const providerName = item.providerName || item.ProviderName || '';
+                const location = item.locationDisplay || item.LocationDisplay || '';
+                const trainingStatus = item.trainingStatus || item.TrainingStatus || 'Passed';
+                const proposedDisplay = item.proposedUserDisplay || item.ProposedUserDisplay || item.proposedUserName || item.ProposedUserName || 'N/A';
+                const proposedUserId = item.proposedUserId || item.ProposedUserId;
+                const currentFinalUserId = item.finalUserId || item.FinalUserId || proposedUserId;
+
+                // Build dropdown options for PO/FO
+                const userList = pofoUserMapByProgram[programId] || [];
+                let optionsHtml = '';
+
+                // Ensure the proposed user exists in the options
+                let hasSelected = false;
+                userList.forEach(u => {
+                    const uId = u.userId || u.UserId;
+                    const uName = u.userName || u.UserName || '';
+                    const isSel = (uId === currentFinalUserId);
+                    if (isSel) hasSelected = true;
+                    optionsHtml += `<option value="${uId}" ${isSel ? 'selected' : ''}>Confirm: ${escapeHtml(uName)}</option>`;
+                });
+
+                if (!hasSelected && proposedUserId > 0) {
+                    optionsHtml = `<option value="${proposedUserId}" selected>Confirm: ${escapeHtml(proposedDisplay)}</option>` + optionsHtml;
+                } else if (!hasSelected) {
+                    optionsHtml = `<option value="" selected disabled>-- Select Officer --</option>` + optionsHtml;
+                }
+
+                const tr = `
+                    <tr data-assignid="${assignId}" data-providerid="${providerId}" data-programid="${programId}">
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input row-chk" />
+                        </td>
+                        <td>${index + 1}</td>
+                        <td>
+                            <span class="provider-code-badge">${escapeHtml(providerCode)}</span>
+                        </td>
+                        <td class="fw-semibold">${escapeHtml(providerName)}</td>
+                        <td>${escapeHtml(location)}</td>
+                        <td>
+                            <span class="badge-passed">${escapeHtml(trainingStatus)}</span>
+                        </td>
+                        <td>
+                            <span class="proposed-pofo-text">${escapeHtml(proposedDisplay)}</span>
+                        </td>
+                        <td>
+                            <select class="decision-select select-final-user">
+                                ${optionsHtml}
+                            </select>
+                        </td>
+                    </tr>
+                `;
+                $tbody.append(tr);
+            });
+        }
+
+        function processApprove() {
+            const selectedRows = $('.row-chk:checked').closest('tr');
+            if (selectedRows.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No Selection',
+                    text: 'Please select at least one provider assignment to approve.',
+                    buttonsStyling: false,
+                    customClass: { confirmButton: 'btn btn-primary px-4' }
+                });
+                return;
+            }
+
+            const items = [];
+            selectedRows.each(function () {
+                const $row = $(this);
+                const assignId = parseInt($row.data('assignid') || '0');
+                const providerId = parseInt($row.data('providerid') || '0');
+                const programId = parseInt($row.data('programid') || '0');
+                const finalUserId = parseInt($row.find('.select-final-user').val() || '0');
+
+                if (assignId > 0 && providerId > 0 && finalUserId > 0) {
+                    items.push({
+                        ProviderUserAssignId: assignId,
+                        ProviderId: providerId,
+                        ProgramId: programId,
+                        FinalUserId: finalUserId
+                    });
+                }
+            });
+
+            if (items.length === 0) {
+                Swal.fire('Error', 'Invalid officer selection in selected rows.', 'error');
+                return;
+            }
+
+            Swal.fire({
+                icon: 'question',
+                title: 'Finalize Provider Assignments?',
+                text: `You are approving ${items.length} provider assignment(s). This will directly assign the providers to their respective field officers.`,
+                showCancelButton: true,
+                confirmButtonText: '<i class="ri-check-line me-1"></i> Yes, Approve & Finalize',
+                cancelButtonText: 'Cancel',
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-success px-4 me-2',
+                    cancelButton: 'btn btn-light px-4'
+                }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Finalizing Assignments...',
+                    allowOutsideClick: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Approve", "UserAssignProviderApproval")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify({ Items: items }),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: 'Approved!',
+                                text: res.message || 'Provider assignments approved successfully.',
+                                timer: 1600,
+                                showConfirmButton: false
+                            }).then(() => {
+                                loadApprovalQueue();
+                            });
+                        } else {
+                            Swal.fire('Error', (res && res.message) || 'Failed to approve assignments.', 'error');
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('Error', 'Server error while processing approval.', 'error');
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}

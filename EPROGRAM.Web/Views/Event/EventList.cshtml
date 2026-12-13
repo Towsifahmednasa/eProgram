@@ -1,0 +1,233 @@
+@{
+    ViewBag.Title = "Event List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1 soft-3d">
+        <div class="card-body">
+
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text" id="txtSearch" class="form-control border-0"
+                               placeholder="Search by event name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("EventEntry", "Event")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Event
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblEvent">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Event Name</th>
+                            <th style="width: 160px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">Showing 0-0 of 0 events</div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                        <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let rawRows = [];
+        let filteredRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = '';
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        $(function () {
+            loadEvents();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) { currentPage--; renderTable(); }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) { currentPage++; renderTable(); }
+            });
+        });
+
+        function loadEvents() {
+            $('#listMessage').text('Loading events...');
+
+            $.get('@Url.Action("GetAll", "Event")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load events.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    return;
+                }
+
+                const data = res.data || res.Data || [];
+                rawRows = data.map(r => ({
+                    id: r.eventId ?? r.EventId ?? 0,
+                    name: r.eventName ?? r.EventName ?? ''
+                }));
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                applyFilters();
+            }).fail(function () {
+                $('#listMessage').text('Server error while loading events.');
+                rawRows = [];
+                filteredRows = [];
+                renderTable();
+            });
+        }
+
+        function applyFilters() {
+            const keyword = currentFilter || '';
+            filteredRows = rawRows.filter(r => {
+                if (!keyword) return true;
+                const hay = (r.name || '').toLowerCase();
+                return hay.indexOf(keyword) !== -1;
+            });
+            renderTable();
+        }
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblEvent tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                tbody.append('<tr><td colspan="3" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+
+                const editBtn = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1"
+                            type="button"
+                            onclick="editEvent(${r.id})"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                tbody.append(`
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td class="text-center">${editBtn}</td>
+                    </tr>
+                `);
+            }
+
+            updatePagerInfo();
+        }
+
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 events');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} events`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function editEvent(id) {
+            if (!id) return;
+            window.location.href = '@Url.Action("EventEntry", "Event")' + '?id=' + id;
+        }
+    </script>
+}

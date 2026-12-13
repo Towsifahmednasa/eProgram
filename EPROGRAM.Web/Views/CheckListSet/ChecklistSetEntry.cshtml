@@ -1,0 +1,1038 @@
+﻿@{
+    ViewBag.Title = "Checklist Set Create";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var setId = ViewBag.SetId as int? ?? 0;
+    var isPopup = string.Equals(Context.Request.Query["popup"], "1", StringComparison.OrdinalIgnoreCase);
+}
+
+@section Styles {
+    <style>
+        .popup-entry-card {
+            border: 0;
+            box-shadow: none;
+        }
+
+        .popup-entry-card .card-body {
+            padding: 1rem;
+        }
+
+        #tblQuestions tbody tr.drag-active > td {
+            background-color: #5b6ecf;
+            color: #000;
+            font-weight: 700;
+        }
+
+        #tblQuestions tbody tr.sortable-ghost {
+            opacity: 1;
+        }
+
+        #tblQuestions tbody tr.sortable-ghost > td {
+            background-color: #5b6ecf;
+            color: #000;
+            font-weight: 700;
+        }
+
+        #tblQuestions thead th {
+            cursor: move;
+        }
+
+        .form-switch-lg .form-check-input {
+            width: 3.2rem;
+            height: 1.6rem;
+            cursor: pointer;
+        }
+
+        .form-switch-lg .form-check-label {
+            margin-left: .5rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-right: 2.25rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute;
+            right: 1.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+            z-index: 2;
+        }
+    </style>
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-1 @(isPopup ? "popup-entry-card" : "")">
+            <div class="card-body">
+
+                <!-- Header title + View List button -->
+                @if (!isPopup)
+                {
+                    <div class="d-flex justify-content-between align-items-center mb-3">
+                        <div>
+                            <h5 class="mb-1">Checklist Set Create</h5>
+                        <small class="text-muted">
+                            @(setId > 0 ? "Update existing checklist set." : "Create a checklist set by selecting questions from the question bank. Version will be managed automatically.")
+                        </small>
+                        </div>
+
+                        <a href="@Url.Action("ChecklistSetList", "ChecklistSet")"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="ri-arrow-left-line me-1"></i> Back to List
+                        </a>
+
+                    </div>
+
+                    <hr class="mt-0 mb-3" />
+                }
+
+                <!-- Set Name (inside card) -->
+                <div class="row mb-3 align-items-end">
+                    <div class="col-md-7 mb-2 mb-md-0">
+                        <label class="form-label fw-semibold">
+                            Checklist Set Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control"
+                               id="txtSetName"
+                               placeholder="Enter checklist set name"
+                               @((setId > 0) ? "disabled" : (isPopup ? "readonly" : "")) />
+                    </div>
+                    @if (!isPopup)
+                    {
+                        <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="ddlChecklistSet">
+                                Copy Checklist Set @* (For Selected) *@
+                            </label>
+                            <select id="ddlChecklistSet" class="form-select select2">
+                                <option value="">-- Select Checklist --</option>
+                            </select>
+                        </div>
+                    }
+                </div>
+                @if (!isPopup && setId > 0)
+                {
+                    <div class="row mb-3">
+                        <div class="col-12">
+                            <label class="form-label fw-semibold">Assigned Program(s)</label>
+                            <div id="assignedProgramList" class="d-flex flex-wrap gap-3"></div>
+                            <small id="assignedProgramMessage" class="text-muted"></small>
+                        </div>
+                    </div>
+                }
+                @if (!isPopup && setId > 0)
+                {
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkCreateNewVersion">
+                            <label class="form-check-label fw-semibold" for="chkCreateNewVersion">Create New Version</label>
+                            <span id="linkBadges" class="ms-2"></span>
+                        </div>
+                        <small class="text-muted">
+                            Enable to save as a new version. Leave off to update the current version.
+                        </small>
+                    </div>
+                    <small id="statusHelp" class="text-muted d-block mb-3"></small>
+                }
+                @if (!isPopup)
+                {
+                    <div class="mb-2 d-flex align-items-center justify-content-between">
+                        <div>
+                            <label class="form-label fw-semibold mb-0">Status</label>
+                            <p class="text-muted mb-0 small">
+                                Toggle to activate or deactivate this checklist set.
+                                <span id="setStatusBadge" class="ms-2"></span>
+                            </p>
+                        </div>
+
+                        <div class="form-check form-switch form-switch-lg">
+                            <input class="form-check-input" type="checkbox" id="chkSetActive" checked>
+                            <label class="form-check-label fw-semibold" for="chkSetActive">Active</label>
+                        </div>
+                    </div>
+                    <small id="setStatusHelp" class="text-muted d-block mb-3"></small>
+                }
+
+                <!-- Question list -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">Question List</h6>
+                    @if (isPopup)
+                    {
+                        <small class="text-muted">
+                            Selected questions for this checklist set.
+                        </small>
+                    }
+                    else
+                    {
+                        <small class="text-muted">
+                            Select checkbox(es) for this set.
+                            Use arrow buttons to change order; the top selected row will be <span class="fw-semibold">Order 1</span>.
+                        </small>
+                    }
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtQuestionSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by question..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm align-middle mb-0 epg-heat-table" id="tblQuestions">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;" data-col="sl">SL</th>
+                                <th data-col="question">Question Name</th>
+                                @if (setId > 0)
+                                {
+                                    <th style="width:100px;" class="text-center" data-col="status">Status</th>
+                                }
+                                <th style="width:110px;" class="text-center" data-col="mandatory">IsMendatory</th>
+                                <th style="width:80px;" class="text-center" data-col="select">Select</th>
+                                <th style="width:70px;" class="text-center" data-col="order">Order</th>
+                                <th style="width:100px;" class="text-center" data-col="move">Move</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- rows via JS -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="entryMessage" class="mt-2 small text-muted"></div>
+
+                @if (!isPopup)
+                {
+                    <div class="mt-3 d-flex justify-content-end gap-2">
+                        <button type="button" class="btn btn-light" id="btnClear">
+                            Clear
+                        </button>
+                        <button type="button" class="btn btn-primary" id="btnSave">
+                            Submit
+                        </button>
+                    </div>
+                }
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+
+    <style>
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+    </style>
+
+    <script>
+        const setId = @setId;
+        const isPopup = @isPopup.ToString().ToLower();
+        const isEdit = setId > 0;
+        let questionRows = []; // raw data from server
+        let hasSubmission = false;
+        let questionSortable = null;
+        let headerSortable = null;
+        let originalSetActive = true;
+        let pendingProgramDeletes = {};
+
+        $(function () {
+            initSelect2();
+            loadForEntry(setId);
+
+            if (!isPopup) {
+                loadChecklistSetDropdown();
+
+                if (setId > 0) {
+                    $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update Checklist Set');
+                    loadLinkage(setId);
+                    loadAssignedPrograms(setId);
+                }
+
+                $('#chkCreateNewVersion').on('change', function () {
+                    const makeNew = $(this).is(':checked');
+                    $('#btnSave').html(makeNew
+                        ? '<i class="ri-save-3-line me-1"></i> Save New Version'
+                        : '<i class="ri-save-3-line me-1"></i> Update Checklist Set');
+                });
+
+                $('#chkSetActive').on('change', function () {
+                    const isActive = $(this).is(':checked');
+                    renderSetStatusHelp();
+                });
+
+                $('#btnClear').on('click', function () {
+                    clearForm();
+                });
+
+                $('#btnSave').on('click', function () {
+                    saveChecklistSet();
+                });
+
+                $('#ddlChecklistSet').on('change', function () {
+                    const id = parseInt($(this).val() || '0');
+                    if (!id) {
+                        if (setId <= 0) clearForm();
+                        return;
+                    }
+                    mergeChecklistSetQuestions(id);
+                });
+            }
+
+            // handle move up/down and select change (delegated)
+            $(document)
+                .on('click', '.btn-move-up', function () {
+                    if (isPopup) return;
+                    const row = $(this).closest('tr');
+                    const prev = row.prev('tr');
+                    if (prev.length) {
+                        row.insertBefore(prev);
+                        renumberSlAndOrder();
+                    }
+                })
+                .on('click', '.btn-move-down', function () {
+                    if (isPopup) return;
+                    const row = $(this).closest('tr');
+                    const next = row.next('tr');
+                    if (next.length) {
+                        row.insertAfter(next);
+                        renumberSlAndOrder();
+                    }
+                })
+                .on('change', '.chk-select', function () {
+                    if (isPopup) return;
+                    renumberSlAndOrder();
+                });
+
+            $('#txtQuestionSearch').on('input', function () {
+                applyQuestionFilter();
+            });
+        });
+
+        function loadForEntry(id) {
+            $('#entryMessage').text('Loading checklist set...');
+
+            $.get('@Url.Action("GetForEntry", "ChecklistSet")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success) {
+                        $('#entryMessage').text(res && res.message
+                            ? res.message
+                            : 'Failed to load checklist set.');
+                        return;
+                    }
+
+                    const data = res.data || {};
+                    const header = data.header || {};
+                    questionRows = data.questions || [];
+
+                    $('#txtSetName').val(header.setName || header.SetName || '');
+                    const isActive = header.isActive ?? header.IsActive ?? true;
+                    originalSetActive = !!isActive;
+                    $('#chkSetActive').prop('checked', !!isActive);
+                    renderSetStatusHelp();
+                    renderQuestionTable();
+                    $('#entryMessage').text('');
+                })
+                .fail(function () {
+                    $('#entryMessage').text('Server error while loading checklist set.');
+                });
+        }
+
+        function loadAssignedPrograms(id) {
+            const list = $('#assignedProgramList');
+            const msg = $('#assignedProgramMessage');
+            if (!list.length) return;
+
+            msg.text('Loading assigned programs...');
+            list.empty();
+            pendingProgramDeletes = {};
+
+            $.get('@Url.Action("GetProgramsBySetId", "ChecklistAssignment")',
+                { setId: id },
+                function (res) {
+                    if (!res || !res.success) {
+                        msg.text((res && res.message) || 'Failed to load assigned programs.');
+                        return;
+                    }
+
+                    const programs = res.data || res.Data || [];
+                    renderAssignedPrograms(programs);
+                })
+                .fail(function () {
+                    msg.text('Server error while loading assigned programs.');
+                });
+        }
+
+        function renderAssignedPrograms(programs) {
+            const list = $('#assignedProgramList');
+            const msg = $('#assignedProgramMessage');
+            list.empty();
+
+            if (!programs || !programs.length) {
+                msg.text('No program assigned.');
+                return;
+            }
+
+            msg.text('Uncheck to mark removal. Click Update to apply.');
+
+            programs.forEach(function (p) {
+                const id = p.programId || p.ProgramId;
+                if (!id) return;
+                const shortName = p.programShortName || p.ProgramShortName || '';
+                const name = p.programName || p.ProgramName || '';
+                const code = p.programCode || p.ProgramCode || '';
+
+                const parts = [];
+                if (shortName) parts.push(shortName);
+                if (!shortName && code) parts.push(code);
+                if (name) parts.push(name);
+                const label = parts.join(' - ') || 'Program';
+
+                const row = `
+                    <div class="form-check">
+                        <input class="form-check-input chk-assigned-program" type="checkbox" checked data-program-id="${id}" />
+                        <label class="form-check-label">${escapeHtml(label)}</label>
+                    </div>`;
+                list.append(row);
+            });
+        }
+
+        $(document).on('change', '.chk-assigned-program', function () {
+            const chk = $(this);
+            const programId = parseInt(chk.data('program-id') || '0');
+            if (!programId) {
+                chk.prop('checked', true);
+                return;
+            }
+
+            const row = chk.closest('.form-check');
+
+            if (chk.is(':checked')) {
+                delete pendingProgramDeletes[programId];
+                row.removeClass('opacity-50');
+            } else {
+                pendingProgramDeletes[programId] = true;
+                row.addClass('opacity-50');
+            }
+
+            updateAssignedProgramMessage();
+        });
+
+        function updateAssignedProgramMessage() {
+            const msg = $('#assignedProgramMessage');
+            if (!msg.length) return;
+
+            const pendingCount = Object.keys(pendingProgramDeletes).length;
+            if (pendingCount > 0) {
+                msg.text(pendingCount + ' program(s) pending removal. Click Update to apply.');
+                return;
+            }
+
+            if (!$('#assignedProgramList .form-check').length) {
+                msg.text('No program assigned.');
+                return;
+            }
+
+            msg.text('Uncheck to mark removal. Click Update to apply.');
+        }
+
+        function applyPendingProgramDeletes(done) {
+            const ids = Object.keys(pendingProgramDeletes).map(function (x) { return parseInt(x); });
+            if (!ids.length) {
+                done(true);
+                return;
+            }
+
+            Swal.fire({ title: 'Updating assignments...', showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+            let index = 0;
+
+            function next() {
+                if (index >= ids.length) {
+                    pendingProgramDeletes = {};
+                    done(true);
+                    return;
+                }
+
+                const programId = ids[index++];
+                $.ajax({
+                    url: '@Url.Action("DeleteBySetProgram", "ChecklistAssignment")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify({ setId: setId, programId: programId }),
+                    success: function (res) {
+                        if (!res || !res.success) {
+                            done(false, (res && res.message) || 'Delete failed.');
+                            return;
+                        }
+                        next();
+                    },
+                    error: function () {
+                        done(false, 'Server error while deleting assignment.');
+                    }
+                });
+            }
+
+            next();
+        }
+
+        function mergeChecklistSetQuestions(copySetId) {
+            $('#entryMessage').text('Loading copy checklist set...');
+
+            $.get('@Url.Action("GetForEntry", "ChecklistSet")',
+                { id: copySetId },
+                function (res) {
+                    if (!res || !res.success) {
+                        $('#entryMessage').text(res && res.message
+                            ? res.message
+                            : 'Failed to load checklist set.');
+                        return;
+                    }
+
+                    const questions = (res.data && res.data.questions) ? res.data.questions : [];
+                    if (!questions.length) {
+                        $('#entryMessage').text('');
+                        return;
+                    }
+
+                    questions.forEach(function (q) {
+                        const questionId = q.questionId || q.QuestionId;
+                        const inSet = q.inSet ?? q.InSet ?? false;
+                        const isMandatory = q.isMandatory ?? q.IsMandatory ?? false;
+                        if (!inSet || !questionId) return;
+
+                        const row = $('#tblQuestions tbody tr[data-question-id="' + questionId + '"]');
+                        if (!row.length) return;
+
+                        const select = row.find('.chk-select');
+                        const wasChecked = select.is(':checked');
+                        if (!wasChecked) {
+                            select.prop('checked', true);
+                            const mandatory = row.find('.chk-mandatory');
+                            if (mandatory.length) {
+                                mandatory.prop('checked', !!isMandatory);
+                            }
+                        }
+                    });
+
+                    renumberSlAndOrder();
+                    $('#entryMessage').text('');
+                })
+                .fail(function () {
+                    $('#entryMessage').text('Server error while loading checklist set.');
+                });
+        }
+
+        function loadChecklistSetDropdown() {
+            const ddl = $('#ddlChecklistSet');
+            if (!ddl.length) return;
+
+            ddl.empty().append('<option value="">-- Select Checklist --</option>');
+
+            $.get('@Url.Action("GetAll", "ChecklistSet")',
+                { onlyActive: true, onlyLatest: true },
+                function (res) {
+                    if (!res || !res.success) return;
+
+                    const list = res.data || [];
+                    list.forEach(function (s) {
+                        const id = s.setId || s.SetId;
+                        const code = s.setCode || s.SetCode || '';
+                        const name = s.setName || s.SetName || '';
+
+                        if (!id) return;
+
+                        const parts = [];
+                        if (code) parts.push(code);
+                        if (name) parts.push(name);
+                        const txt = parts.join(' - ') || 'Unnamed checklist';
+
+                        ddl.append(`<option value="${id}">${escapeHtml(txt)}</option>`);
+                    });
+
+                    if (setId > 0) ddl.val(String(setId));
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                });
+        }
+
+        function renderQuestionTable() {
+            const tbody = $('#tblQuestions tbody');
+            tbody.empty();
+
+            if (!questionRows.length) {
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No questions found in question bank.</td></tr>');
+                return;
+            }
+
+            // Bring already selected questions first (by SortOrder), then others (by QuestionTitle)
+            const selected = [];
+            const notSelected = [];
+
+            questionRows.forEach(function (q) {
+                const inSet = q.inSet ?? q.InSet ?? false;
+                (inSet ? selected : notSelected).push(q);
+            });
+
+            selected.sort(function (a, b) {
+                const sa = a.sortOrder ?? a.SortOrder ?? 9999;
+                const sb = b.sortOrder ?? b.SortOrder ?? 9999;
+                return sa - sb;
+            });
+
+            // Preserve incoming order from server for non-selected rows.
+
+            const merged = isPopup ? selected : selected.concat(notSelected);
+
+            if (isPopup && merged.length === 0) {
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No questions selected for this set.</td></tr>');
+                return;
+            }
+
+            let sl = 1;
+            merged.forEach(function (q) {
+                const questionId = q.questionId || q.QuestionId;
+                const title = q.questionTitle || q.QuestionTitle || '';
+                const isActiveBank = q.questionActive ?? q.QuestionActive ?? q.isActive ?? q.IsActive ?? true;
+                const inSet = q.inSet ?? q.InSet ?? false;
+                const isMandatory = q.isMandatory ?? q.IsMandatory ?? false;
+                const selectHtml = isPopup
+                    ? '<input type="checkbox" class="form-check-input chk-select" checked disabled />'
+                    : '<input type="checkbox" class="form-check-input chk-select" ' + (inSet ? 'checked' : '') + ' />';
+                const mandatoryHtml = isPopup
+                    ? '<input type="checkbox" class="form-check-input chk-mandatory" ' + (isMandatory ? 'checked' : '') + ' disabled />'
+                    : '<input type="checkbox" class="form-check-input chk-mandatory" ' + (isMandatory ? 'checked' : '') + (inSet ? '' : ' disabled') + ' />';
+
+                const moveHtml = isPopup
+                    ? '<div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-secondary btn-move-up" disabled><i class="ri-arrow-up-line"></i></button><button type="button" class="btn btn-outline-secondary btn-move-down" disabled><i class="ri-arrow-down-line"></i></button></div>'
+                    : '<div class="btn-group btn-group-sm"><button type="button" class="btn btn-outline-secondary btn-move-up" title="Move up"><i class="ri-arrow-up-line"></i></button><button type="button" class="btn btn-outline-secondary btn-move-down" title="Move down"><i class="ri-arrow-down-line"></i></button></div>';
+                const statusBadge = isActiveBank
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+                const statusCol = isEdit
+                    ? `<td class="text-center" data-col="status">${statusBadge}</td>`
+                    : '';
+
+                const rowHtml = `
+                    <tr data-question-id="${questionId}">
+                        <td class="sl-col" data-col="sl">${sl++}</td>
+                        <td data-col="question">${escapeHtml(title)}</td>
+                        ${statusCol}
+                        <td class="text-center" data-col="mandatory">
+                            ${mandatoryHtml}
+                        </td>
+                        <td class="text-center" data-col="select">
+                            ${selectHtml}
+                        </td>
+                        <td class="text-center" data-col="order">
+                            <span class="order-badge badge bg-light text-muted">-</span>
+                        </td>
+                        <td class="text-center" data-col="move">
+                            ${moveHtml}
+                        </td>
+                    </tr>`;
+
+                tbody.append(rowHtml);
+            });
+
+            renumberSlAndOrder();
+            applyQuestionFilter();
+            initQuestionDrag();
+            initQuestionHeaderDrag();
+        }
+
+        // Rebuild SL and ORDER badges based on current row order
+        function renumberSlAndOrder() {
+            let sl = 1;
+            let order = 1;
+
+            $('#tblQuestions tbody tr').each(function () {
+                const row = $(this);
+                const isSelected = row.find('.chk-select').is(':checked');
+                const mandatory = row.find('.chk-mandatory');
+                const slCol = row.find('.sl-col');
+                const badge = row.find('.order-badge');
+
+                slCol.text(sl++);
+
+                if (!isPopup) {
+                    if (!isSelected) {
+                        mandatory.prop('checked', false);
+                    }
+                    mandatory.prop('disabled', !isSelected);
+                }
+
+                if (isSelected) {
+                    badge.text(order);
+                    badge.removeClass('text-muted').addClass('bg-primary-subtle text-primary');
+                    order++;
+                } else {
+                    badge.text('-');
+                    badge.removeClass('bg-primary-subtle text-primary').addClass('bg-light text-muted');
+                }
+            });
+        }
+
+        function saveChecklistSet() {
+            const setName = $('#txtSetName').val().trim();
+            const isSetActive = $('#chkSetActive').is(':checked');
+            const isUpdate = setId > 0;
+            const createNewVersion = $('#chkCreateNewVersion').is(':checked');
+
+            if (!setName) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Validation',
+                    text: 'Checklist Set Name is required.'
+                });
+                return;
+            }
+            const model = {
+                SetId: setId,
+                SetName: setName,
+                IsActive: isSetActive,
+                ChangeSummary: "",      // not used in UI now
+                Questions: [],
+                CreateNewVersion: createNewVersion
+            };
+
+            let order = 1;
+
+            $('#tblQuestions tbody tr').each(function () {
+                const row = $(this);
+                const isSelected = row.find('.chk-select').is(':checked');
+                if (!isSelected) return;
+
+                const questionId = parseInt(row.data('question-id'));
+                model.Questions.push({
+                    QuestionId: questionId,
+                    IsActive: true,
+                    SortOrder: order++,
+                    IsMandatory: row.find('.chk-mandatory').is(':checked')
+                });
+            });
+
+            if (model.Questions.length === 0) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Validation',
+                    text: 'Please select at least one question for this set.'
+                });
+                return;
+            }
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate
+                    ? 'Do you want to save the changes?'
+                    : 'Do you want to save this checklist set?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({ title: 'Saving.', showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithQuestions", "ChecklistSet")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(model),
+                    success: function (res) {
+                        if (!res || !res.success) {
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed',
+                                text: res && res.message ? res.message : 'Unable to save checklist set.',
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                            return;
+                        }
+
+                        const showSuccessAndRedirect = function () {
+                            const savedNewVersion = !!(res?.data?.createNewVersion ?? res?.data?.CreateNewVersion);
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate
+                                    ? (savedNewVersion ? 'Saved (New Version)' : 'Updated')
+                                    : 'Saved',
+                                text: res.message || 'Checklist set saved successfully.',
+                                showConfirmButton: false,
+                                timer: 1500,
+                                timerProgressBar: true,
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("ChecklistSetList", "ChecklistSet")';
+                            });
+                        };
+
+                        if (isUpdate && Object.keys(pendingProgramDeletes).length > 0) {
+                            applyPendingProgramDeletes(function (ok, msg) {
+                                if (!ok) {
+                                    Swal.fire({
+                                        icon: 'error',
+                                        iconColor: '#f97373',
+                                        title: 'Assignment update failed',
+                                        text: msg || 'Unable to remove program assignment.',
+                                        confirmButtonText: 'Close',
+                                        buttonsStyling: false,
+                                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                                    });
+                                    return;
+                                }
+
+                                showSuccessAndRedirect();
+                            });
+                        } else {
+                            showSuccessAndRedirect();
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                });
+            });
+        }
+
+        function clearForm() {
+            $('#txtSetName').val('');
+            $('#tblQuestions tbody input[type=checkbox]').prop('checked', false);
+            $('#chkSetActive').prop('checked', true);
+            originalSetActive = true;
+            renderSetStatusHelp();
+            renumberSlAndOrder();
+            $('#entryMessage').text('');
+            if ($.fn.select2) $('#ddlChecklistSet').val('').trigger('change.select2');
+        }
+
+        function loadLinkage(id) {
+            $.get('@Url.Action("HasSubmission", "ChecklistSet")', { id: id }, function (res) {
+                hasSubmission = !!(res?.data ?? res?.Data);
+                renderLinkage();
+            }).fail(function () {
+                hasSubmission = false;
+                renderLinkage();
+            });
+        }
+
+        function renderLinkage() {
+            const $badge = $('#linkBadges');
+            const $help = $('#statusHelp');
+            $badge.empty();
+
+            if (hasSubmission) {
+                $badge.append('<span class="badge bg-danger-subtle text-danger ms-1">Submission linked</span>');
+                $help.text('Submissions are linked. If you add/remove questions, a new version will be created automatically. If not, it will update the same version.');
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No submission linked</span>');
+                $help.text('No submissions linked. You can create a new version if needed.');
+            }
+        }
+
+        function renderSetStatusHelp() {
+            const $badge = $('#setStatusBadge');
+            const $help = $('#setStatusHelp');
+            if (!$badge.length || !$help.length) return;
+
+            const isActive = $('#chkSetActive').is(':checked');
+            $badge.empty();
+
+            if (isActive) {
+                $badge.append('<span class="badge bg-success-subtle text-success ms-1">Active</span>');
+                $help.text('Checklist set is active.');
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">Inactive</span>');
+                $help.text('Checklist set is inactive.');
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('#ddlChecklistSet').select2({
+                placeholder: '-- Select Checklist --',
+                minimumResultsForSearch: 0,
+                width: '100%',
+                allowClear: true
+            });
+
+            $('#ddlChecklistSet')
+                .off('select2:clear.select2clear select2:unselecting.select2clear select2:opening.select2clear')
+                .on('select2:clear.select2clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting.select2clear', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening.select2clear', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+        }
+
+        function normalizeSearchText(text) {
+            return (text || '')
+                .toString()
+                .toLowerCase()
+                .replace(/\s+/g, ' ')
+                .trim();
+        }
+
+        function applyQuestionFilter() {
+            const term = normalizeSearchText($('#txtQuestionSearch').val());
+            const rows = $('#tblQuestions tbody tr');
+            if (!rows.length) return;
+
+            if (!term) {
+                rows.show();
+                return;
+            }
+
+            rows.each(function () {
+                const row = $(this);
+                const title = row.find('td[data-col="question"]').text();
+                const haystack = normalizeSearchText(title);
+                row.toggle(haystack.indexOf(term) !== -1);
+            });
+        }
+
+        function initQuestionDrag() {
+            if (isPopup || typeof Sortable === 'undefined') return;
+
+            const tbody = document.querySelector('#tblQuestions tbody');
+            if (!tbody) return;
+
+            if (questionSortable) {
+                questionSortable.destroy();
+                questionSortable = null;
+            }
+
+            questionSortable = new Sortable(tbody, {
+                animation: 150,
+                scroll: true,
+                bubbleScroll: true,
+                scrollSensitivity: 80,
+                scrollSpeed: 10,
+                forceFallback: true,
+                fallbackOnBody: true,
+                ghostClass: 'sortable-ghost',
+                draggable: 'tr[data-question-id]',
+                onChoose: function (evt) {
+                    evt.item.classList.add('drag-active');
+                },
+                onUnchoose: function (evt) {
+                    evt.item.classList.remove('drag-active');
+                },
+                onEnd: function (evt) {
+                    evt.item.classList.remove('drag-active');
+                    renumberSlAndOrder();
+                }
+            });
+        }
+
+        function initQuestionHeaderDrag() {
+            if (typeof Sortable === 'undefined') return;
+
+            const headRow = document.querySelector('#tblQuestions thead tr');
+            if (!headRow) return;
+
+            if (headerSortable) {
+                headerSortable.destroy();
+                headerSortable = null;
+            }
+
+            headerSortable = new Sortable(headRow, {
+                animation: 150,
+                ghostClass: 'sortable-ghost',
+                onEnd: function () {
+                    syncQuestionColumnOrder();
+                }
+            });
+        }
+
+        function syncQuestionColumnOrder() {
+            const table = document.getElementById('tblQuestions');
+            if (!table) return;
+
+            const headRow = table.querySelector('thead tr');
+            if (!headRow) return;
+
+            const order = Array.from(headRow.children).map(function (th) {
+                return th.getAttribute('data-col') || '';
+            });
+
+            if (!order.length) return;
+
+            const rows = table.querySelectorAll('tbody tr');
+            rows.forEach(function (row) {
+                const cells = row.querySelectorAll('td');
+                const byCol = {};
+                cells.forEach(function (cell) {
+                    const key = cell.getAttribute('data-col') || '';
+                    if (key) byCol[key] = cell;
+                });
+
+                const fragment = document.createDocumentFragment();
+                order.forEach(function (key) {
+                    if (byCol[key]) fragment.appendChild(byCol[key]);
+                });
+                row.appendChild(fragment);
+            });
+        }
+    </script>
+}

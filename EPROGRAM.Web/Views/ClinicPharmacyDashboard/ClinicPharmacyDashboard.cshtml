@@ -1,0 +1,785 @@
+@{
+    ViewBag.Title = "Clinic & Pharmacy Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --cp-bg: #eef4fb;
+        --cp-shell: linear-gradient(180deg, #f8fbff 0%, #edf5ff 100%);
+        --cp-card: rgba(255,255,255,.96);
+        --cp-text: #1f2937;
+        --cp-muted: #64748b;
+        --cp-line: #d9e5f3;
+        --cp-shadow: 0 16px 36px rgba(15, 23, 42, .08);
+        --cp-shadow-soft: 0 10px 24px rgba(37, 99, 235, .08);
+        --cp-radius: 22px;
+        --cp-clinic: #0f766e;
+        --cp-clinic-soft: #dbf7f2;
+        --cp-pharmacy: #2563eb;
+        --cp-pharmacy-soft: #e4efff;
+        --cp-overview: #7c3aed;
+        --cp-overview-soft: #f0e8ff;
+        --cp-warn: #f59e0b;
+        --cp-warn-soft: #fff3d7;
+        --cp-danger: #dc2626;
+        --cp-danger-soft: #fee2e2;
+        --cp-success: #16a34a;
+        --cp-success-soft: #dcfce7;
+    }
+
+    .cp-page {
+        background: var(--cp-shell);
+        border: 1px solid #dbe7f5;
+        border-radius: 28px;
+        padding: 22px;
+        box-shadow: var(--cp-shadow);
+    }
+
+    .cp-header {
+        background: radial-gradient(circle at top right, rgba(96, 165, 250, .28), transparent 28%), linear-gradient(135deg, #0f172a, #153774 58%, #0f766e);
+        color: #fff;
+        border-radius: 26px;
+        padding: 28px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+    }
+
+    .cp-header-top {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 20px;
+        flex-wrap: wrap;
+    }
+
+    .cp-title {
+        margin: 0 0 8px;
+        font-family: "Poppins", "Segoe UI", Tahoma, sans-serif;
+        font-size: 31px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+        color: #ffffff !important;
+        text-shadow: 0 4px 18px rgba(15, 23, 42, .28);
+    }
+
+    .cp-sub {
+        margin: 0;
+        max-width: 860px;
+        font-size: 14px;
+        line-height: 1.6;
+        opacity: .92;
+    }
+
+    .cp-hero-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 10px;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.16);
+        font-size: 12px;
+        font-weight: 700;
+        backdrop-filter: blur(8px);
+    }
+
+    .cp-filters {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0,1fr));
+        gap: 12px;
+    }
+
+    .cp-filter {
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.16);
+        border-radius: 14px;
+        padding: 11px 12px;
+        backdrop-filter: blur(10px);
+    }
+
+    .cp-filter label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 7px;
+        opacity: .9;
+    }
+
+    .cp-filter select,
+    .cp-filter input {
+        width: 100%;
+        border: none;
+        outline: none;
+        border-radius: 10px;
+        padding: 10px 12px;
+        color: #111827;
+        font-size: 13px;
+        background: rgba(255,255,255,.96);
+    }
+
+    .cp-section-header,
+    .cp-split-title {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+        margin: 24px 0 14px;
+    }
+
+    .cp-section-header h2,
+    .cp-split-title h2 {
+        margin: 0;
+        font-size: 23px;
+        font-weight: 700;
+        color: #14213a;
+    }
+
+    .cp-badge,
+    .cp-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        box-shadow: var(--cp-shadow-soft);
+    }
+
+    .cp-overview-badge { background: var(--cp-overview-soft); color: var(--cp-overview); }
+    .cp-clinic-badge { background: var(--cp-clinic-soft); color: var(--cp-clinic); }
+    .cp-pharmacy-badge { background: var(--cp-pharmacy-soft); color: var(--cp-pharmacy); }
+    .cp-profit-badge { background: var(--cp-warn-soft); color: #b45309; }
+
+    .cp-grid-2,
+    .cp-grid-3,
+    .cp-grid-5 {
+        display: grid;
+        gap: 16px;
+    }
+
+    .cp-grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .cp-grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+    .cp-grid-5 { grid-template-columns: repeat(5, minmax(0,1fr)); }
+
+    .cp-card,
+    .cp-split-section {
+        background: var(--cp-card);
+        border: 1px solid var(--cp-line);
+        border-radius: var(--cp-radius);
+        box-shadow: var(--cp-shadow);
+    }
+
+    .cp-card {
+        padding: 18px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cp-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(255,255,255,.55), transparent 40%);
+        pointer-events: none;
+    }
+
+    .cp-card > * {
+        position: relative;
+        z-index: 1;
+    }
+
+    .cp-card h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        color: #14213a;
+    }
+
+    .cp-subtext {
+        color: var(--cp-muted);
+        font-size: 12px;
+        margin-bottom: 12px;
+        line-height: 1.55;
+    }
+
+    .cp-kpi {
+        min-height: 128px;
+    }
+
+    .cp-kpi::after {
+        content: "";
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        right: -30px;
+        bottom: -36px;
+        border-radius: 50%;
+        opacity: .13;
+    }
+
+    .cp-kpi-overview::after { background: var(--cp-overview); }
+    .cp-kpi-clinic::after { background: var(--cp-clinic); }
+    .cp-kpi-pharmacy::after { background: var(--cp-pharmacy); }
+    .cp-kpi-warn::after { background: var(--cp-warn); }
+    .cp-kpi-danger::after { background: var(--cp-danger); }
+
+    .cp-kpi-label {
+        font-size: 13px;
+        color: var(--cp-muted);
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .cp-kpi-value {
+        font-size: 30px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 6px;
+        letter-spacing: -.02em;
+    }
+
+    .cp-kpi-note {
+        font-size: 12px;
+        color: var(--cp-muted);
+    }
+
+    .cp-clinic-summary { border-top: 5px solid var(--cp-clinic); }
+    .cp-pharmacy-summary { border-top: 5px solid var(--cp-pharmacy); }
+    .cp-daru-summary { border-top: 5px solid var(--cp-warn); }
+
+    .cp-summary-list {
+        margin-top: 10px;
+    }
+
+    .cp-summary-item {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        padding: 10px 0;
+        border-bottom: 1px dashed var(--cp-line);
+        font-size: 13px;
+    }
+
+    .cp-summary-item:last-child {
+        border-bottom: none;
+    }
+
+    .cp-summary-item strong {
+        font-size: 14px;
+        color: #0f172a;
+    }
+
+    .cp-positive { color: var(--cp-success); font-weight: 700; }
+    .cp-negative { color: var(--cp-danger); font-weight: 700; }
+    .cp-neutral { color: var(--cp-pharmacy); font-weight: 700; }
+
+    .cp-chart {
+        position: relative;
+        height: 320px;
+    }
+
+    .cp-chart.small { height: 250px; }
+
+    .cp-split-section {
+        padding: 18px;
+        margin-top: 18px;
+    }
+
+    .cp-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .cp-table th,
+    .cp-table td {
+        padding: 10px 8px;
+        border-bottom: 1px solid var(--cp-line);
+        text-align: left;
+    }
+
+    .cp-table th {
+        color: #334155;
+        font-weight: 700;
+        background: #f8fbff;
+    }
+
+    .cp-status {
+        display: inline-block;
+        padding: 4px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .cp-status-danger { background: var(--cp-danger-soft); color: var(--cp-danger); }
+    .cp-status-warning { background: var(--cp-warn-soft); color: #b45309; }
+    .cp-status-success { background: var(--cp-success-soft); color: var(--cp-success); }
+
+    .cp-insight {
+        padding: 12px 14px;
+        border-radius: 14px;
+        margin-bottom: 10px;
+        font-size: 13px;
+        line-height: 1.6;
+    }
+
+    .cp-insight-blue { background: var(--cp-pharmacy-soft); color: #1d4ed8; }
+    .cp-insight-green { background: var(--cp-clinic-soft); color: #0f766e; }
+    .cp-insight-yellow { background: var(--cp-warn-soft); color: #92400e; }
+    .cp-insight-red { background: var(--cp-danger-soft); color: #991b1b; }
+
+    .cp-footer-note {
+        text-align: center;
+        margin: 18px 0 8px;
+        font-size: 12px;
+        color: var(--cp-muted);
+    }
+
+    @@media (max-width: 1400px) {
+        .cp-filters,
+        .cp-grid-5,
+        .cp-grid-3 {
+            grid-template-columns: repeat(2, minmax(0,1fr));
+        }
+    }
+
+    @@media (max-width: 900px) {
+        .cp-filters,
+        .cp-grid-5,
+        .cp-grid-3,
+        .cp-grid-2 {
+            grid-template-columns: 1fr;
+        }
+
+        .cp-title {
+            font-size: 26px;
+        }
+
+        .cp-chart,
+        .cp-chart.small {
+            height: 260px;
+        }
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="cp-page">
+            <div class="cp-header">
+                <div class="cp-header-top">
+                    <div>
+                        <h1 class="cp-title">Clinic & Pharmacy Dashboard</h1>
+                        <p class="cp-sub">Clinic-wise and Pharmacy-wise performance, revenue, cost, client flow, service mix, stock and profitability monitoring in a more polished management dashboard layout.</p>
+                    </div>
+                </div>
+
+                <div class="cp-filters">
+                    <div class="cp-filter">
+                        <label>Financial Year</label>
+                        <select><option>FY 2024-25</option><option>FY 2023-24</option><option>FY 2022-23</option></select>
+                    </div>
+                    <div class="cp-filter">
+                        <label>Month</label>
+                        <select><option>All Months</option><option>Jul</option><option>Aug</option><option>Sep</option><option>Oct</option></select>
+                    </div>
+                    <div class="cp-filter">
+                        <label>Unit Type</label>
+                        <select><option>All</option><option>Clinic</option><option>Pharmacy</option></select>
+                    </div>
+                    <div class="cp-filter">
+                        <label>Clinic Name</label>
+                        <select><option>All Clinics</option><option>SMC Clinic</option><option>SMC Niltara Clinic</option><option>Darussalam Diagnostic Centre</option></select>
+                    </div>
+                    <div class="cp-filter">
+                        <label>View Type</label>
+                        <select><option>Monthly</option><option>Quarterly</option><option>Yearly</option></select>
+                    </div>
+                    <div class="cp-filter">
+                        <label>Date Range</label>
+                        <input type="text" value="Aug 2024 - Jul 2025" />
+                    </div>
+                </div>
+            </div>
+
+            <div class="cp-section-header">
+                <h2>Overview Summary</h2>
+            </div>
+
+            <div class="cp-grid-5">
+                <div class="cp-card cp-kpi cp-kpi-overview">
+                    <div class="cp-kpi-label">Total Clients</div>
+                    <div class="cp-kpi-value">49,447</div>
+                    <div class="cp-kpi-note">All clinic combined</div>
+                </div>
+                <div class="cp-card cp-kpi cp-kpi-overview">
+                    <div class="cp-kpi-label">Total Clinic Revenue</div>
+                    <div class="cp-kpi-value">BDT 37.92M</div>
+                    <div class="cp-kpi-note">SMC + Niltara + Darussalam</div>
+                </div>
+                <div class="cp-card cp-kpi cp-kpi-pharmacy">
+                    <div class="cp-kpi-label">Pharmacy Sales Proceeds</div>
+                    <div class="cp-kpi-value">BDT 14.80M</div>
+                    <div class="cp-kpi-note">Pharmacy side business</div>
+                </div>
+                <div class="cp-card cp-kpi cp-kpi-warn">
+                    <div class="cp-kpi-label">Sales Margin</div>
+                    <div class="cp-kpi-value">BDT 1.94M</div>
+                    <div class="cp-kpi-note">Medicine margin</div>
+                </div>
+                <div class="cp-card cp-kpi cp-kpi-danger">
+                    <div class="cp-kpi-label">Income to Cost</div>
+                    <div class="cp-kpi-value">62%</div>
+                    <div class="cp-kpi-note">Needs close monitoring</div>
+                </div>
+            </div>
+
+            <div class="cp-split-section">
+                <div class="cp-split-title">
+                    <h2>Clinic Wise Summary</h2>
+                </div>
+
+                <div class="cp-grid-3">
+                    <div class="cp-card cp-clinic-summary">
+                        <h3>SMC Clinic</h3>
+                        <div class="cp-subtext">Client flow, revenue and profitability snapshot</div>
+                        <div class="cp-summary-list">
+                            <div class="cp-summary-item"><span>Total Clients</span><strong>28,567</strong></div>
+                            <div class="cp-summary-item"><span>Total Revenue</span><strong>BDT 21.92M</strong></div>
+                            <div class="cp-summary-item"><span>New Clients</span><strong>7,214</strong></div>
+                            <div class="cp-summary-item"><span>Lab Revenue</span><strong>BDT 11.69M</strong></div>
+                            <div class="cp-summary-item"><span>Income to Cost %</span><strong>62%</strong></div>
+                            <div class="cp-summary-item"><span>Revenue Growth</span><strong class="cp-positive">+47%</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="cp-card cp-clinic-summary">
+                        <h3>SMC Niltara Clinic</h3>
+                        <div class="cp-subtext">Client flow, revenue and profitability snapshot</div>
+                        <div class="cp-summary-list">
+                            <div class="cp-summary-item"><span>Total Clients</span><strong>20,880</strong></div>
+                            <div class="cp-summary-item"><span>Total Revenue</span><strong>BDT 16.01M</strong></div>
+                            <div class="cp-summary-item"><span>New Clients</span><strong>7,703</strong></div>
+                            <div class="cp-summary-item"><span>Lab Revenue</span><strong>BDT 15.53M</strong></div>
+                            <div class="cp-summary-item"><span>Income to Cost %</span><strong>84%</strong></div>
+                            <div class="cp-summary-item"><span>Client Growth</span><strong class="cp-negative">-31%</strong></div>
+                        </div>
+                    </div>
+
+                    <div class="cp-card cp-daru-summary">
+                        <h3>Darussalam Diagnostic & Consultation Centre</h3>
+                        <div class="cp-subtext">Consultation and pathology wise operational view</div>
+                        <div class="cp-summary-list">
+                            <div class="cp-summary-item"><span>General Consultation</span><strong>Available</strong></div>
+                            <div class="cp-summary-item"><span>Specialist Consultation</span><strong>Available</strong></div>
+                            <div class="cp-summary-item"><span>Pathological Test</span><strong>Available</strong></div>
+                            <div class="cp-summary-item"><span>Total Client Flow</span><strong>Track Daily/Monthly</strong></div>
+                            <div class="cp-summary-item"><span>Total Revenue</span><strong>Track Daily/Monthly</strong></div>
+                            <div class="cp-summary-item"><span>Remarks</span><strong class="cp-neutral">Operational Panel</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cp-grid-3" style="margin-top:18px;">
+                <div class="cp-card">
+                    <h3>Clinic-wise Total Clients</h3>
+                    <div class="cp-subtext">Which clinic serves the most clients</div>
+                    <div class="cp-chart small"><canvas id="clinicClientsChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>Clinic-wise Total Revenue</h3>
+                    <div class="cp-subtext">Which clinic generates higher revenue</div>
+                    <div class="cp-chart small"><canvas id="clinicRevenueChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>Clinic-wise Income to Cost %</h3>
+                    <div class="cp-subtext">Profitability comparison</div>
+                    <div class="cp-chart small"><canvas id="clinicProfitChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="cp-grid-2" style="margin-top:18px;">
+                <div class="cp-card">
+                    <h3>Month-wise Client Flow by Clinic</h3>
+                    <div class="cp-subtext">SMC Clinic vs SMC Niltara Clinic</div>
+                    <div class="cp-chart"><canvas id="monthlyClientsChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>Month-wise Revenue by Clinic</h3>
+                    <div class="cp-subtext">Clinic wise revenue trend</div>
+                    <div class="cp-chart"><canvas id="monthlyRevenueChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="cp-grid-2" style="margin-top:18px;">
+                <div class="cp-card">
+                    <h3>SMC Clinic Revenue Composition</h3>
+                    <div class="cp-subtext">Main income streams inside SMC Clinic</div>
+                    <div class="cp-chart small"><canvas id="smcRevenueMixChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>SMC Niltara Revenue Composition</h3>
+                    <div class="cp-subtext">Main income streams inside Niltara Clinic</div>
+                    <div class="cp-chart small"><canvas id="niltaraRevenueMixChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="cp-grid-2" style="margin-top:18px;">
+                <div class="cp-card">
+                    <h3>SMC Clinic Service Volume</h3>
+                    <div class="cp-subtext">Service wise client volume</div>
+                    <div class="cp-chart small"><canvas id="smcServiceChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>SMC Niltara Service Volume</h3>
+                    <div class="cp-subtext">Service wise client volume</div>
+                    <div class="cp-chart small"><canvas id="niltaraServiceChart"></canvas></div>
+                </div>
+            </div>
+
+            <div class="cp-split-section">
+                <div class="cp-split-title">
+                    <h2>Pharmacy Wise Summary</h2>
+                </div>
+
+                <div class="cp-grid-5">
+                    <div class="cp-card cp-kpi cp-kpi-pharmacy">
+                        <div class="cp-kpi-label">Product Purchase</div>
+                        <div class="cp-kpi-value">BDT 12.40M</div>
+                        <div class="cp-kpi-note">Medicine procurement</div>
+                    </div>
+                    <div class="cp-card cp-kpi cp-kpi-pharmacy">
+                        <div class="cp-kpi-label">Sales Proceeds</div>
+                        <div class="cp-kpi-value">BDT 14.80M</div>
+                        <div class="cp-kpi-note">Pharmacy sales value</div>
+                    </div>
+                    <div class="cp-card cp-kpi cp-kpi-warn">
+                        <div class="cp-kpi-label">Sales Margin</div>
+                        <div class="cp-kpi-value">BDT 1.94M</div>
+                        <div class="cp-kpi-note">Trade-retail difference</div>
+                    </div>
+                    <div class="cp-card cp-kpi cp-kpi-overview">
+                        <div class="cp-kpi-label">Cash in Hand</div>
+                        <div class="cp-kpi-value">BDT 0.82M</div>
+                        <div class="cp-kpi-note">Current cash status</div>
+                    </div>
+                    <div class="cp-card cp-kpi cp-kpi-danger">
+                        <div class="cp-kpi-label">Out of Stock Items</div>
+                        <div class="cp-kpi-value">12</div>
+                        <div class="cp-kpi-note">Immediate action needed</div>
+                    </div>
+                </div>
+
+                <div class="cp-grid-2" style="margin-top:18px;">
+                    <div class="cp-card">
+                        <h3>Pharmacy Purchase vs Sales</h3>
+                        <div class="cp-subtext">Monthly purchase and sales proceeds</div>
+                        <div class="cp-chart"><canvas id="purchaseVsSalesChart"></canvas></div>
+                    </div>
+                    <div class="cp-card">
+                        <h3>Pharmacy Margin & Customer Trend</h3>
+                        <div class="cp-subtext">Margin and pharmacy customer movement</div>
+                        <div class="cp-chart"><canvas id="marginCustomerChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="cp-grid-2" style="margin-top:18px;">
+                    <div class="cp-card">
+                        <h3>Clinic vs Pharmacy Revenue Share</h3>
+                        <div class="cp-subtext">Overall business contribution</div>
+                        <div class="cp-chart small"><canvas id="clinicPharmacyShareChart"></canvas></div>
+                    </div>
+                    <div class="cp-card">
+                        <h3>Out of Stock / Low Stock Products</h3>
+                        <div class="cp-subtext">Product risk table</div>
+                        <table class="cp-table">
+                            <thead>
+                                <tr>
+                                    <th>Product</th>
+                                    <th>Category</th>
+                                    <th>Current Stock</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr><td>FullCare 400g</td><td>Nutrition</td><td>0</td><td><span class="cp-status cp-status-danger">Out of Stock</span></td></tr>
+                                <tr><td>Forbon Sachet</td><td>Nutrition</td><td>2</td><td><span class="cp-status cp-status-warning">Low Stock</span></td></tr>
+                                <tr><td>Omeprazole 20mg</td><td>Medicine</td><td>0</td><td><span class="cp-status cp-status-danger">Out of Stock</span></td></tr>
+                                <tr><td>Calcium Tablet</td><td>Medicine</td><td>5</td><td><span class="cp-status cp-status-warning">Low Stock</span></td></tr>
+                                <tr><td>Iron Syrup</td><td>Supplement</td><td>18</td><td><span class="cp-status cp-status-success">Available</span></td></tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+
+            <div class="cp-section-header">
+                <h2>Cost & Profitability</h2>
+            </div>
+
+            <div class="cp-grid-3">
+                <div class="cp-card">
+                    <h3>Revenue vs Expenditure Trend</h3>
+                    <div class="cp-subtext">Business income compared with total operating cost</div>
+                    <div class="cp-chart small"><canvas id="revenueExpenseChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>Expense Breakdown</h3>
+                    <div class="cp-subtext">Major operating cost heads</div>
+                    <div class="cp-chart small"><canvas id="expenseBreakdownChart"></canvas></div>
+                </div>
+                <div class="cp-card">
+                    <h3>Income to Cost % Trend</h3>
+                    <div class="cp-subtext">Overall efficiency view</div>
+                    <div class="cp-chart small"><canvas id="incomeCostTrendChart"></canvas></div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const cpMonthLabels = ["Aug'24", "Sep'24", "Oct'24", "Nov'24", "Dec'24", "Jan'25", "Feb'25", "Mar'25", "Apr'25", "May'25", "Jun'25", "Jul'25"];
+    const cpTick = value => Number(value).toLocaleString();
+    const cpAxis = {
+        grid: { color: 'rgba(148,163,184,.16)' },
+        ticks: { color: '#64748b', callback: cpTick }
+    };
+    const cpCommon = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: { labels: { usePointStyle: true, boxWidth: 8, color: '#334155' } } }
+    };
+
+    new Chart(document.getElementById('clinicClientsChart'), {
+        type: 'bar',
+        data: { labels: ['SMC Clinic', 'SMC Niltara Clinic', 'Darussalam DCC'], datasets: [{ label: 'Total Clients', data: [28567, 20880, 8500], backgroundColor: ['#14b8a6', '#60a5fa', '#f59e0b'], borderRadius: 12 }] },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('clinicRevenueChart'), {
+        type: 'bar',
+        data: { labels: ['SMC Clinic', 'SMC Niltara Clinic', 'Darussalam DCC'], datasets: [{ label: 'Total Revenue', data: [21917151, 16007057, 6200000], backgroundColor: ['#2563eb', '#7c3aed', '#22c55e'], borderRadius: 12 }] },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('clinicProfitChart'), {
+        type: 'bar',
+        data: { labels: ['SMC Clinic', 'SMC Niltara Clinic'], datasets: [{ label: 'Income to Cost %', data: [62, 84], backgroundColor: ['#0f766e', '#1d4ed8'], borderRadius: 12 }] },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('monthlyClientsChart'), {
+        type: 'line',
+        data: {
+            labels: cpMonthLabels,
+            datasets: [
+                { label: 'SMC Clinic Clients', data: [1699, 2017, 1919, 1891, 1568, 1794, 1546, 1278, 1398, 1515, 2781, 2336], borderColor: '#0f766e', backgroundColor: 'rgba(15,118,110,.12)', tension: .35, fill: true, pointRadius: 3 },
+                { label: 'SMC Niltara Clients', data: [2008, 2517, 2615, 2551, 1893, 2149, 2151, 1843, 2176, 2336, 2508, 3387], borderColor: '#2563eb', backgroundColor: 'rgba(37,99,235,.1)', tension: .35, fill: true, pointRadius: 3 }
+            ]
+        },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('monthlyRevenueChart'), {
+        type: 'line',
+        data: {
+            labels: cpMonthLabels,
+            datasets: [
+                { label: 'SMC Clinic Revenue', data: [1467916, 1648058, 1537300, 1755001, 1265297, 1317036, 1278649, 842455, 1075141, 913680, 1357503, 1627854], borderColor: '#7c3aed', backgroundColor: 'rgba(124,58,237,.1)', tension: .35, fill: true, pointRadius: 3 },
+                { label: 'SMC Niltara Revenue', data: [1403723, 1692471, 2620763, 2451548, 1567998, 1367637, 1410451, 1295074, 1375249, 2009092, 3266245, 2365265], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.12)', tension: .35, fill: true, pointRadius: 3 }
+            ]
+        },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('smcRevenueMixChart'), {
+        type: 'doughnut',
+        data: { labels: ['GP', 'Consultant', 'Lab', 'Pharmacy Sales', 'Other'], datasets: [{ data: [491850, 1474220, 11691844, 2427976, 175456], backgroundColor: ['#14b8a6', '#60a5fa', '#7c3aed', '#f59e0b', '#94a3b8'] }] },
+        options: cpCommon
+    });
+
+    new Chart(document.getElementById('niltaraRevenueMixChart'), {
+        type: 'doughnut',
+        data: { labels: ['GP', 'Consultant', 'Lab', 'Pharmacy Sales', 'Other'], datasets: [{ data: [1035730, 2835070, 15530428, 3224385, 58540], backgroundColor: ['#0f766e', '#2563eb', '#8b5cf6', '#fb7185', '#94a3b8'] }] },
+        options: cpCommon
+    });
+
+    new Chart(document.getElementById('smcServiceChart'), {
+        type: 'bar',
+        data: { labels: ['GP', 'Consultant', 'Lab', 'X-Ray', 'ECG', 'Echo', 'USG'], datasets: [{ label: 'Service Volume', data: [7211, 8128, 5286, 1087, 342, 79, 1707], backgroundColor: '#14b8a6', borderRadius: 10 }] },
+        options: { ...cpCommon, indexAxis: 'y', scales: { x: cpAxis, y: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('niltaraServiceChart'), {
+        type: 'bar',
+        data: { labels: ['GP', 'Consultant', 'Lab', 'X-Ray', 'ECG', 'Echo', 'USG'], datasets: [{ label: 'Service Volume', data: [6313, 12041, 7563, 2212, 468, 58, 2866], backgroundColor: '#2563eb', borderRadius: 10 }] },
+        options: { ...cpCommon, indexAxis: 'y', scales: { x: cpAxis, y: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('purchaseVsSalesChart'), {
+        type: 'bar',
+        data: {
+            labels: cpMonthLabels,
+            datasets: [
+                { label: 'Product Purchase', data: [850000, 920000, 880000, 910000, 790000, 850000, 820000, 760000, 810000, 860000, 940000, 1080000], backgroundColor: '#60a5fa', borderRadius: 10 },
+                { label: 'Sales Proceeds', data: [1010000, 1090000, 1060000, 1120000, 960000, 1040000, 1020000, 930000, 980000, 1090000, 1180000, 1290000], backgroundColor: '#22c55e', borderRadius: 10 }
+            ]
+        },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('marginCustomerChart'), {
+        type: 'line',
+        data: {
+            labels: cpMonthLabels,
+            datasets: [
+                { label: 'Sales Margin', data: [138924, 153600, 166239, 170610, 175461, 168388, 176791, 154063, 169201, 148946, 163375, 157187], borderColor: '#f59e0b', backgroundColor: 'rgba(245,158,11,.12)', tension: .35, fill: true, pointRadius: 3 },
+                { label: 'Medicine Buyers', data: [780, 840, 810, 790, 730, 760, 740, 705, 720, 775, 840, 920], borderColor: '#2563eb', tension: .35, pointRadius: 3 }
+            ]
+        },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('clinicPharmacyShareChart'), {
+        type: 'pie',
+        data: { labels: ['Clinic Revenue', 'Pharmacy Revenue'], datasets: [{ data: [37924108, 14800000], backgroundColor: ['#7c3aed', '#2563eb'] }] },
+        options: cpCommon
+    });
+
+    new Chart(document.getElementById('revenueExpenseChart'), {
+        type: 'bar',
+        data: {
+            labels: cpMonthLabels,
+            datasets: [
+                { label: 'Revenue Generated', data: [2870000, 3340000, 4150000, 3920000, 2830000, 2680000, 2520000, 2450000, 2480000, 2920000, 4620000, 3990000], backgroundColor: '#2563eb', borderRadius: 10 },
+                { label: 'Operating Expenditure', data: [3580000, 3970000, 4510000, 4200000, 4170000, 4010000, 3930000, 5150000, 3720000, 5300000, 6310000, 4800000], backgroundColor: '#f97316', borderRadius: 10 }
+            ]
+        },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('expenseBreakdownChart'), {
+        type: 'doughnut',
+        data: { labels: ['Salary & Benefits', 'Fees & Honoraria', 'Travel & Transport', 'GOC', 'Promotion', 'Other Direct Cost'], datasets: [{ data: [11934532, 5790233, 555575, 5587312, 659503, 1322815], backgroundColor: ['#2563eb', '#0f766e', '#f59e0b', '#7c3aed', '#ec4899', '#94a3b8'] }] },
+        options: cpCommon
+    });
+
+    new Chart(document.getElementById('incomeCostTrendChart'), {
+        type: 'line',
+        data: {
+            labels: cpMonthLabels,
+            datasets: [
+                { label: 'Income to Cost %', data: [85, 80, 71, 90, 64, 72, 60, 33, 68, 34, 32, 62], borderColor: '#dc2626', backgroundColor: 'rgba(220,38,38,.1)', tension: .35, fill: true, pointRadius: 3 },
+                { label: 'Income to Cost Excluding SMC %', data: [56, 54, 56, 54, 44, 52, 45, 28, 52, 32, 31, 45], borderColor: '#0f766e', tension: .35, pointRadius: 3 }
+            ]
+        },
+        options: { ...cpCommon, scales: { y: cpAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+</script>

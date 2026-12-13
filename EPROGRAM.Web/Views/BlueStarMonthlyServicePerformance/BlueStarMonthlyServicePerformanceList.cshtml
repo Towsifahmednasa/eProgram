@@ -1,0 +1,598 @@
+@{
+    ViewBag.Title = "Blue Star Monthly Service Performance List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .epg-col-tools .dropdown-menu { width: 280px; }
+    .epg-col-tools-list { max-height: 300px; overflow: auto; }
+    .epg-col-tools-item { display: flex; align-items: center; gap: 8px; padding: 6px 4px; border-bottom: 1px solid #eef2f7; }
+    .epg-col-tools-item:last-child { border-bottom: 0; }
+    .bsmsp-table thead th,
+    .bsmsp-upload-table thead th {
+        background-color: #5b6ecf !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        border-bottom-color: #4f61bd !important;
+        white-space: nowrap;
+    }
+    .bsmsp-upload-table-wrap { overflow-x: auto; }
+    .bsmsp-upload-input { min-width: 140px; }
+    .bsmsp-upload-input.is-invalid {
+        border-color: #dc3545;
+        box-shadow: inset 0 0 0 1px rgba(220, 53, 69, .15);
+        background-color: #fff5f5;
+        padding-right: 2.25rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 7 7'%3e%3cpath stroke='%23dc3545' d='M1 0a1 1 0 1 1 0 2a1 1 0 0 1 0-2zm.93 3.412l-.588-1.5h-.684l-.588 1.5h1.86z'/%3e%3cpath fill='none' stroke='%23dc3545' d='M1 0.125a0.875 0.875 0 1 0 0 1.75a0.875 0.875 0 0 0 0-1.75z'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right .6rem center;
+        background-size: 1rem 1rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div><h5 class="mb-1">Blue Star Monthly Service Performance List</h5></div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset"><i class="ri-refresh-line me-1"></i> Reset</button>
+                        <button class="btn btn-outline-primary btn-sm" type="button" id="btnUpload"><i class="ri-upload-2-line me-1"></i> Upload Excel</button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel"><i class="ri-file-excel-2-line me-1"></i> Excel</button>
+                        <div class="dropdown epg-col-tools">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools" data-bs-toggle="dropdown" aria-expanded="false"><i class="ri-layout-column-line me-1"></i> Columns</button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools">
+                                <div class="small text-muted px-2 mb-2">Show/Hide Columns</div>
+                                <div id="columnToolsList" class="epg-col-tools-list"></div>
+                                <div class="d-flex justify-content-end pt-2"><button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0" placeholder="Search by program code / quantity / service name..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 bsmsp-table" id="tblBlueStarMonthlyServicePerformance">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;" data-col-id="sl">SL</th>
+                                <th style="width:180px;" data-col-id="programCode">Program Code</th>
+                                <th style="width:160px;" data-col-id="date">Date</th>
+                                <th style="width:180px;" data-col-id="quantity">Quantity</th>
+                                <th style="width:260px;" data-col-id="serviceName">Service Name</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 records</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px;">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPrev"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnNext"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalBlueStarUpload" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title">Upload Blue Star Monthly Service Performance</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadFormat"><i class="ri-download-2-line me-1"></i> Download Upload Format</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileUpload">Upload Excel File</label>
+                        <input type="file" class="form-control form-control-sm" id="fileUpload" accept=".xlsx" />
+                    </div>
+                    <div class="col-md-6"><div class="small text-muted">Download the format, fill data, then upload to preview.</div></div>
+                </div>
+                <div class="table-responsive border rounded bsmsp-upload-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 bsmsp-upload-table" id="tblUploadPreview">
+                        <thead>
+                            <tr>
+                                <th>Program Code</th>
+                                <th>Date</th>
+                                <th>Quantity</th>
+                                <th>Service Name</th>
+                            </tr>
+                        </thead>
+                        <tbody><tr><td colspan="4" class="text-center text-muted py-3">No data loaded.</td></tr></tbody>
+                    </table>
+                </div>
+                <datalist id="programCodeSuggestionList"></datalist>
+                <div class="small mt-2" id="uploadValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveUpload" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script>
+        let g_page = 1, g_total = 0, g_pageSize = 10;
+        let g_allRows = [], g_filteredRows = [], g_currentFilter = '', g_uploadRows = [];
+        let g_columnDefaultOrder = [], g_columnOrder = [], g_columnHidden = new Set();
+        let g_programCodeOptions = [];
+
+        $(function () {
+            initColumnTools();
+            hookEvents();
+            $.when(loadProgramCodeLookup()).always(loadList);
+        });
+
+        function hookEvents() {
+            $('#txtSearch').on('keyup', function () {
+                g_currentFilter = ($(this).val() || '').trim().toLowerCase();
+                g_page = 1;
+                applyFilterAndRender();
+            });
+            $('#btnReset').on('click', function () {
+                $('#txtSearch').val('');
+                g_currentFilter = '';
+                g_page = 1;
+                loadList();
+            });
+            $('#btnExportExcel').on('click', function () { exportVisibleToCsv('BlueStarMonthlyServicePerformanceList.csv'); });
+            $('#columnToolsList').on('change', '.epg-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) g_columnHidden.delete(colId); else g_columnHidden.add(colId);
+                applyHiddenColumns();
+            });
+            $('#btnColumnReset').on('click', function () {
+                g_columnOrder = g_columnDefaultOrder.slice();
+                g_columnHidden = new Set();
+                buildColumnToolsList();
+                applyHiddenColumns();
+            });
+            $('#ddlPageSize').on('change', function () {
+                const val = parseInt($(this).val(), 10);
+                g_pageSize = isNaN(val) || val <= 0 ? 10 : val;
+                g_page = 1;
+                applyFilterAndRender();
+            });
+            $('#btnPrev').on('click', function () {
+                if (g_page > 1) {
+                    g_page -= 1;
+                    applyFilterAndRender();
+                }
+            });
+            $('#btnNext').on('click', function () {
+                const totalPages = calcTotalPages();
+                if (g_page < totalPages) {
+                    g_page += 1;
+                    applyFilterAndRender();
+                }
+            });
+            $('#btnUpload').on('click', function () {
+                resetUploadModal();
+                const modal = new bootstrap.Modal(document.getElementById('modalBlueStarUpload'));
+                modal.show();
+            });
+            $('#btnDownloadFormat').on('click', function () {
+                window.location.href = '@Url.Action("DownloadBlueStarMonthlyServicePerformanceUploadFormat", "BlueStarMonthlyServicePerformance")';
+            });
+            $('#fileUpload').on('change', function () {
+                const file = this.files && this.files.length ? this.files[0] : null;
+                if (!file) return;
+                const formData = new FormData();
+                formData.append('file', file);
+                showSwalLoading('Uploading...');
+                $.ajax({
+                    url: '@Url.Action("UploadBlueStarMonthlyServicePerformanceExcel", "BlueStarMonthlyServicePerformance")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to read Excel file.'), timer: 3000 });
+                        return;
+                    }
+                    const data = res.data || res.Data || {};
+                    g_uploadRows = data.items || data.Items || [];
+                    validateUploadRows();
+                    renderUploadTable();
+                    updateUploadSummary();
+                    updateSaveButtonState();
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while uploading.', timer: 3000 });
+                });
+            });
+            $('#tblUploadPreview').on('input', '.bsmsp-upload-input', function () {
+                const index = parseInt($(this).data('index'), 10);
+                const field = $(this).data('field');
+                if (isNaN(index) || !field || !g_uploadRows[index]) return;
+                setUploadFieldValue(g_uploadRows[index], field, $(this).val());
+                validateUploadRows();
+                syncInputValidationState($(this), index, field);
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+            $('#btnSaveUpload').on('click', function () {
+                if (!g_uploadRows.length) return;
+                validateUploadRows();
+                updateUploadSummary();
+                updateSaveButtonState();
+                if (hasUploadValidationErrors()) {
+                    showSwalMessage({ icon: 'warning', title: 'Validation', text: 'Invalid Program Code found. Please correct it before saving.', timer: 2500 });
+                    return;
+                }
+                showSwalLoading('Saving...');
+                $.ajax({
+                    url: '@Url.Action("SaveBlueStarMonthlyServicePerformanceExcel", "BlueStarMonthlyServicePerformance")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(g_uploadRows)
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to save rows.'), timer: 3000 });
+                        return;
+                    }
+                    showSwalMessage({ icon: 'success', title: 'Saved', text: (res && (res.message || res.Message)) || 'Rows saved successfully.', timer: 1500 })
+                        .then(function () {
+                            const modalEl = document.getElementById('modalBlueStarUpload');
+                            const modal = bootstrap.Modal.getInstance(modalEl);
+                            if (modal) modal.hide();
+                            loadList();
+                        });
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while saving.', timer: 3000 });
+                });
+            });
+        }
+
+        function loadProgramCodeLookup() {
+            return $.get('@Url.Action("GetProgramCodeLookup", "BlueStarMonthlyServicePerformance")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+                g_programCodeOptions = res.data || res.Data || [];
+                renderLookupDatalist('programCodeSuggestionList', g_programCodeOptions);
+                validateUploadRows();
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+        }
+
+        function initColumnTools() {
+            const headerIds = $('#tblBlueStarMonthlyServicePerformance thead th').map(function () { return $(this).data('col-id'); }).get();
+            g_columnDefaultOrder = headerIds.slice();
+            g_columnOrder = headerIds.slice();
+            buildColumnToolsList();
+            applyHiddenColumns();
+        }
+
+        function buildColumnToolsList() {
+            const $list = $('#columnToolsList');
+            $list.empty();
+            g_columnOrder.forEach(function (colId) {
+                const $th = $('#tblBlueStarMonthlyServicePerformance thead th[data-col-id="' + colId + '"]');
+                if (!$th.length) return;
+                const label = $th.text().trim();
+                const checked = !g_columnHidden.has(colId);
+                $list.append('<div class="epg-col-tools-item" data-col-id="' + colId + '"><input class="form-check-input me-1 epg-col-toggle" type="checkbox" ' + (checked ? 'checked' : '') + ' /><span class="small">' + escapeHtml(label) + '</span></div>');
+            });
+        }
+
+        function applyHiddenColumns() {
+            $('#tblBlueStarMonthlyServicePerformance thead th').each(function (index) {
+                const colId = $(this).data('col-id');
+                const hide = g_columnHidden.has(colId);
+                $(this).toggle(!hide);
+                $('#tblBlueStarMonthlyServicePerformance tbody tr').each(function () {
+                    $(this).children().eq(index).toggle(!hide);
+                });
+            });
+        }
+
+        function loadList() {
+            $.get('@Url.Action("GetList", "BlueStarMonthlyServicePerformance")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    renderEmpty((res && (res.message || res.Message)) || 'Failed to load list.');
+                    return;
+                }
+                const data = res.data || res.Data || {};
+                g_allRows = data.items || data.Items || [];
+                g_page = 1;
+                applyFilterAndRender();
+            }).fail(function () {
+                renderEmpty('Server error while loading list.');
+            });
+        }
+
+        function applyFilterAndRender() {
+            g_filteredRows = getFilteredRows();
+            g_total = g_filteredRows.length;
+            const totalPages = calcTotalPages();
+            if (totalPages === 0) g_page = 1;
+            else if (g_page > totalPages) g_page = totalPages;
+            renderTable(g_filteredRows, g_page, g_pageSize, g_total);
+            applyHiddenColumns();
+            renderFooterPager(g_page, g_pageSize, g_total);
+        }
+
+        function getFilteredRows() {
+            if (!g_currentFilter) return g_allRows;
+            return g_allRows.filter(function (r) {
+                const haystack = Object.keys(r || {}).map(function (k) {
+                    const val = r[k];
+                    return val === null || val === undefined ? '' : String(val);
+                }).join(' ').toLowerCase();
+                return haystack.indexOf(g_currentFilter) !== -1;
+            });
+        }
+
+        function renderTable(items, page, pageSize, total) {
+            const tbody = $('#tblBlueStarMonthlyServicePerformance tbody');
+            tbody.empty();
+            if (!items.length) {
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+            const startIndex = (page - 1) * pageSize;
+            const pageItems = items.slice(startIndex, startIndex + pageSize);
+            pageItems.forEach(function (r, i) {
+                tbody.append('<tr>'
+                    + '<td>' + (startIndex + i + 1) + '</td>'
+                    + '<td>' + escapeHtml(r.programCode ?? r.ProgramCode ?? '') + '</td>'
+                    + '<td>' + escapeHtml(formatDate(r.date ?? r.Date)) + '</td>'
+                    + '<td>' + escapeHtml(r.quantity ?? r.Quantity ?? '') + '</td>'
+                    + '<td>' + escapeHtml(r.serviceName ?? r.ServiceName ?? '') + '</td>'
+                    + '</tr>');
+            });
+        }
+
+        function renderUploadTable() {
+            const tbody = $('#tblUploadPreview tbody');
+            tbody.empty();
+            if (!g_uploadRows.length) {
+                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No data loaded.</td></tr>');
+                return;
+            }
+            g_uploadRows.forEach(function (r, index) {
+                tbody.append('<tr>'
+                    + '<td>' + buildEditableInput(index, 'ProgramCode', getUploadFieldValue(r, 'ProgramCode'), 'programCodeSuggestionList') + '</td>'
+                    + '<td>' + escapeHtml(formatDate(r.date ?? r.Date)) + '</td>'
+                    + '<td>' + escapeHtml(r.quantity ?? r.Quantity ?? '') + '</td>'
+                    + '<td>' + escapeHtml(r.serviceName ?? r.ServiceName ?? '') + '</td>'
+                    + '</tr>');
+            });
+            $('#tblUploadPreview .bsmsp-upload-input').each(function () {
+                const index = parseInt($(this).data('index'), 10);
+                const field = $(this).data('field');
+                syncInputValidationState($(this), index, field);
+            });
+        }
+
+        function updateSaveButtonState() {
+            $('#btnSaveUpload').prop('disabled', !g_uploadRows.length || hasUploadValidationErrors());
+        }
+
+        function resetUploadModal() {
+            g_uploadRows = [];
+            $('#fileUpload').val('');
+            $('#uploadValidationSummary').text('');
+            renderUploadTable();
+            updateSaveButtonState();
+        }
+
+        function renderFooterPager(page, pageSize, total) {
+            const totalPages = calcTotalPages();
+            const from = total === 0 ? 0 : ((page - 1) * pageSize) + 1;
+            const to = total === 0 ? 0 : Math.min(page * pageSize, total);
+            $('#lblShowing').text('Showing ' + from + '-' + to + ' of ' + total + ' records');
+            $('#lblPageInfo').text('Page ' + (totalPages === 0 ? 0 : page) + ' of ' + totalPages);
+            $('#btnPrev').prop('disabled', page <= 1);
+            $('#btnNext').prop('disabled', page >= totalPages);
+        }
+
+        function calcTotalPages() {
+            if (g_total <= 0) return 0;
+            return Math.ceil(g_total / g_pageSize);
+        }
+
+        function renderEmpty(msg) {
+            $('#tblBlueStarMonthlyServicePerformance tbody').html('<tr><td colspan="5" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>');
+            g_total = 0;
+            renderFooterPager(1, 0, 0);
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const visibleCols = $('#tblBlueStarMonthlyServicePerformance thead th:visible').map(function () {
+                return { id: $(this).data('col-id'), label: $(this).text().trim() };
+            }).get();
+            const rows = (g_filteredRows && g_filteredRows.length ? g_filteredRows : g_allRows) || [];
+            const lines = [];
+            lines.push(visibleCols.map(function (c) { return csvEscape(c.label); }).join(','));
+            rows.forEach(function (row, index) {
+                const values = visibleCols.map(function (col) { return csvEscape(getExportValue(row, col.id, index)); });
+                lines.push(values.join(','));
+            });
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'BlueStarMonthlyServicePerformanceList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function getExportValue(r, colId, index) {
+            switch (colId) {
+                case 'sl': return index + 1;
+                case 'programCode': return r.programCode ?? r.ProgramCode ?? '';
+                case 'date': return formatDate(r.date ?? r.Date);
+                case 'quantity': return r.quantity ?? r.Quantity ?? '';
+                case 'serviceName': return r.serviceName ?? r.ServiceName ?? '';
+                default: return '';
+            }
+        }
+
+        function validateUploadRows() {
+            (g_uploadRows || []).forEach(function (row) {
+                row.__errors = [];
+                if (!isAllowedProgramCodeValue(getUploadFieldValue(row, 'ProgramCode'), g_programCodeOptions))
+                    row.__errors.push('Program Code');
+            });
+        }
+
+        function isAllowedProgramCodeValue(value, options) {
+            const text = String(value || '').trim();
+            if (!text) return false;
+            return (options || []).some(function (item) {
+                return String(item || '').trim().toLowerCase() === text.toLowerCase();
+            });
+        }
+
+        function hasUploadValidationErrors() {
+            return (g_uploadRows || []).some(function (row) { return row.__errors && row.__errors.length > 0; });
+        }
+
+        function updateUploadSummary() {
+            if (!g_uploadRows.length) {
+                $('#uploadValidationSummary').removeClass('text-danger text-success').addClass('text-muted').text('');
+                return;
+            }
+            const invalidRows = [];
+            (g_uploadRows || []).forEach(function (row, index) {
+                if (row.__errors && row.__errors.length) invalidRows.push('Row ' + (index + 2) + ': ' + row.__errors.join(', '));
+            });
+            if (invalidRows.length) {
+                $('#uploadValidationSummary').removeClass('text-muted text-success').addClass('text-danger').text(invalidRows.slice(0, 5).join(' | '));
+            } else {
+                $('#uploadValidationSummary').removeClass('text-muted text-danger').addClass('text-success').text('All Program Code values are valid.');
+            }
+        }
+
+        function renderLookupDatalist(id, items) {
+            $('#' + id).html((items || []).map(function (item) {
+                return '<option value="' + escapeAttr(item) + '"></option>';
+            }).join(''));
+        }
+
+        function syncInputValidationState($input, index, field) {
+            const row = g_uploadRows[index] || {};
+            const invalid = row.__errors && row.__errors.indexOf(getDisplayName(field)) >= 0;
+            $input.toggleClass('is-invalid', !!invalid);
+        }
+
+        function getUploadFieldValue(row, field) {
+            if (!row || !field) return '';
+            const camelField = field.charAt(0).toLowerCase() + field.slice(1);
+            return row[field] ?? row[camelField] ?? '';
+        }
+
+        function setUploadFieldValue(row, field, value) {
+            if (!row || !field) return;
+            const camelField = field.charAt(0).toLowerCase() + field.slice(1);
+            row[field] = value;
+            row[camelField] = value;
+        }
+
+        function getDisplayName(field) {
+            switch (field) {
+                case 'ProgramCode': return 'Program Code';
+                default: return field;
+            }
+        }
+
+        function buildEditableInput(index, field, value, listId) {
+            return '<input type="text" class="form-control form-control-sm bsmsp-upload-input" data-index="' + index + '" data-field="' + escapeAttr(field) + '" list="' + escapeAttr(listId) + '" value="' + escapeAttr(value) + '" />';
+        }
+
+        function showSwalLoading(title) {
+            const modalTarget = document.getElementById('modalBlueStarUpload');
+            Swal.fire({
+                title: title || 'Loading...',
+                allowEscapeKey: false,
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                target: modalTarget || undefined,
+                didOpen: () => Swal.showLoading()
+            });
+        }
+
+        function showSwalMessage(opts) {
+            const modalTarget = document.getElementById('modalBlueStarUpload');
+            return Swal.fire(Object.assign({
+                buttonsStyling: false,
+                showConfirmButton: false,
+                timerProgressBar: true,
+                target: modalTarget || undefined
+            }, opts || {}));
+        }
+
+        function getResponseMessageHtml(res, fallback) {
+            const msg = (res && (res.message || res.Message)) || fallback || '';
+            const errors = res && (res.errors || res.Errors);
+            let html = escapeHtml(msg);
+            if (errors && errors.length) html += '<br>' + errors.map(function (e) { return escapeHtml(e); }).join('<br>');
+            return html;
+        }
+
+        function csvEscape(value) {
+            const text = String(value ?? '');
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        function formatDate(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (isNaN(date.getTime())) return String(value);
+            const day = String(date.getDate()).padStart(2, '0');
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const year = date.getFullYear();
+            return day + '-' + month + '-' + year;
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+        }
+
+        function escapeAttr(text) {
+            return escapeHtml(text).replace(/`/g, '&#96;');
+        }
+    </script>
+}

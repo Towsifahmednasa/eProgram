@@ -1,0 +1,402 @@
+﻿@{
+    ViewBag.Title = "Divisional Office";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("DivisionalOfficeEntry", "DivisionalOffice")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Divisional Office
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblDivisionalOffice">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Divisional Office Name</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 130px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">
+                    Showing 0–0 of 0 offices
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize"
+                                class="form-select form-select-sm"
+                                style="width: auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                id="btnPrevPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">
+                            Page 1 of 1
+                        </span>
+                        <button type="button"
+                                id="btnNextPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        // ===== NORMALIZED DATA & PAGINATION STATE =====
+        let rawRows = [];
+        let filteredRows = [];
+
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadDivisions();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) { currentPage--; renderTable(); }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) { currentPage++; renderTable(); }
+            });
+        });
+
+        // ========================== LOAD & FILTER ==========================
+
+        function loadDivisions() {
+            $('#listMessage').text('Loading divisional offices...');
+
+            $.get('@Url.Action("GetAll", "DivisionalOffice")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load divisional offices.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    return;
+                }
+
+                const data = res.data || res.Data || [];
+
+                rawRows = data.map(function (r) {
+                    return {
+                        id: r.divisionalOfficeId ?? r.DivisionalOfficeId ?? 0,
+                        name: r.divisionalOfficeName ?? r.DivisionalOfficeName ?? '',
+                        isActive: (r.isActive ?? r.IsActive ?? true) === true,
+
+                        // 🔹 SP/Api flag: has any active regional (or regional exists depending on your SP)
+                        hasChild: (r.hasActiveRegional ?? r.HasActiveRegional ?? 0) == 1
+                                  || (r.hasActiveRegional ?? r.HasActiveRegional) === true
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                applyFilters();
+            })
+            .fail(function () {
+                $('#listMessage').text('Server error while loading divisional offices.');
+                rawRows = [];
+                filteredRows = [];
+                renderTable();
+            });
+        }
+
+        function applyFilters() {
+            const keyword = currentFilter || '';
+
+            filteredRows = rawRows.filter(function (r) {
+                if (!keyword) return true;
+                const hay = (r.name || '').toLowerCase();
+                return hay.indexOf(keyword) !== -1;
+            });
+
+            renderTable();
+        }
+
+        // ========================== TABLE RENDER ==========================
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblDivisionalOffice tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+
+                const badge = r.isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                let editButtonHtml = '';
+                if (canEdit === true || canEdit === 'true') {
+                    editButtonHtml = `
+                        <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                type="button"
+                                onclick="editDivision(${r.id})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Edit this office">
+                            <i class="ri-edit-line"></i>
+                        </button>`;
+                }
+
+                // ✅ RULE:
+                // HasChild = false => show Delete icon (even if inactive)
+                // HasChild = true  => show Lock icon (always)
+                const actionButtonHtml = (!r.hasChild)
+                    ? `
+                        <button class="btn btn-sm btn-soft-danger epg-action-btn"
+                                type="button"
+                                onclick="deleteDivision(${r.id}, ${r.hasChild ? 1 : 0})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Delete permanently (No regional offices)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>`
+                    : `
+                        <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                type="button"
+                                disabled
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Locked (Regional offices exist)">
+                            <i class="ri-lock-2-line"></i>
+                        </button>`;
+
+                const tr = `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${editButtonHtml}
+                            ${actionButtonHtml}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            }
+
+            updatePagerInfo();
+            initTooltips();
+        }
+
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0–0 of 0 offices');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}–${endIndex} of ${total} offices`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        // ========================== ACTIONS ==========================
+
+        function editDivision(id) {
+            window.location.href =
+                '@Url.Action("DivisionalOfficeEntry", "DivisionalOffice")' + '?id=' + id;
+        }
+
+        // ✅ UI guard: only called when hasChild==0
+        function deleteDivision(id, hasChild) {
+            if (!id) return;
+
+            if (hasChild == 1) {
+                Swal.fire({
+                    icon: 'error',
+                    iconColor: '#f97373',
+                    title: 'Locked',
+                    text: 'Regional office exists. This divisional office cannot be deleted.',
+                    confirmButtonText: 'Close',
+                    buttonsStyling: false,
+                    customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                });
+                return;
+            }
+
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Delete this divisional office?',
+                text: 'No regional office found. System will HARD DELETE this divisional office permanently.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                // keep your endpoint; server should still validate
+                $.post('@Url.Action("Delete", "DivisionalOffice")', { id: id, mode: 'hard' }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Divisional office deleted successfully.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-primary rounded-pill px-4' }
+                        }).then(loadDivisions);
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Delete failed.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                })
+                .fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                });
+            });
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}
+
+

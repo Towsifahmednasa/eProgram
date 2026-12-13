@@ -1,0 +1,269 @@
+@{
+    ViewBag.Title = "Academic Qualification Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.QualificationId as int? ?? 0;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card soft-3d shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Academic Qualification</h5>
+                        <small class="text-muted">
+                            @(editId > 0 ? "Update existing academic qualification." : "Create a new academic qualification.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("AcademicQualificationList", "AcademicQualification")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnQualificationId" value="@editId" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtQualificationName">
+                        Qualification Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="txtQualificationName"
+                           class="form-control rounded-3"
+                           placeholder="e.g. MBBS, BSc, MSc" />
+                    <small class="text-muted">This name will appear in reports and dropdowns.</small>
+                </div>
+
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <div id="linkBadges" class="mt-1"></div>
+                        <p class="text-muted mb-0 small" id="statusHelp">Toggle to activate or deactivate this qualification.</p>
+                    </div>
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive">Active</label>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between gap-2 mt-4">
+                    <button type="button" class="btn btn-soft-secondary flex-fill rounded-3 border" id="btnReset">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-primary flex-fill rounded-3" id="btnSave">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let originalIsActive = true;
+        let hasLinkedProvider = false;
+
+        $(function () {
+            const id = parseInt($('#hdnQualificationId').val() || '0', 10);
+
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                loadQualification(id);
+            } else {
+                resetForm();
+            }
+
+            $('#chkIsActive').on('change', handleStatusChange);
+
+            $('#btnReset').on('click', function () {
+                const id = parseInt($('#hdnQualificationId').val() || '0', 10);
+                if (id > 0) loadQualification(id); else resetForm();
+            });
+
+            $('#btnSave').on('click', saveQualification);
+        });
+
+        function resetForm() {
+            $('#txtQualificationName').val('');
+            $('#chkIsActive').prop('checked', true);
+            $('#entryMessage').text('');
+            originalIsActive = true;
+            hasLinkedProvider = false;
+            renderLinkBadges();
+        }
+
+        function loadQualification(id) {
+            $.get('@Url.Action("GetById", "AcademicQualification")', { id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Operation failed',
+                        text: res?.message || 'Failed to load data.',
+                        buttonsStyling: false,
+                        confirmButtonText: 'Close',
+                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                    return;
+                }
+
+                const d = res.data;
+                $('#hdnQualificationId').val(d.qualificationId ?? d.QualificationId ?? 0);
+                $('#txtQualificationName').val(d.qualificationName ?? d.QualificationName ?? '');
+                originalIsActive = !!(d.isActive ?? d.IsActive);
+                $('#chkIsActive').prop('checked', originalIsActive);
+                loadLinkageStatus(id);
+            });
+        }
+
+        function loadLinkageStatus(id) {
+            $.get('@Url.Action("GetLinkageStatus", "AcademicQualification")', { id }, function (res) {
+                hasLinkedProvider = !!(res && res.success && res.data && (res.data.hasLinkedProvider ?? res.data.HasLinkedProvider));
+                renderLinkBadges();
+            }).fail(function () {
+                hasLinkedProvider = false;
+                renderLinkBadges();
+            });
+        }
+
+        function renderLinkBadges() {
+            if (hasLinkedProvider) {
+                $('#linkBadges').html('<span class="badge rounded-pill" style="background:#fff1f2;color:#ef4444;border:1px solid #fecdd3;">Active provider exists</span>');
+                $('#statusHelp').text('You cannot inactivate this academic qualification while providers are linked.');
+                return;
+            }
+
+            $('#linkBadges').html('<span class="badge rounded-pill bg-info-subtle text-info border border-info-subtle">No provider linked</span>');
+            $('#statusHelp').text('No provider linked with this academic qualification. You can activate/inactivate freely.');
+        }
+
+        function handleStatusChange() {
+            const nowChecked = $('#chkIsActive').is(':checked');
+            if (parseInt($('#hdnQualificationId').val() || '0', 10) > 0 && originalIsActive && !nowChecked && hasLinkedProvider) {
+                $('#chkIsActive').prop('checked', true);
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f59e0b',
+                    title: 'Inactivation blocked',
+                    text: 'Cannot inactivate this academic qualification while providers are linked.',
+                    buttonsStyling: false,
+                    confirmButtonText: 'Close',
+                    customClass: { confirmButton: 'btn btn-warning rounded-pill px-4' }
+                });
+            }
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnQualificationId').val() || '0', 10);
+            const name = ($('#txtQualificationName').val() || '').trim();
+            const act = $('#chkIsActive').is(':checked');
+
+            if (!name) return { error: "Qualification Name is required." };
+            if (id > 0 && originalIsActive && !act && hasLinkedProvider) {
+                return { error: "Cannot inactivate this academic qualification while providers are linked." };
+            }
+
+            return {
+                QualificationId: id,
+                QualificationName: name,
+                IsActive: act
+            };
+        }
+
+        function saveQualification() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'error',
+                    iconColor: '#ef4444',
+                    title: 'Operation failed',
+                    text: payload.error,
+                    buttonsStyling: false,
+                    confirmButtonText: 'Close',
+                    customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                });
+                return;
+            }
+
+            const isUpdate = payload.QualificationId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate ? "Do you want to update this qualification?" : "Do you want to save this qualification?",
+                showCancelButton: true,
+                cancelButtonText: "Cancel",
+                confirmButtonText: "Yes, Save",
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: isUpdate ? "Updating." : "Saving.",
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "AcademicQualification")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: "success",
+                                iconColor: "#22c55e",
+                                title: isUpdate ? "Updated" : "Saved",
+                                text: res.message || (isUpdate ? "Qualification updated successfully." : "Qualification created successfully."),
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                            }).then(() => {
+                                window.location.href = '@Url.Action("AcademicQualificationList", "AcademicQualification")';
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "error",
+                                iconColor: "#ef4444",
+                                title: "Operation failed",
+                                text: (res && res.message) || "Validation failed.",
+                                buttonsStyling: false,
+                                confirmButtonText: "Close",
+                                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: "error",
+                            iconColor: "#ef4444",
+                            title: "Operation failed",
+                            text: "Server error. Please try again later.",
+                            buttonsStyling: false,
+                            confirmButtonText: "Close",
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                });
+            });
+        }
+    </script>
+}

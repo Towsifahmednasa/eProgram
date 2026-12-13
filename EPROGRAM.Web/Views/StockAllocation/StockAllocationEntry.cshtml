@@ -1,0 +1,619 @@
+﻿@{
+    ViewBag.Title = "Stock Allocation Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.MaterialAssignMasterId as int?;
+}
+
+<style>
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        z-index: 2;
+    }
+</style>
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Title + Back -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Stock Allocation</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing stock allocation." : "Create a new stock allocation.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("StockAllocationList", "StockAllocation")" class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+                <input type="hidden" id="hdnMaterialAssignMasterId" value="@editId.GetValueOrDefault()" />
+
+                <!-- Allocation Target (Radio like Question Setup) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold">
+                        Allocation To <span class="text-danger">*</span>
+                    </label>
+
+                    <div id="allocTargetContainer" class="d-flex flex-wrap gap-3">
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAllocTarget"
+                                   id="rdoToAreaOffice" value="AreaOffice" checked>
+                            <label class="form-check-label" for="rdoToAreaOffice">Area Office</label>
+                        </div>
+
+                        <div class="form-check">
+                            <input class="form-check-input" type="radio" name="rdoAllocTarget"
+                                   id="rdoToFieldForce" value="FieldForce">
+                            <label class="form-check-label" for="rdoToFieldForce">Field Force</label>
+                        </div>
+                    </div>
+
+                    <small class="text-muted d-block mt-1">Select one target only.</small>
+                </div>
+
+                <!-- Area Office (Always Open) -->
+                <div class="mb-3" id="boxAreaOffice">
+                    <label class="form-label fw-semibold" for="ddlAreaOffice">
+                        Area Office <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlAreaOffice" class="form-select rounded-3 select2" data-placeholder="-- Select Area Office --">
+                        <option value="">-- Select Area Office --</option>
+                    </select>
+                    <small class="text-muted">Source: Area Office master (via StockIn controller).</small>
+                </div>
+
+                <!-- Field Force (Enable only when FieldForce radio selected) -->
+                <div class="mb-3" id="boxFieldForce">
+                    <label class="form-label fw-semibold" for="ddlFieldForce">
+                        Field Force <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlFieldForce" class="form-select rounded-3 select2" data-placeholder="-- Select Field Force --">
+                        <option value="">-- Select Field Force --</option>
+                    </select>
+                    <small class="text-muted">Source: tbl_Auth_User (UserId/UserName).</small>
+                </div>
+
+                <!-- Allocation Date -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtAllocationDate">
+                        Allocation Date <span class="text-danger">*</span>
+                    </label>
+                    <input id="txtAllocationDate" type="date" class="form-control rounded-3" />
+                    <small class="text-muted">Use YYYY-MM-DD format.</small>
+                </div>
+
+                <!-- Remarks -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtRemarks">Remarks</label>
+                    <input id="txtRemarks" type="text" class="form-control rounded-3" placeholder="Remarks..." />
+                </div>
+
+                <!-- Details title + Add -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">Allocation Items</h6>
+                    <button type="button" id="btnAddRow" class="btn btn-sm btn-soft-primary">
+                        <i class="ri-add-line me-1"></i> Add Row
+                    </button>
+                </div>
+
+                <!-- Details table (StockIn Entry style) -->
+                <div class="table-responsive rounded-3 border mb-3">
+                    <table class="table table-sm align-middle mb-0" id="tblAllocationDetails">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Product Name</th>
+                                <th style="width:180px;">UOM</th>
+                                <th style="width:160px;">Allocation Qty</th>
+                                <th style="width:90px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyAllocationDetails"></tbody>
+                    </table>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" id="btnReset" class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" id="btnSave" class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let productDDL = [];
+
+        $(function () {
+            const id = parseInt($('#hdnMaterialAssignMasterId').val() || '0');
+            if (id > 0) $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+
+            initSelect2();
+
+            loadAreaOffices(function () {
+                loadFieldForces(function () {
+                    loadProducts(function () {
+                        hookEvents();
+
+                        if (id > 0) loadAllocation(id);
+                        else resetForm();
+                    });
+                });
+            });
+        });
+
+        function hookEvents() {
+            $('input[name="rdoAllocTarget"]').off('change').on('change', applyAllocTargetUI);
+            $('#btnAddRow').off('click').on('click', function () { addRow(); });
+
+            $('#btnReset').off('click').on('click', function () {
+                const mid = parseInt($('#hdnMaterialAssignMasterId').val() || '0');
+                if (mid > 0) loadAllocation(mid); else resetForm();
+            });
+
+            $('#btnSave').off('click').on('click', saveAllocation);
+
+            applyAllocTargetUI();
+        }
+
+        // AreaOffice DDL -> StockIn controller
+        function loadAreaOffices(cb) {
+            $.get('@Url.Action("GetAreaOfficeDDL", "StockIn")', function (res) {
+                const ddl = $('#ddlAreaOffice');
+                ddl.empty().append('<option value="">-- Select Area Office --</option>');
+
+                if (res && res.success) {
+                    (res.data || []).forEach(x => {
+                        ddl.append(`<option value="${x.areaOfficeId ?? x.AreaOfficeId}">${escapeHtml(x.areaOfficeName ?? x.AreaOfficeName)}</option>`);
+                    });
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load area office.');
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (cb) cb();
+            });
+        }
+
+        // FieldForce(User) DDL -> StockAllocation controller
+        function loadFieldForces(cb) {
+            $.get('@Url.Action("GetFieldForceDDL", "StockAllocation")', function (res) {
+                const ddl = $('#ddlFieldForce');
+                ddl.empty().append('<option value="">-- Select Field Force --</option>');
+
+                if (res && res.success) {
+                    (res.data || []).forEach(x => {
+                        ddl.append(`<option value="${x.userId ?? x.UserId}">${escapeHtml(x.userName ?? x.UserName)}</option>`);
+                    });
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load field force.');
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (cb) cb();
+            });
+        }
+
+        // Product DDL -> StockIn controller (same method as StockIn Entry)
+        function loadProducts(cb) {
+            $.get('@Url.Action("GetProductDDL", "StockIn")', function (res) {
+                if (!res || !res.success) {
+                    $('#entryMessage').text(res?.message || 'Failed to load products.');
+                    productDDL = [];
+                    if (cb) cb();
+                    return;
+                }
+                productDDL = res.data || [];
+                if (cb) cb();
+            });
+        }
+
+        // ? Area Office always open; FieldForce enabled only when selected
+        function applyAllocTargetUI() {
+            const t = $('input[name="rdoAllocTarget"]:checked').val(); // AreaOffice / FieldForce
+
+            $('#ddlAreaOffice').prop('disabled', false); // always open
+
+            if (t === 'FieldForce') {
+                $('#ddlFieldForce').prop('disabled', false);
+            } else {
+                $('#ddlFieldForce').prop('disabled', true); // disable only (do not clear)
+            }
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+
+            const clearableSingles = '#ddlAreaOffice, #ddlFieldForce';
+            $(clearableSingles)
+                .off('select2:clear.select2clear select2:unselecting.select2clear select2:opening.select2clear')
+                .on('select2:clear.select2clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting.select2clear', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening.select2clear', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+        }
+
+        function resetForm() {
+            $('#rdoToAreaOffice').prop('checked', true);
+            $('#rdoToFieldForce').prop('checked', false);
+            applyAllocTargetUI();
+
+            // (Optional) AreaOffice clear ????? ???? ????? ?????:
+            $('#ddlAreaOffice').val('').trigger('change');
+
+            $('#ddlFieldForce').val('').trigger('change');
+
+            $('#txtAllocationDate').val(toDateLocal(new Date()));
+            $('#txtRemarks').val('');
+
+            $('#tbodyAllocationDetails').empty();
+            addRow();
+        }
+
+        function loadAllocation(id) {
+            $.get('@Url.Action("GetByIdWithDetails", "StockAllocation")', { id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    $('#entryMessage').text(res?.message || 'Failed to load allocation.');
+                    return;
+                }
+
+                const m = res.data;
+
+                $('#hdnMaterialAssignMasterId').val(m.materialAssignMasterId ?? m.MaterialAssignMasterId);
+
+                const aoId = parseInt(m.areaOfficeId ?? m.AreaOfficeId ?? '0');
+                const uId  = parseInt(m.userId ?? m.UserId ?? '0');
+
+                // decide radio from data
+                if (uId > 0 && aoId <= 0) {
+                    $('#rdoToFieldForce').prop('checked', true);
+                } else {
+                    $('#rdoToAreaOffice').prop('checked', true);
+                }
+                applyAllocTargetUI();
+
+                // set both ddl values (Area always open)
+                $('#ddlAreaOffice').val(aoId || '').trigger('change');
+                $('#ddlFieldForce').val(uId || '').trigger('change');
+
+                const dt = (m.allocationDate ?? m.AllocationDate);
+                $('#txtAllocationDate').val(dt ? toDateLocal(dt) : '');
+
+                $('#txtRemarks').val(m.remarks ?? m.Remarks ?? '');
+
+                $('#tbodyAllocationDetails').empty();
+                const details = m.details || m.Details || [];
+                if (!details.length) addRow();
+                else details.forEach(d => addRow(d));
+            });
+        }
+
+        // ---------- Details grid (StockIn style product dropdown) ----------
+        function addRow(detail) {
+            const tbody = $('#tbodyAllocationDetails');
+            const sl = tbody.find('tr').length + 1;
+
+            const detailId  = detail ? (detail.materialAssignDetailId ?? detail.MaterialAssignDetailId ?? 0) : 0;
+            const productId = detail ? (detail.productId ?? detail.ProductId ?? '') : '';
+            const uomText   = detail ? (detail.uom ?? detail.UOM ?? '') : '';
+            const uomId     = detail ? (detail.uomId ?? detail.UOMId ?? '') : '';
+            const qty       = detail ? (detail.assignQuantity ?? detail.AssignQuantity ?? '') : '';
+
+            const options = buildProductOptions(productId);
+
+            tbody.append(`
+                <tr>
+                    <td class="sl-col">${sl}</td>
+                    <td>
+                        <input type="hidden" class="detail-id" value="${detailId}" />
+                        <select class="form-select form-select-sm ddl-product select2">
+                            <option value="">-- Select Product --</option>
+                            ${options}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="hidden" class="uom-id" value="${uomId}" />
+                        <input type="text" class="form-control form-control-sm uom-text" value="${escapeHtml(uomText)}" readonly />
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm qty" value="${qty}" placeholder="Allocation Qty" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeRow(this)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+            initProductSelect2(tbody.find('tr:last .ddl-product'));
+            hookRowEvents();
+            renumberRows();
+        }
+
+        function hookRowEvents() {
+            $('#tbodyAllocationDetails .ddl-product').off('change').on('change', function () {
+                const pid = parseInt($(this).val() || '0');
+                const $tr = $(this).closest('tr');
+
+                const p = (productDDL || []).find(x => parseInt(x.productId ?? x.ProductId) === pid);
+                if (!p) {
+                    $tr.find('.uom-id').val('');
+                    $tr.find('.uom-text').val('');
+                    return;
+                }
+
+                $tr.find('.uom-id').val(p.uomId ?? p.UOMId ?? '');
+                $tr.find('.uom-text').val(p.uom ?? p.UOM ?? '');
+            });
+        }
+
+        function initProductSelect2($el) {
+            if (!$.fn.select2) return;
+            $el.select2({
+                width: '100%',
+                placeholder: '-- Select Product --',
+                allowClear: true
+            });
+
+            $el.off('select2:clear.select2clear select2:unselecting.select2clear select2:opening.select2clear')
+                .on('select2:clear.select2clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting.select2clear', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening.select2clear', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+        }
+
+        function removeRow(btn) {
+            $(btn).closest('tr').remove();
+            if ($('#tbodyAllocationDetails tr').length === 0) addRow();
+            renumberRows();
+        }
+
+        function renumberRows() {
+            $('#tbodyAllocationDetails tr').each(function (i, tr) {
+                $(tr).find('.sl-col').text(i + 1);
+            });
+        }
+
+        function buildProductOptions(selectedId) {
+            let html = '';
+            (productDDL || []).forEach(function (p) {
+                const id = (p.productId ?? p.ProductId);
+                const name = (p.productName ?? p.ProductName ?? '');
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                html += `<option value="${id}" ${sel}>${escapeHtml(name)}</option>`;
+            });
+            return html;
+        }
+
+        // ---------- Save ----------
+        function collectPayload() {
+            const masterId = parseInt($('#hdnMaterialAssignMasterId').val() || '0');
+            const target = $('input[name="rdoAllocTarget"]:checked').val(); // AreaOffice / FieldForce
+
+            const allocationDateVal = $('#txtAllocationDate').val();
+            const remarks = ($('#txtRemarks').val() || '').trim();
+
+            if (!target) return { error: "Allocation To is required." };
+            if (!allocationDateVal) return { error: "Allocation Date is required." };
+
+            const areaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            const userId = parseInt($('#ddlFieldForce').val() || '0');
+
+            // ? Area Office always required (as you said Area Office * always open)
+            if (!areaOfficeId) return { error: "Area Office is required." };
+
+            let finalAreaOfficeId = areaOfficeId;
+            let finalUserId = 0;
+
+            // If allocation to Field Force => user is required
+            if (target === 'FieldForce') {
+                if (!userId) return { error: "Field Force is required." };
+                finalUserId = userId;
+
+                // if backend expects only one target, then keep this:
+                // finalAreaOfficeId = 0;   // uncomment if you want only one target save
+            }
+
+            const details = [];
+            let hasAny = false;
+
+            $('#tbodyAllocationDetails tr').each(function () {
+                const $tr = $(this);
+                const productId = parseInt($tr.find('.ddl-product').val() || '0');
+                const qty = parseFloat($tr.find('.qty').val() || '0');
+
+                if (productId > 0 && qty > 0) {
+                    hasAny = true;
+                    details.push({
+                        MaterialAssignDetailId: parseInt($tr.find('.detail-id').val() || '0'),
+                        ProductId: productId,
+                        AssignQuantity: qty
+                    });
+                }
+            });
+
+            if (!hasAny) return { error: "Please add at least one product with Allocation Qty." };
+
+            return {
+                MaterialAssignMasterId: masterId,
+                AllocationTo: target,
+                AreaOfficeId: finalAreaOfficeId,
+                UserId: finalUserId,
+                AllocationDate: allocationDateVal,
+                Remarks: remarks,
+                Details: details
+            };
+        }
+
+        function saveAllocation() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'warning', iconColor: '#f97316',
+                    title: 'Validation error', text: payload.error,
+                    confirmButtonText: 'OK', buttonsStyling: false,
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-warning rounded-pill px-4' }
+                });
+                return;
+            }
+
+            const isUpdate = (payload.MaterialAssignMasterId || 0) > 0;
+
+            Swal.fire({
+                icon: 'question', iconColor: '#4f46e5',
+                title: isUpdate ? 'Do you want to update this allocation?' : 'Do you want to save this allocation?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithDetails", "StockAllocation")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success', iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(() => {
+                                window.location.href = '@Url.Action("StockAllocationList", "StockAllocation")';
+                            });
+                        } else {
+                            let extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml = '<ul class="swal-ios-list mb-0">' + res.errors.map(e => '<li>' + escapeHtml(e) + '</li>').join('') + '</ul>';
+                            }
+                            Swal.fire({
+                                icon: 'error', iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: `${extraHtml || (res?.message || 'Unable to save.')}`,
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body',
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error', iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        // yyyy-MM-dd
+        function toDateLocal(dt) {
+            if (typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dt)) return dt.substring(0, 10);
+            const d = new Date(dt); if (isNaN(d.getTime())) return '';
+            const pad = n => (n < 10 ? '0' + n : n);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+
+
+
+

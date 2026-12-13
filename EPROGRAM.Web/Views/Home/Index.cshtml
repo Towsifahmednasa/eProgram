@@ -1,0 +1,371 @@
+@{
+    ViewData["Title"] = "Home";
+}
+
+<style>
+    :root {
+        --welcome-bg1: #020817;
+        --welcome-bg2: #082f49;
+        --welcome-bg3: #123b5a;
+        --welcome-line1: rgba(125, 211, 252, 0.95);
+        --welcome-line2: rgba(56, 189, 248, 0.9);
+        --welcome-line3: rgba(59, 130, 246, 0.68);
+        --welcome-glow: rgba(34, 211, 238, 0.30);
+        --welcome-text: #ecfeff;
+        --welcome-card: rgba(39, 81, 116, 0.64);
+    }
+
+    body {
+        background: #000;
+        overflow-x: hidden;
+    }
+
+    html:has(.welcome-screen),
+    body:has(.welcome-screen) {
+        height: 100%;
+        overflow: hidden;
+    }
+
+    body:has(.welcome-screen) {
+        margin-bottom: 0 !important;
+        background: linear-gradient(180deg, var(--welcome-bg1) 0%, var(--welcome-bg2) 48%, var(--welcome-bg3) 100%) !important;
+    }
+
+    .main-content:has(.welcome-screen) {
+        min-height: 100vh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        background: linear-gradient(180deg, var(--welcome-bg1) 0%, var(--welcome-bg2) 48%, var(--welcome-bg3) 100%) !important;
+    }
+
+    .page-content:has(.welcome-screen) {
+        flex: 1 1 auto;
+        display: flex;
+        overflow: hidden;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
+        background: linear-gradient(180deg, var(--welcome-bg1) 0%, var(--welcome-bg2) 48%, var(--welcome-bg3) 100%) !important;
+    }
+
+    .page-main-content:has(.welcome-screen),
+    .container-fluid:has(.welcome-screen) {
+        display: flex;
+        flex: 1 1 auto;
+        padding-left: 0 !important;
+        padding-right: 0 !important;
+        max-width: none !important;
+        background: linear-gradient(180deg, var(--welcome-bg1) 0%, var(--welcome-bg2) 48%, var(--welcome-bg3) 100%) !important;
+    }
+
+    .page-title-wrapper:has(+ .page-content .welcome-screen) {
+        margin-bottom: 0 !important;
+        background: linear-gradient(180deg, #08192d 0%, #0a2238 100%) !important;
+    }
+
+    .page-title-wrapper:has(+ .page-content .welcome-screen) .page-title-box {
+        margin-bottom: 0 !important;
+        padding: 14px 1.5rem !important;
+        background: transparent !important;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.05) !important;
+    }
+
+    .page-title-wrapper:has(+ .page-content .welcome-screen) .page-title-text,
+    .page-title-wrapper:has(+ .page-content .welcome-screen) .page-breadcrumb,
+    .page-title-wrapper:has(+ .page-content .welcome-screen) .page-breadcrumb a,
+    .page-title-wrapper:has(+ .page-content .welcome-screen) .breadcrumb-item.active {
+        color: rgba(236, 254, 255, 0.92) !important;
+    }
+
+    .main-content:has(.welcome-screen) .footer {
+        margin-top: 0 !important;
+        background: linear-gradient(180deg, #123b5a 0%, #123b5a 100%) !important;
+        border-top: 1px solid rgba(255, 255, 255, 0.05) !important;
+        color: rgba(236, 254, 255, 0.82) !important;
+    }
+
+    .main-content:has(.welcome-screen) .footer .container-fluid {
+        padding-top: 14px !important;
+        padding-bottom: 14px !important;
+    }
+
+    .main-content:has(.welcome-screen) .footer,
+    .main-content:has(.welcome-screen) .footer a,
+    .main-content:has(.welcome-screen) .footer .text-sm-end {
+        color: rgba(236, 254, 255, 0.82) !important;
+    }
+
+    .welcome-screen {
+        position: relative;
+        flex: 1 1 auto;
+        width: calc(100% + 3rem);
+        min-height: calc(100vh - 176px);
+        margin: -1.5rem -1.5rem 0;
+        overflow: hidden;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        background:
+            radial-gradient(circle at center, rgba(14, 165, 233, 0.14), transparent 28%),
+            linear-gradient(180deg, var(--welcome-bg1) 0%, var(--welcome-bg2) 48%, var(--welcome-bg3) 100%);
+    }
+
+    .ambient-glow {
+        position: absolute;
+        inset: 0;
+        background: radial-gradient(circle at center, rgba(59, 130, 246, 0.16), transparent 42%);
+        pointer-events: none;
+    }
+
+    .wave-band {
+        position: absolute;
+        left: -10%;
+        width: 120%;
+        border-radius: 100%;
+        filter: blur(42px);
+        pointer-events: none;
+        animation-timing-function: ease-in-out;
+        animation-iteration-count: infinite;
+    }
+
+    .wave-1 {
+        bottom: -80px;
+        height: 240px;
+        background: linear-gradient(90deg, rgba(34,211,238,0.10), rgba(59,130,246,0.20), rgba(103,232,249,0.10));
+        animation: driftOne 10s infinite;
+    }
+
+    .wave-2 {
+        bottom: -20px;
+        height: 280px;
+        background: linear-gradient(90deg, rgba(125,211,252,0.08), rgba(34,211,238,0.15), rgba(37,99,235,0.10));
+        animation: driftTwo 12s infinite;
+    }
+
+    .drop {
+        position: absolute;
+        left: 50%;
+        top: -80px;
+        width: 18px;
+        height: 34px;
+        transform: translateX(-50%);
+        border-radius: 50% 50% 60% 60%;
+        background: linear-gradient(180deg, #d9faff 0%, #67e8f9 70%, #22d3ee 100%);
+        box-shadow: 0 0 28px rgba(103, 232, 249, 0.95);
+        animation: dropFall 1.2s ease-in forwards;
+        animation-delay: 0.4s;
+        z-index: 30;
+    }
+
+    .impact-point {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 14px;
+        height: 14px;
+        transform: translate(-50%, -50%);
+        border-radius: 50%;
+        background: rgba(207, 250, 254, 0.95);
+        box-shadow: 0 0 35px rgba(165, 243, 252, 0.95);
+        opacity: 0;
+        z-index: 25;
+    }
+
+    .ripple {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 96px;
+        height: 96px;
+        transform: translate(-50%, -50%) scale(0.04);
+        border-radius: 50%;
+        opacity: 0;
+        z-index: 15;
+        pointer-events: none;
+    }
+
+    .ripple-1 {
+        border: 8px solid var(--welcome-line1);
+        animation: rippleOne 2.2s ease-out forwards;
+        animation-delay: 1.45s;
+    }
+
+    .ripple-2 {
+        border: 12px solid var(--welcome-line2);
+        animation: rippleTwo 2.8s ease-out forwards;
+        animation-delay: 1.58s;
+    }
+
+    .ripple-3 {
+        border: 16px solid var(--welcome-line3);
+        animation: rippleThree 3.2s ease-out forwards;
+        animation-delay: 1.72s;
+        z-index: 10;
+    }
+
+    .water-spread {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: 110px;
+        height: 110px;
+        transform: translate(-50%, -50%) scale(0.03);
+        border-radius: 50%;
+        background: var(--welcome-glow);
+        filter: blur(30px);
+        opacity: 0;
+        z-index: 5;
+        animation: waterSpread 3.5s ease-out forwards;
+        animation-delay: 1.45s;
+    }
+
+    .welcome-card {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, 14%);
+        width: min(92vw, 704px);
+        min-height: 118px;
+        border-radius: 28px;
+        background: var(--welcome-card);
+        backdrop-filter: blur(14px);
+        border: 1px solid rgba(255, 255, 255, 0.03);
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.22);
+        opacity: 0;
+        animation: contentShow 0.9s ease-out forwards;
+        animation-delay: 1.95s;
+        z-index: 45;
+        color: var(--welcome-text);
+        text-align: center;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 24px 32px;
+    }
+
+    .welcome-card h1 {
+        margin: 0;
+        font-size: clamp(34px, 4vw, 52px);
+        font-weight: 800;
+        line-height: 1.1;
+        letter-spacing: .01em;
+        color: #f3fdff;
+        text-shadow: 0 8px 20px rgba(6, 31, 48, 0.18);
+    }
+
+    .impact-point.show,
+    .water-spread.show,
+    .ripple.show {
+        opacity: 1;
+    }
+
+    @@keyframes dropFall {
+        0% { top: -80px; opacity: 0; }
+        12% { opacity: 1; }
+        100% { top: calc(50% - 14px); opacity: 1; }
+    }
+
+    @@keyframes rippleOne {
+        0% { transform: translate(-50%, -50%) scale(0.05); opacity: 1; }
+        100% { transform: translate(-50%, -50%) scale(20); opacity: 0; }
+    }
+
+    @@keyframes rippleTwo {
+        0% { transform: translate(-50%, -50%) scale(0.03); opacity: 0.9; }
+        100% { transform: translate(-50%, -50%) scale(30); opacity: 0; }
+    }
+
+    @@keyframes rippleThree {
+        0% { transform: translate(-50%, -50%) scale(0.02); opacity: 0.65; }
+        100% { transform: translate(-50%, -50%) scale(40); opacity: 0; }
+    }
+
+    @@keyframes waterSpread {
+        0% { transform: translate(-50%, -50%) scale(0.02); opacity: 0.55; }
+        100% { transform: translate(-50%, -50%) scale(55); opacity: 0; }
+    }
+
+    @@keyframes contentShow {
+        0% { opacity: 0; transform: translate(-50%, 34%); }
+        100% { opacity: 1; transform: translate(-50%, 14%); }
+    }
+
+    @@keyframes driftOne {
+        0% { transform: translateX(-3%) translateY(0); opacity: 0.22; }
+        25% { transform: translateX(4%) translateY(-6px); opacity: 0.30; }
+        50% { transform: translateX(-1%) translateY(0); opacity: 0.24; }
+        75% { transform: translateX(3%) translateY(-4px); opacity: 0.28; }
+        100% { transform: translateX(-3%) translateY(0); opacity: 0.22; }
+    }
+
+    @@keyframes driftTwo {
+        0% { transform: translateX(4%) translateY(0); opacity: 0.16; }
+        25% { transform: translateX(-3%) translateY(-8px); opacity: 0.24; }
+        50% { transform: translateX(2%) translateY(-2px); opacity: 0.20; }
+        75% { transform: translateX(-2%) translateY(-7px); opacity: 0.22; }
+        100% { transform: translateX(4%) translateY(0); opacity: 0.16; }
+    }
+
+    @@media (max-width: 768px) {
+        .welcome-screen {
+            width: calc(100% + 1.5rem);
+            min-height: calc(100vh - 152px);
+            margin: -0.75rem -0.75rem 0;
+        }
+
+        .welcome-card {
+            width: min(92vw, 620px);
+            min-height: 110px;
+            padding: 20px;
+        }
+
+        @@keyframes contentShow {
+            0% { opacity: 0; transform: translate(-50%, 32%); }
+            100% { opacity: 1; transform: translate(-50%, 12%); }
+        }
+    }
+</style>
+
+<section class="welcome-screen">
+    <div class="ambient-glow"></div>
+    <div class="wave-band wave-1"></div>
+    <div class="wave-band wave-2"></div>
+
+    <div class="drop"></div>
+    <div class="impact-point" id="impact"></div>
+
+    <div class="ripple ripple-1" id="ripple1"></div>
+    <div class="ripple ripple-2" id="ripple2"></div>
+    <div class="ripple ripple-3" id="ripple3"></div>
+    <div class="water-spread" id="spread"></div>
+
+    <div class="welcome-card">
+        <h1>Welcome to eProgram</h1>
+    </div>
+</section>
+
+@section Scripts {
+    <script>
+        (function () {
+            const ripple1 = document.getElementById('ripple1');
+            const ripple2 = document.getElementById('ripple2');
+            const ripple3 = document.getElementById('ripple3');
+            const spread = document.getElementById('spread');
+            const impact = document.getElementById('impact');
+
+            if (!ripple1 || !ripple2 || !ripple3 || !spread || !impact) return;
+
+            setTimeout(function () {
+                impact.classList.add('show');
+                ripple1.classList.add('show');
+                ripple2.classList.add('show');
+                ripple3.classList.add('show');
+                spread.classList.add('show');
+            }, 1450);
+
+            setTimeout(function () {
+                impact.style.opacity = '0';
+            }, 2200);
+        })();
+    </script>
+}

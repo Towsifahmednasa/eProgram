@@ -1,0 +1,471 @@
+@{
+    ViewBag.Title = "PO / FO Wise Stock Allocation List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: inline-flex !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by Area Office / Field Force / Remarks..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("StockPoFOWiseAllocationEntry", "StockPoFoWiseAllocation")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New PO / FO Allocation
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 w-100 epg-heat-table" id="tblStockPoFoAllocation">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">SL</th>
+                            <th style="width:24%;">Area Office</th>
+                            <th style="width:18%;">Allocation Date</th>
+                            <th style="width:20%;">Field Force</th>
+                            <th style="width:20%;">Remarks</th>
+                            <th style="width:18%;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Pager matching modern style -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>–<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> records
+                </small>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                        <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ====================== VIEW MODAL ====================== -->
+<div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> PO / FO Wise Allocation Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <!-- Header info -->
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Area Office</div>
+                            <div class="fw-semibold" id="lblAreaOffice">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Allocation Date</div>
+                            <div class="fw-semibold" id="lblAllocationDate">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Field Force</div>
+                            <div class="fw-semibold" id="lblFieldForce">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Remarks</div>
+                            <div id="lblRemarks">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <!-- Summary -->
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-soft-primary text-primary border">
+                        Total Item: <span id="lblTotalItem">0</span>
+                    </span>
+                    <span class="badge bg-soft-success text-success border">
+                        Total Qty: <span id="lblTotalQty">0.00</span>
+                    </span>
+                </div>
+
+                <!-- Details table -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Product Name</th>
+                                <th style="width:160px;">SAP Code</th>
+                                <th style="width:140px;">UOM</th>
+                                <th style="width:160px;" class="text-end">Allocation Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyViewDetails">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">No items.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let lastTotalPages = 1;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadData();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = (($(this).val() || '') + '').toLowerCase();
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val()) || 10;
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    render();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                if (currentPage < lastTotalPages) {
+                    currentPage++;
+                    render();
+                }
+            });
+        });
+
+        function loadData() {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            $.get('@Url.Action("GetAll", "StockPoFoWiseAllocation")', function (res) {
+                if (!res || !res.success) {
+                    const msg = res?.message || 'Failed to load data.';
+                    if (String(msg).toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        return;
+                    }
+                    Swal.fire({ icon: 'error', title: 'Operation failed', text: msg });
+                    return;
+                }
+                allRows = res.data || [];
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function filtered() {
+            if (!currentFilter) return allRows;
+
+            return (allRows || []).filter(x => {
+                const ao = ((x.areaOfficeName ?? x.AreaOfficeName ?? '') + '').toLowerCase();
+                const ff = ((x.fieldForceUserName ?? x.FieldForceUserName ?? '') + '').toLowerCase();
+                const rm = ((x.remarks ?? x.Remarks ?? '') + '').toLowerCase();
+                return ao.includes(currentFilter) || ff.includes(currentFilter) || rm.includes(currentFilter);
+            });
+        }
+
+        function render() {
+            const tbody = $('#tblStockPoFoAllocation tbody');
+            tbody.empty();
+
+            const data = filtered();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                lastTotalPages = 1;
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            lastTotalPages = Math.ceil(total / pageSize);
+            if (currentPage > lastTotalPages) currentPage = lastTotalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${lastTotalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= lastTotalPages);
+
+            pageItems.forEach(function (r, i) {
+                const id = r.poFoAssignMasterId ?? r.PoFoAssignMasterId;
+                const ao = r.areaOfficeName ?? r.AreaOfficeName ?? '';
+                const dt = r.allocationDate ?? r.AllocationDate;
+                const ff = r.fieldForceUserName ?? r.FieldForceUserName ?? '';
+                const rm = r.remarks ?? r.Remarks ?? '';
+
+                const viewBtn = (canView === true || canView === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewRow(${Number(id)})"
+                            title="View Details">
+                        <i class="ri-eye-line"></i>
+                    </button>`
+                    : '';
+
+                const editBtn = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary epg-action-btn"
+                            type="button"
+                            onclick="editRow(${Number(id)})"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                tbody.append(`
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(ao)}</td>
+                        <td>${formatDateDMY(dt)}</td>
+                        <td>${escapeHtml(ff)}</td>
+                        <td>${escapeHtml(rm)}</td>
+                        <td class="text-center">${viewBtn}${editBtn}</td>
+                    </tr>
+                `);
+            });
+        }
+
+        function editRow(id) {
+            const url = '@Url.Action("StockPoFOWiseAllocationEntry", "StockPoFoWiseAllocation")' + '?id=' + encodeURIComponent(id);
+            window.location.href = url;
+        }
+
+        function viewRow(id) {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            if (!id) return;
+
+            $('#lblAreaOffice').text('-');
+            $('#lblAllocationDate').text('-');
+            $('#lblFieldForce').text('-');
+            $('#lblRemarks').text('-');
+            $('#lblTotalItem').text('0');
+            $('#lblTotalQty').text('0.00');
+            $('#tbodyViewDetails').html('<tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>');
+
+            const listRow = (allRows || []).find(x => ((x.poFoAssignMasterId ?? x.PoFoAssignMasterId) == id));
+            const areaOfficeFromList = listRow ? (listRow.areaOfficeName ?? listRow.AreaOfficeName ?? '') : '';
+            const fieldForceFromList = listRow ? (listRow.fieldForceUserName ?? listRow.FieldForceUserName ?? '') : '';
+            const remarksFromList    = listRow ? (listRow.remarks ?? listRow.Remarks ?? '') : '';
+            const dateFromList       = listRow ? (listRow.allocationDate ?? listRow.AllocationDate ?? '') : '';
+
+            $.get('@Url.Action("GetByIdWithDetails", "StockPoFoWiseAllocation")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    const msg = res?.message || 'Failed to load details.';
+                    $('#tbodyViewDetails').html('<tr><td colspan="5" class="text-center text-muted py-3">No items.</td></tr>');
+                    Swal.fire({ icon: 'error', title: 'Error', text: msg });
+                    return;
+                }
+
+                const m = res.data;
+                const apiAO = (m.areaOfficeName ?? m.AreaOfficeName ?? '');
+                const apiFF = (m.fieldForceUserName ?? m.FieldForceUserName ?? '');
+                const apiRM = (m.remarks ?? m.Remarks ?? '');
+                const apiDT = (m.allocationDate ?? m.AllocationDate ?? '');
+
+                const ao = (String(apiAO).trim() || String(areaOfficeFromList).trim() || '-');
+                const ff = (String(apiFF).trim() || String(fieldForceFromList).trim() || '-');
+                const rm = (String(apiRM).trim() || String(remarksFromList).trim() || '-');
+                const dt = (apiDT || dateFromList);
+
+                $('#lblAreaOffice').text(ao);
+                $('#lblFieldForce').text(ff);
+                $('#lblRemarks').text(rm);
+                $('#lblAllocationDate').text(formatDateDMY(dt));
+
+                const details = m.details || m.Details || [];
+                $('#lblTotalItem').text(details.length);
+
+                let totalQty = 0;
+                const tb = $('#tbodyViewDetails');
+                tb.empty();
+
+                if (!details.length) {
+                    tb.append('<tr><td colspan="5" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    details.forEach(function (d, idx) {
+                        const pName = d.productName || d.ProductName || '';
+                        const sap = d.sapProductCode || d.SAPProductCode || '';
+                        const uom = d.uom || d.UOM || '';
+                        const qty = parseFloat(d.assignQuantity || d.AssignQuantity || 0) || 0;
+                        totalQty += qty;
+
+                        tb.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(pName)}</td>
+                                <td>${escapeHtml(sap)}</td>
+                                <td>${escapeHtml(uom)}</td>
+                                <td class="text-end">${qty.toFixed(2)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                $('#lblTotalQty').text(totalQty.toFixed(2));
+                new bootstrap.Modal(document.getElementById('viewModal')).show();
+            });
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Delete this allocation?',
+                text: 'This will remove the allocation and return the quantity back to available stock.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                $.post('@Url.Action("Delete", "StockPoFoWiseAllocation")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Deleted', text: res.message || 'Deleted successfully.' })
+                            .then(() => loadData());
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Operation failed', text: res?.message || 'Delete failed.' });
+                    }
+                }).fail(function () {
+                    Swal.fire({ icon: 'error', title: 'Server error', text: 'Something went wrong.' });
+                });
+            });
+        }
+
+        function formatDateDMY(val) {
+            if (!val) return '';
+            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+                const y = val.substring(0, 4);
+                const m = val.substring(5, 7);
+                const d = val.substring(8, 10);
+                return d + '-' + m + '-' + y;
+            }
+            const dObj = new Date(val);
+            if (isNaN(dObj.getTime())) return '';
+            const dd = ('0' + dObj.getDate()).slice(-2);
+            const mm = ('0' + (dObj.getMonth() + 1)).slice(-2);
+            const yyyy = dObj.getFullYear();
+            return dd + '-' + mm + '-' + yyyy;
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function renderInlineNoViewMessage() {
+            const tbody = $('#tblStockPoFoAllocation tbody');
+            allRows = [];
+            currentPage = 1;
+            lastTotalPages = 1;
+            $('#showFrom').text(0);
+            $('#showTo').text(0);
+            $('#totalCount').text(0);
+            $('#pagerPageLabel').text('Page 1 of 1');
+            tbody.html('<tr><td colspan="6" class="text-center text-muted py-3">You do not have view permission.</td></tr>');
+        }
+    </script>
+}

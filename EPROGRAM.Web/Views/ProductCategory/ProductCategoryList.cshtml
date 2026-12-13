@@ -1,0 +1,439 @@
+@{
+    ViewBag.Title = "Product Category";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1 soft-3d">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by category name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("ProductCategoryEntry", "ProductCategory")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Product Category
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblCategory">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Category Name</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 140px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">Showing 0-0 of 0 records</div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                        <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <style>
+        .epg-action-btn {
+            min-width: 32px;
+        }
+
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+
+        .swal-ios-body {
+            font-size: .95rem;
+        }
+
+        .swal-ios-list {
+            padding-left: 1.1rem;
+            text-align: left;
+        }
+
+        .swal-ios-zoom-in {
+            animation: swal-in .15s ease-out both;
+        }
+
+        .swal-ios-zoom-out {
+            animation: swal-out .15s ease-in both;
+        }
+
+        @@keyframes swal-in {
+            from {
+                transform: scale(.96);
+                opacity: 0;
+            }
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @@keyframes swal-out {
+            from {
+                transform: scale(1);
+                opacity: 1;
+            }
+            to {
+                transform: scale(.96);
+                opacity: 0;
+            }
+        }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let rawRows = [];
+        let filteredRows = [];
+
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+
+        const canAdd = @(ViewBag.CanAdd is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadCategoryList();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) { currentPage--; renderTable(); }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) { currentPage++; renderTable(); }
+            });
+        });
+
+        function loadCategoryList() {
+            $('#listMessage').text('Loading category list...');
+
+            $.get('@Url.Action("GetAll", "ProductCategory")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load category list.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    return;
+                }
+
+                const data = res.data || res.Data || [];
+
+                rawRows = data.map(function (r) {
+                    return {
+                        id: r.productCategoryId ?? r.ProductCategoryId ?? 0,
+                        name: r.categoryName ?? r.CategoryName ?? '',
+                        isActive: (r.isActive ?? r.IsActive ?? true) === true,
+                        hasChild: (r.hasChild ?? r.HasChild ?? 0) == 1 || (r.hasChild ?? r.HasChild) === true,
+                        hasActiveChild: (r.hasActiveChild ?? r.HasActiveChild ?? 0) == 1 || (r.hasActiveChild ?? r.HasActiveChild) === true
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                applyFilters();
+            })
+            .fail(function () {
+                $('#listMessage').text('Server error while loading category list.');
+                rawRows = [];
+                filteredRows = [];
+                renderTable();
+            });
+        }
+
+        function applyFilters() {
+            const keyword = currentFilter || '';
+            filteredRows = rawRows.filter(function (r) {
+                if (!keyword) return true;
+                return ((r.name || '').toLowerCase().indexOf(keyword) !== -1);
+            });
+            renderTable();
+        }
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblCategory tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+
+                const statusBadge = r.isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                let editBtn = '';
+                if (canEdit === true || canEdit === 'true') {
+                    editBtn = `
+                        <button class="btn btn-sm btn-soft-primary epg-action-btn"
+                                type="button"
+                                onclick="editCategory(${r.id})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Edit">
+                            <i class="ri-edit-line"></i>
+                        </button>`;
+                }
+
+                const tr = `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td>${statusBadge}</td>
+                        <td class="text-center">
+                            ${editBtn}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            }
+
+            updatePagerInfo();
+            initTooltips();
+        }
+
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 records');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} records`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function editCategory(id) {
+            if (!id) return;
+            window.location.href = '@Url.Action("ProductCategoryEntry", "ProductCategory")' + '?id=' + id;
+        }
+
+        function deleteCategory(id, hasChild, hasActiveChild) {
+            if (!id) return;
+
+            if (hasChild == 1) {
+                Swal.fire({
+                    icon: 'error',
+                    iconColor: '#ef4444',
+                    title: 'Locked',
+                    text: 'Products are linked to this category. It cannot be deleted.',
+                    confirmButtonText: 'Close',
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: 'swal-ios-card',
+                        title: 'swal-ios-heading',
+                        confirmButton: 'btn btn-danger rounded-pill px-4'
+                    }
+                });
+                return;
+            }
+
+            Swal.fire({
+                html: `
+                    <div style="display:flex; justify-content:center; margin-top:8px;">
+                        <div style="
+                            width:72px; height:72px;
+                            border:5px solid #ef4444;
+                            border-radius:50%;
+                            display:flex; align-items:center; justify-content:center;
+                            color:#ef4444; font-size:42px; font-weight:700;
+                        ">!</div>
+                    </div>
+
+                    <div style="font-size:17px; font-weight:800; margin-top:18px; color:#111827;">
+                        Delete permanently?
+                    </div>
+
+                    <div style="font-size:16px; margin-top:10px; color:#374151; line-height:1.4;">
+                        No products are linked. This will<br/>
+                        <b>permanently delete</b> this product category.
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                focusCancel: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    confirmButton: 'btn btn-danger rounded-pill px-4',
+                    cancelButton: 'btn btn-light rounded-pill px-4 me-2'
+                },
+                showClass: { popup: 'swal2-show swal-ios-zoom-in' },
+                hideClass: { popup: 'swal2-hide swal-ios-zoom-out' }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.post('@Url.Action("Delete", "ProductCategory")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Product category deleted successfully.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-primary rounded-pill px-4'
+                            }
+                        }).then(loadCategoryList);
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#ef4444',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Unable to delete.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#ef4444',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'swal-ios-card',
+                            title: 'swal-ios-heading',
+                            confirmButton: 'btn btn-danger rounded-pill px-4'
+                        }
+                    });
+                });
+            });
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}

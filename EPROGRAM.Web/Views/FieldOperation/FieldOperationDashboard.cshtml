@@ -1,0 +1,4220 @@
+@{
+    ViewBag.Title = "Field Operation Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --fo-ink: #14213a;
+        --fo-soft: #7c8aa6;
+        --fo-border: #dbe4f3;
+        --fo-bg: radial-gradient(circle at 0% 0%,#fff,#f4f7fc 52%,#ebf1fb 100%);
+        --fo-card-1: linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);
+        --fo-card-2: linear-gradient(135deg,#2ea66a 0%,#5ac788 100%);
+        --fo-card-3: linear-gradient(135deg,#f28b2c 0%,#f7b255 100%);
+        --fo-accent: #5b6ecf;
+    }
+
+    .fo-page {
+        Program Officer wise visit distribution background: var(--fo-bg);
+        border: 1px solid #e5ecf7;
+        border-radius: 18px;
+        padding: 18px
+    }
+
+    .fo-title, .fo-panel-title {
+        font-family: "Poppins","Segoe UI",Tahoma,sans-serif;
+        color: var(--fo-ink)
+    }
+
+    .fo-subtitle {
+        color: var(--fo-soft)
+    }
+
+    .fo-topbar {
+        margin-bottom: 16px;
+        padding: 12px 14px;
+        border: 1px solid var(--fo-border);
+        border-radius: 16px;
+        background: linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,248,255,.92));
+        box-shadow: 0 10px 24px rgba(16,24,40,.06)
+    }
+
+    .fo-topbar-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px
+    }
+
+    .fo-filter {
+        display: flex;
+        align-items: end;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: linear-gradient(180deg,rgba(255,255,255,.96),rgba(246,250,255,.94));
+        border: 1px solid var(--fo-border);
+        box-shadow: 0 8px 18px rgba(16,24,40,.06)
+    }
+
+    .fo-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px
+    }
+
+        .fo-filter-group label {
+            font-size: .72rem;
+            font-weight: 700;
+            color: #486484;
+            text-transform: uppercase;
+            letter-spacing: .2px
+        }
+
+        .fo-filter-group input {
+            min-width: 148px;
+            height: 36px;
+            border: 1px solid #cfe0f5;
+            border-radius: 10px;
+            padding: 0 10px;
+            color: #244266;
+            background: #fff
+        }
+
+    .fo-financial-year-select + .select2-container {
+        width: 100% !important;
+        min-width: 148px
+    }
+
+        .fo-financial-year-select + .select2-container .select2-selection--single {
+            height: 42px;
+            border: 1px solid var(--fo-border);
+            border-radius: 12px;
+            background: #fff
+        }
+
+            .fo-financial-year-select + .select2-container .select2-selection--single .select2-selection__rendered {
+                line-height: 40px;
+                color: var(--fo-ink);
+                font-size: 13px;
+                padding-left: 12px;
+                padding-right: 28px
+            }
+
+            .fo-financial-year-select + .select2-container .select2-selection--single .select2-selection__arrow {
+                height: 40px
+            }
+
+            .fo-financial-year-select + .select2-container .select2-selection--single .select2-selection__clear {
+                height: 40px;
+                margin-right: 22px
+            }
+
+    .fo-filter-actions {
+        display: flex;
+        gap: 8px
+    }
+
+    .fo-filter-btn {
+        height: 36px;
+        border: 0;
+        border-radius: 10px;
+        padding: 0 14px;
+        font-size: .82rem;
+        font-weight: 700
+    }
+
+    .fo-filter-btn-apply {
+        background: linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);
+        color: #fff
+    }
+
+    .fo-filter-btn-reset {
+        background: #edf4ff;
+        color: #2f6eb6;
+        border: 1px solid #cfe0f5
+    }
+
+    .fo-kpi-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(220px,1fr));
+        gap: 16px;
+        margin-top: 16px
+    }
+
+    .fo-kpi {
+        border-radius: 16px;
+        padding: 16px 18px;
+        color: #fff;
+        box-shadow: 0 12px 24px rgba(22,33,59,.12);
+        position: relative;
+        overflow: hidden
+    }
+
+        .fo-kpi::after {
+            content: "";
+            position: absolute;
+            right: -18px;
+            bottom: -18px;
+            width: 92px;
+            height: 92px;
+            border-radius: 50%;
+            background: rgba(255,255,255,.16)
+        }
+
+    .fo-kpi-title {
+        font-size: .82rem;
+        text-transform: uppercase;
+        letter-spacing: .3px;
+        font-weight: 700;
+        opacity: .95
+    }
+
+    .fo-kpi-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        position: relative;
+        z-index: 1
+    }
+
+    .fo-kpi-total {
+        min-width: 116px;
+        text-align: right;
+        font-size: .78rem;
+        font-weight: 800;
+        line-height: 1.1;
+        text-transform: uppercase;
+        white-space: nowrap;
+        color: #fff
+    }
+
+        .fo-kpi-total span {
+            display: block;
+            font-size: .62rem;
+            font-weight: 700;
+            opacity: .82
+        }
+
+        .fo-kpi-total strong {
+            display: block;
+            margin-top: 2px;
+            font-size: 1.04rem
+        }
+
+    .fo-kpi-sub {
+        font-size: .78rem;
+        opacity: .9;
+        margin-top: 6px
+    }
+
+    .fo-kpi-gridbox {
+        margin-top: 14px;
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 10px;
+        position: relative;
+        z-index: 1
+    }
+
+    .fo-kpi-cell {
+        background: rgba(255,255,255,.28);
+        border: 1px solid rgba(255,255,255,.32);
+        border-radius: 12px;
+        padding: 10px
+    }
+
+        .fo-kpi-cell span {
+            display: block;
+            font-size: .74rem;
+            opacity: .95
+        }
+
+        .fo-kpi-cell strong {
+            display: block;
+            font-size: 1.12rem;
+            margin-top: 4px
+        }
+
+    .fo-kpi-cell-empty {
+        grid-column: 1/-1;
+        text-align: center
+    }
+
+    .fo-kpi-dropout {
+        background: linear-gradient(135deg,#f08a2b 0%,#f7a94d 100%)
+    }
+
+    .fo-kpi-active {
+        background: linear-gradient(135deg,#6d28d9 0%,#8b5cf6 100%)
+    }
+
+    .fo-kpi {
+        box-shadow: 0 16px 30px rgba(22,33,59,.2);
+    }
+
+    .fo-panel {
+        margin-top: 16px;
+        border: 1px solid var(--fo-border);
+        border-radius: 16px;
+        background: linear-gradient(180deg,rgba(255,255,255,.97),rgba(247,250,255,.94));
+        box-shadow: 0 10px 24px rgba(16,24,40,.08);
+        padding: 16px
+    }
+
+    .fo-empty {
+        text-align: center;
+        padding: 48px 18px;
+        border: 1px dashed #cad6eb;
+        border-radius: 12px;
+        color: #75829b;
+        background: #fff
+    }
+
+    .fo-section {
+        margin-top: 16px;
+        min-width: 0
+    }
+
+    .fo-card {
+        border: 1px solid var(--fo-border);
+        border-radius: 16px;
+        background: #fff;
+        box-shadow: 0 12px 24px rgba(22,33,59,.08);
+        padding: 16px
+    }
+
+    .fo-target-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px
+    }
+
+    .fo-target-copy {
+        min-width: 260px
+    }
+
+    .fo-target-filters {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(150px,1fr)) auto;
+        gap: 10px;
+        align-items: end;
+        min-width: 820px;
+        max-width: 1040px
+    }
+
+    .fo-target-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 5px
+    }
+
+        .fo-target-filter-group label {
+            font-size: .72rem;
+            font-weight: 700;
+            color: #486484
+        }
+
+        .fo-target-filter-group select {
+            width: 100%;
+            height: 32px;
+            border: 1px solid #cfe0f5;
+            border-radius: 8px;
+            background: #fff;
+            color: #28405f;
+            font-size: .8rem
+        }
+
+    .fo-target-search-btn {
+        height: 32px;
+        border: 0;
+        border-radius: 8px;
+        padding: 0 12px;
+        background: linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);
+        color: #fff;
+        font-size: .8rem;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        white-space: nowrap
+    }
+
+        .fo-target-search-btn i {
+            font-size: 15px;
+            line-height: 1
+        }
+
+    .fo-target-filter-group .select2-container {
+        width: 100% !important
+    }
+
+    .fo-target-filter-group .select2-container--default .select2-selection--single {
+        height: 32px;
+        border: 1px solid #cfe0f5;
+        border-radius: 8px
+    }
+
+        .fo-target-filter-group .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 30px;
+            color: #28405f;
+            padding-left: 10px;
+            padding-right: 28px
+        }
+
+        .fo-target-filter-group .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 30px
+        }
+
+    .fo-section-title {
+        font-size: 1.1rem;
+        font-weight: 700;
+        color: var(--fo-ink);
+        margin-bottom: 10px
+    }
+
+    .fo-section-subtitle {
+        color: var(--fo-soft);
+        margin-bottom: 14px
+    }
+
+    .fo-chart-grid {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 20px
+    }
+
+    .fo-chart-card {
+        border: 1px solid #e6eef8;
+        border-radius: 20px;
+        background: #fff;
+        padding: 16px 12px 10px;
+        box-shadow: 0 12px 24px rgba(22,33,59,.1)
+    }
+
+    .fo-chart-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 10px;
+        margin-bottom: 8px
+    }
+
+    .fo-chart-title {
+        font-size: .95rem;
+        font-weight: 700;
+        color: #203a5f;
+        margin-bottom: 0
+    }
+
+    .fo-revenue-help-btn {
+        width: 30px;
+        height: 30px;
+        flex: 0 0 30px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #cfe0f5;
+        border-radius: 50%;
+        background: #edf4ff;
+        color: #2f6eb6;
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        transition: background-color .2s ease, color .2s ease, border-color .2s ease
+    }
+
+        .fo-revenue-help-btn:hover,
+        .fo-revenue-help-btn:focus-visible {
+            background: #2f6eb6;
+            border-color: #2f6eb6;
+            color: #fff;
+            outline: none
+        }
+
+    .fo-revenue-help-modal .modal-content {
+        border: 0;
+        border-radius: 18px;
+        box-shadow: 0 20px 50px rgba(18,38,63,.2);
+        overflow: hidden
+    }
+
+    .fo-revenue-help-modal .modal-header {
+        background: linear-gradient(135deg,#edf4ff 0%,#f8fbff 100%);
+        border-bottom: 1px solid #dbe7f6;
+        padding: 16px 20px
+    }
+
+    .fo-revenue-help-modal .modal-title {
+        color: #203a5f;
+        font-size: 1rem;
+        font-weight: 700
+    }
+
+    .fo-revenue-help-modal .modal-body {
+        padding: 20px
+    }
+
+    .fo-revenue-help-list {
+        margin: 0;
+        padding-left: 22px;
+        color: #405a78;
+        font-size: .9rem;
+        line-height: 1.65
+    }
+
+        .fo-revenue-help-list li + li {
+            margin-top: 14px
+        }
+
+        .fo-revenue-help-list strong {
+            color: #203a5f
+        }
+
+    .fo-chart-filter {
+        min-width: 118px;
+        height: 28px;
+        border: 1px solid #d7e3f5;
+        border-radius: 8px;
+        padding: 0 26px 0 8px;
+        background: #fff;
+        color: #28405f;
+        font-size: .76rem;
+        line-height: 28px
+    }
+
+    .fo-chart-frame {
+        height: 300px;
+        border-radius: 18px;
+        border: 1px solid #e1eaf7;
+        background: #fff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #4f6b92;
+        font-size: .9rem
+    }
+
+    .fo-chart-pager {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 10px;
+        margin-top: 12px
+    }
+
+        .fo-chart-pager[hidden] {
+            display: none !important
+        }
+
+    .fo-chart-pager-status {
+        min-width: 96px;
+        text-align: center;
+        color: #5c6f8a;
+        font-size: .76rem;
+        font-weight: 600
+    }
+
+    .fo-chart-pager-btn {
+        border: 1px solid #d7e3f5;
+        border-radius: 8px;
+        background: #fff;
+        color: #203a5f;
+        cursor: pointer;
+        font-size: .76rem;
+        font-weight: 700;
+        padding: 6px 12px
+    }
+
+        .fo-chart-pager-btn:disabled {
+            cursor: not-allowed;
+            opacity: .5
+        }
+
+    .fo-table-wrap {
+        border: 1px solid #dbe5f3;
+        border-radius: 14px;
+        overflow: auto;
+        background: #fff
+    }
+
+    .fo-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed
+    }
+
+        .fo-table thead th {
+            background: linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);
+            color: #fff;
+            font-size: .78rem;
+            text-transform: uppercase;
+            border-bottom: 0;
+            padding: 10px;
+            position: sticky;
+            top: 0;
+            z-index: 2
+        }
+
+        .fo-table tbody td {
+            background: #fff;
+            border-bottom: 1px solid #eef2f7;
+            color: #2b3f5e;
+            font-size: .85rem;
+            padding: 10px;
+            vertical-align: top
+        }
+
+        .fo-table tbody tr:nth-child(even) td {
+            background: #f8fbff
+        }
+
+        .fo-table .fo-left {
+            background: #f2f5fb;
+            font-weight: 600
+        }
+
+        .fo-table .fo-subrow {
+            background: #f9fbff;
+            color: #2b3f5e;
+            font-size: .8rem
+        }
+
+    .fo-note {
+        margin-top: 10px;
+        font-size: .82rem;
+        color: #60708f
+    }
+
+    .fo-table-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        overflow: hidden
+    }
+
+    .fo-table-header {
+        background: #fff;
+        color: #1f3556;
+        padding: 12px 16px;
+        font-weight: 700;
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        border-bottom: 1px solid #e3ebf6
+    }
+
+        .fo-table-header small {
+            color: #5b6e8a;
+            font-weight: 500
+        }
+
+    .fo-perf-table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0
+    }
+
+        .fo-perf-table thead th {
+            background: linear-gradient(180deg,#edf7e6 0%,#e1f0d6 100%);
+            color: #1f3556;
+            font-size: .72rem;
+            text-transform: uppercase;
+            letter-spacing: .35px;
+            padding: 10px 12px;
+            border-bottom: 1px solid #cddbbf
+        }
+
+        .fo-perf-table tbody td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #eef2f7;
+            font-size: .82rem;
+            color: #2b3f5e;
+            vertical-align: middle
+        }
+
+        .fo-perf-table tbody tr:nth-child(even) td {
+            background: #f9fbff
+        }
+
+    .fo-perf-badge {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 3px 10px;
+        border-radius: 999px;
+        font-size: .72rem;
+        font-weight: 700
+    }
+
+    .fo-badge-good {
+        background: #dcfce7;
+        color: #166534
+    }
+
+    .fo-badge-average {
+        background: #fef3c7;
+        color: #92400e
+    }
+
+    .fo-badge-low {
+        background: #fee2e2;
+        color: #991b1b
+    }
+
+    .fo-badge-exceed {
+        background: #dbeafe;
+        color: #1d4ed8
+    }
+
+    .fo-progress {
+        height: 8px;
+        border-radius: 999px;
+        background: #e2e8f0;
+        overflow: hidden
+    }
+
+        .fo-progress > span {
+            display: block;
+            height: 100%;
+            border-radius: 999px
+        }
+
+    .fo-progress-good {
+        background: linear-gradient(90deg,#22c55e,#16a34a)
+    }
+
+    .fo-progress-average {
+        background: linear-gradient(90deg,#f59e0b,#d97706)
+    }
+
+    .fo-progress-low {
+        background: linear-gradient(90deg,#ef4444,#dc2626)
+    }
+
+    .fo-progress-exceed {
+        background: linear-gradient(90deg,#3b82f6,#2563eb)
+    }
+
+    .fo-table-foot td {
+        font-weight: 700;
+        background: #eaf2ff
+    }
+
+    .fo-analysis-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden
+    }
+
+    .fo-analysis-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 12px
+    }
+
+    .fo-analysis-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556
+    }
+
+    .fo-analysis-sub {
+        color: #6b7a96
+    }
+
+    .fo-analysis-filters {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap;
+        align-items: end
+    }
+
+        .fo-analysis-filters select {
+            min-width: 150px;
+            height: 36px;
+            border: 1px solid #d7e3f5;
+            border-radius: 10px;
+            padding: 0 10px;
+            background: #fff;
+            color: #28405f
+        }
+
+    .fo-product-column-menu {
+        position: relative
+    }
+
+    .fo-product-column-btn {
+        height: 36px;
+        border: 1px solid #3b82f6;
+        border-radius: 10px;
+        background: #fff;
+        color: #1d4ed8;
+        font-weight: 800;
+        padding: 0 12px;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px
+    }
+
+        .fo-product-column-btn:disabled {
+            opacity: .6;
+            cursor: not-allowed
+        }
+
+    .fo-product-column-panel {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        width: 300px;
+        max-height: 360px;
+        overflow-y: auto;
+        padding: 10px;
+        background: #fff;
+        border: 1px solid #dbe7f6;
+        border-radius: 10px;
+        box-shadow: 0 18px 40px rgba(18,38,63,.18);
+        z-index: 20
+    }
+
+        .fo-product-column-panel[hidden] {
+            display: none
+        }
+
+    .fo-product-column-title {
+        font-size: .76rem;
+        color: #6b7a96;
+        margin-bottom: 8px
+    }
+
+    .fo-product-column-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 8px 4px;
+        border-bottom: 1px dashed #e3ebf6;
+        color: #1f3556;
+        font-size: .82rem
+    }
+
+        .fo-product-column-option input {
+            accent-color: #4f6fdc
+        }
+
+    .fo-training-toolbar {
+        display: grid;
+        grid-template-columns: minmax(140px,1fr) minmax(160px,1fr) auto;
+        gap: 10px;
+        align-items: end
+    }
+
+    .fo-training-total-card {
+        min-width: 112px;
+        height: 36px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #cfe0f5;
+        border-radius: 10px;
+        background: linear-gradient(180deg,#ffffff 0%,#f4f8ff 100%);
+        color: #1f3556;
+        font-size: .78rem;
+        font-weight: 800;
+        box-shadow: 0 8px 18px rgba(32,76,138,.08)
+    }
+
+        .fo-training-total-card span {
+            color: #5d708f;
+            margin-right: 4px
+        }
+
+    .fo-analysis-chart {
+        width: 100%;
+        max-width: 100%;
+        height: 300px;
+        max-height: 300px;
+        overflow: auto;
+        scrollbar-gutter: stable;
+        border: 1px solid #e6eef8;
+        border-radius: 10px;
+        box-sizing: border-box
+    }
+
+    .fo-analysis-chart-inner {
+        min-height: 100%;
+        width: max-content;
+        min-width: 100%
+    }
+
+    .fo-coverage-table {
+        width: max-content;
+        min-width: 1080px;
+        border-collapse: separate;
+        border-spacing: 0;
+        color: #28405f;
+        font-size: .82rem
+    }
+
+        .fo-coverage-table th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #eef5ff;
+            color: #1f3556;
+            font-weight: 800;
+            border-bottom: 1px solid #d7e3f5;
+            padding: 10px 8px;
+            white-space: nowrap;
+            text-align: left
+        }
+
+        .fo-coverage-table td {
+            border-bottom: 1px solid #edf2f8;
+            padding: 9px 8px;
+            vertical-align: middle;
+            background: #fff
+        }
+
+        .fo-coverage-table tbody tr:nth-child(even) td {
+            background: #f8fbff
+        }
+
+        .fo-coverage-table tfoot td {
+            position: sticky;
+            bottom: 0;
+            z-index: 1;
+            background: #e7f0fd;
+            color: #17345c;
+            font-weight: 800;
+            border-top: 2px solid #c7d8ef;
+            border-bottom: 0;
+            padding: 10px 8px;
+            white-space: nowrap
+        }
+
+        .fo-coverage-table .text-end {
+            text-align: right
+        }
+
+        .fo-coverage-table .fo-sticky-sl,
+        .fo-coverage-table .fo-sticky-area,
+        .fo-coverage-table .fo-sticky-officer {
+            position: sticky;
+            z-index: 2
+        }
+
+        .fo-coverage-table .fo-sticky-sl {
+            left: 0;
+            width: 52px;
+            min-width: 52px;
+            max-width: 52px
+        }
+
+        .fo-coverage-table .fo-sticky-area {
+            left: 52px;
+            width: 120px;
+            min-width: 120px;
+            max-width: 120px
+        }
+
+        .fo-coverage-table .fo-sticky-officer {
+            left: 172px;
+            width: 210px;
+            min-width: 210px;
+            max-width: 210px;
+            box-shadow: 3px 0 5px rgba(31, 53, 86, .08)
+        }
+
+        .fo-coverage-table thead .fo-sticky-sl,
+        .fo-coverage-table thead .fo-sticky-area,
+        .fo-coverage-table thead .fo-sticky-officer {
+            z-index: 4;
+            background: #eef5ff
+        }
+
+        .fo-coverage-table tbody .fo-sticky-sl,
+        .fo-coverage-table tbody .fo-sticky-area,
+        .fo-coverage-table tbody .fo-sticky-officer {
+            background: #fff
+        }
+
+        .fo-coverage-table tbody tr:nth-child(even) .fo-sticky-sl,
+        .fo-coverage-table tbody tr:nth-child(even) .fo-sticky-area,
+        .fo-coverage-table tbody tr:nth-child(even) .fo-sticky-officer {
+            background: #f8fbff
+        }
+
+        .fo-coverage-table tfoot .fo-sticky-sl,
+        .fo-coverage-table tfoot .fo-sticky-area,
+        .fo-coverage-table tfoot .fo-sticky-officer {
+            z-index: 3;
+            background: #e7f0fd
+        }
+
+    .fo-line-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px;
+        min-width: 0
+    }
+
+    .fo-line-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556;
+        margin-bottom: 6px
+    }
+
+    .fo-line-sub {
+        color: #6b7a96;
+        margin-bottom: 12px
+    }
+
+    .fo-line-chart {
+        height: 320px
+    }
+
+    .fo-stacked-section {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px;
+        min-width: 0
+    }
+
+        .fo-stacked-section > .fo-analysis-card {
+            grid-column: 1 / -1
+        }
+
+        .fo-stacked-section > .fo-visit-card-program {
+            grid-column: 1 / -1
+        }
+
+    .fo-maa-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px 16px 6px
+    }
+
+    .fo-maa-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 8px
+    }
+
+    .fo-maa-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556
+    }
+
+    .fo-maa-sub {
+        color: #6b7a96
+    }
+
+    .fo-maa-filters {
+        display: flex;
+        gap: 10px;
+        flex-wrap: wrap
+    }
+
+        .fo-maa-filters select, .fo-maa-filters input {
+            min-width: 150px;
+            height: 36px;
+            border: 1px solid #d7e3f5;
+            border-radius: 10px;
+            padding: 0 10px;
+            background: #fff;
+            color: #28405f
+        }
+
+    .fo-maa-kpis {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(160px,1fr));
+        gap: 8px;
+        margin: 6px 0 6px
+    }
+
+    .fo-maa-kpi {
+        border: 1px solid #e6eef8;
+        border-radius: 10px;
+        padding: 8px;
+        background: #f8fbff
+    }
+
+        .fo-maa-kpi span {
+            display: block;
+            font-size: .74rem;
+            color: #6b7a96
+        }
+
+        .fo-maa-kpi strong {
+            display: block;
+            font-size: 1.05rem;
+            color: #1f3556;
+            margin-top: 2px
+        }
+
+    .fo-maa-chart {
+        height: 230px
+    }
+
+    .fo-donut-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px;
+        position: relative
+    }
+
+    .fo-donut-total {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        min-width: 96px;
+        padding: 8px 12px;
+        border: 1px solid #d8e4f3;
+        border-radius: 8px;
+        background: #f8fbff;
+        color: #1f3556;
+        font-size: .82rem;
+        font-weight: 700;
+        text-align: center
+    }
+
+    .fo-donut-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556;
+        margin-bottom: 6px
+    }
+
+    .fo-donut-sub {
+        color: #6b7a96;
+        margin-bottom: 12px
+    }
+
+    .fo-donut-chart {
+        height: 320px
+    }
+
+    .fo-pair-grid {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px;
+        align-items: start
+    }
+
+    .fo-pair-stretch {
+        align-items: stretch
+    }
+
+        .fo-pair-stretch > * {
+            height: 100%
+        }
+
+        .fo-pair-stretch .fo-maa-card,
+        .fo-pair-stretch .fo-visit-card {
+            display: flex;
+            flex-direction: column;
+            min-height: 420px
+        }
+
+        .fo-pair-stretch .fo-maa-chart,
+        .fo-pair-stretch .fo-visit-chart {
+            flex: 1;
+            min-height: 220px
+        }
+
+        .fo-pair-stretch .fo-pop-card,
+        .fo-pair-stretch .fo-visit-card {
+            display: flex;
+            flex-direction: column
+        }
+
+        .fo-pair-stretch .fo-pop-chart,
+        .fo-pair-stretch .fo-visit-chart {
+            flex: 1;
+            min-height: 220px
+        }
+
+    @@media (max-width:1199.98px) {
+        .fo-pair-grid {
+            grid-template-columns: 1fr
+        }
+    }
+
+    .fo-expiry-card {
+        border: 1px solid #f1d3dd;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px
+    }
+
+    .fo-expiry-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #e11d48;
+        margin-bottom: 2px
+    }
+
+    .fo-expiry-sub {
+        color: #6b7a96;
+        margin-bottom: 12px
+    }
+
+    .fo-expiry-chart {
+        height: 320px
+    }
+
+    .fo-pop-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px
+    }
+
+    .fo-pop-head {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 12px
+    }
+
+    .fo-pop-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556
+    }
+
+    .fo-pop-sub {
+        color: #6b7a96
+    }
+
+    .fo-pop-filters {
+        display: flex;
+        gap: 10px;
+        flex-wrap: nowrap
+    }
+
+        .fo-pop-filters select {
+            min-width: 130px;
+            height: 32px;
+            border: 1px solid #d7e3f5;
+            border-radius: 10px;
+            padding: 0 10px;
+            background: #fff;
+            color: #28405f
+        }
+
+    .fo-pop-chart {
+        height: 320px
+    }
+
+    .fo-visit-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px
+    }
+
+    .fo-visit-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 12px
+    }
+
+    .fo-visit-copy {
+        min-width: 220px
+    }
+
+    .fo-visit-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556;
+        margin-bottom: 4px
+    }
+
+    .fo-visit-sub {
+        color: #6b7a96;
+        margin-bottom: 12px
+    }
+
+    .fo-visit-filters {
+        display: grid;
+        grid-template-columns: repeat(4, minmax(130px, 180px));
+        gap: 8px;
+        min-width: 0;
+        max-width: 760px;
+        margin-left: auto
+    }
+
+    .fo-program-visit-toolbar {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        min-width: 0;
+        margin-left: auto
+    }
+
+        .fo-program-visit-toolbar .fo-visit-filters {
+            margin-left: 0
+        }
+
+    .fo-program-visit-reset-btn {
+        flex: 0 0 auto;
+        height: 36px
+    }
+
+    .fo-visit-filter-group {
+        display: flex;
+        flex-direction: column;
+        gap: 4px
+    }
+
+        .fo-visit-filter-group label {
+            font-size: .68rem;
+            font-weight: 700;
+            color: #486484;
+            margin-bottom: 2px
+        }
+
+        .fo-visit-filter-group select {
+            width: 100%;
+            height: 32px;
+            border: 1px solid #d7e3f5;
+            border-radius: 10px;
+            padding: 0 10px;
+            background: #fff;
+            color: #28405f;
+            font-size: .78rem
+        }
+
+        .fo-visit-filter-group .select2-container {
+            width: 100% !important
+        }
+
+        .fo-visit-filter-group .select2-container--default .select2-selection--single {
+            height: 32px;
+            border: 1px solid #d7e3f5;
+            border-radius: 10px
+        }
+
+            .fo-visit-filter-group .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 30px;
+                color: #28405f;
+                padding-left: 10px;
+                padding-right: 28px;
+                font-size: .78rem
+            }
+
+            .fo-visit-filter-group .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 30px
+            }
+
+    .fo-visit-chart {
+        height: 280px
+    }
+
+    .fo-visit-card-program {
+        align-self: start;
+        height: auto !important;
+        min-height: 0 !important;
+        min-width: 0
+    }
+
+        .fo-visit-card-program .fo-visit-head {
+            flex-direction: row;
+            align-items: flex-start
+        }
+
+        .fo-visit-card-program .fo-visit-copy {
+            min-width: 0
+        }
+
+        .fo-visit-card-program .fo-visit-filters {
+            width: auto;
+            max-width: none;
+            margin-left: auto;
+            grid-template-columns: repeat(4,minmax(150px,1fr));
+            gap: 10px
+        }
+
+        .fo-visit-card-program .fo-visit-filter-group label {
+            font-size: .68rem
+        }
+
+        .fo-visit-card-program .fo-visit-filter-group select,
+        .fo-visit-card-program .fo-visit-filter-group .select2-container--default .select2-selection--single {
+            height: 36px;
+            border-radius: 10px
+        }
+
+            .fo-visit-card-program .fo-visit-filter-group .select2-container--default .select2-selection--single .select2-selection__rendered {
+                line-height: 34px;
+                font-size: .78rem;
+                padding-left: 10px;
+                padding-right: 28px
+            }
+
+            .fo-visit-card-program .fo-visit-filter-group .select2-container--default .select2-selection--single .select2-selection__arrow {
+                height: 34px
+            }
+
+        .fo-visit-card-program .select2-selection__clear {
+            margin-right: 16px
+        }
+
+        .fo-visit-card-program .fo-visit-chart {
+            flex: 0 0 auto;
+            min-height: 0
+        }
+
+    .fo-program-visit-table-wrap {
+        margin-top: 8px;
+        border: 1px solid #e6eef8;
+        border-radius: 10px;
+        overflow: auto;
+        background: #fff;
+        scrollbar-gutter: stable
+    }
+
+    #foProgramVisitChart,
+    #foTrainingLineChart,
+    #foRevenueSummaryTable {
+        scrollbar-gutter: auto
+    }
+
+    .fo-program-visit-table {
+        width: max-content;
+        min-width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+        color: #28405f;
+        font-size: .82rem
+    }
+
+        .fo-program-visit-table th,
+        .fo-program-visit-table td {
+            border-bottom: 1px solid #edf2f8;
+            padding: 9px 12px;
+            vertical-align: middle;
+            background: #fff;
+            white-space: nowrap
+        }
+
+        .fo-program-visit-table thead th {
+            position: sticky;
+            top: 0;
+            z-index: 1;
+            background: #eef5ff;
+            color: #1f3556;
+            font-weight: 800;
+            border-bottom: 1px solid #d7e3f5;
+            text-align: left
+        }
+
+        .fo-program-visit-table thead,
+        .fo-program-visit-table thead tr {
+            background: #eef5ff
+        }
+
+        .fo-program-visit-table tbody tr:nth-child(even) td {
+            background: #f8fbff
+        }
+
+        .fo-program-visit-table .fo-program-visit-program-head {
+            text-align: left;
+            font-size: .9rem
+        }
+
+        .fo-program-visit-table .text-end {
+            text-align: right
+        }
+
+    .fo-revenue-summary-table {
+        width: 100%;
+        table-layout: fixed
+    }
+
+        .fo-revenue-summary-table col:nth-child(1) {
+            width: 28%
+        }
+
+        .fo-revenue-summary-table col:nth-child(2),
+        .fo-revenue-summary-table col:nth-child(3) {
+            width: 36%
+        }
+
+        .fo-revenue-summary-table thead th.text-end {
+            text-align: right
+        }
+
+        .fo-revenue-summary-table .fo-revenue-month-summary {
+            cursor: pointer
+        }
+
+            .fo-revenue-summary-table .fo-revenue-month-summary td {
+                background: #edf4ff;
+                font-weight: 700;
+                color: #203a5f
+            }
+
+            .fo-revenue-summary-table .fo-revenue-month-summary:hover td {
+                background: #e3efff
+            }
+
+    .fo-revenue-month-toggle {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 0;
+        border: 0;
+        background: transparent;
+        color: inherit;
+        font: inherit;
+        font-weight: inherit;
+        cursor: pointer
+    }
+
+        .fo-revenue-month-toggle i {
+            font-size: 17px;
+            transition: transform .2s ease
+        }
+
+        .fo-revenue-month-toggle[aria-expanded="true"] i {
+            transform: rotate(90deg)
+        }
+
+    .fo-revenue-month-detail td:first-child {
+        padding-left: 42px;
+        color: #486484
+    }
+
+    .fo-revenue-month-detail[hidden] {
+        display: none
+    }
+
+    .fo-maa2-card {
+        border: 1px solid #dfe7f3;
+        border-radius: 18px;
+        background: #fff;
+        box-shadow: 0 12px 28px rgba(18,38,63,.12);
+        padding: 16px;
+        display: flex;
+        flex-direction: column
+    }
+
+    .fo-maa2-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 10px
+    }
+
+    .fo-maa2-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #1f3556
+    }
+
+    .fo-maa2-sub {
+        color: #6b7a96
+    }
+
+    .fo-maa2-filters {
+        display: flex;
+        gap: 8px;
+        flex-wrap: wrap;
+        align-items: center
+    }
+
+        .fo-maa2-filters .fo-control {
+            min-width: 140px;
+            height: 34px;
+            border-radius: 10px;
+            border: 1px solid #d7e3f5;
+            padding: 0 10px
+        }
+
+    .fo-maa2-kpis {
+        display: grid;
+        grid-template-columns: repeat(4,minmax(140px,1fr));
+        gap: 8px;
+        margin: 6px 0 8px
+    }
+
+    .fo-maa2-kpi {
+        border: 1px solid #e6eef8;
+        border-radius: 10px;
+        padding: 8px;
+        background: #f8fbff
+    }
+
+        .fo-maa2-kpi span {
+            display: block;
+            font-size: .74rem;
+            color: #6b7a96
+        }
+
+        .fo-maa2-kpi strong {
+            display: block;
+            font-size: 1.05rem;
+            color: #1f3556;
+            margin-top: 2px
+        }
+
+    .fo-maa2-chart {
+        height: 260px;
+        flex: 1
+    }
+
+    @@media (max-width:1199.98px) {
+        .fo-target-head {
+            flex-direction: column
+        }
+
+        .fo-target-filters {
+            width: 100%;
+            min-width: 0;
+            max-width: none
+        }
+
+        .fo-chart-grid {
+            grid-template-columns: 1fr
+        }
+    }
+
+    @@media (max-width:767.98px) {
+        .fo-page,
+        .fo-topbar,
+        .fo-panel,
+        .fo-card,
+        .fo-chart-card,
+        .fo-visit-card,
+        .fo-maa2-card,
+        .fo-pop-card,
+        .fo-expiry-card,
+        .fo-donut-card {
+            padding: 12px
+        }
+
+        .fo-target-filters {
+            grid-template-columns: 1fr
+        }
+
+        .fo-target-search-btn {
+            width: 100%
+        }
+
+        .fo-chart-head,
+        .fo-pop-head,
+        .fo-maa2-head,
+        .fo-analysis-head {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .fo-chart-filter,
+        .fo-maa2-filters .fo-control,
+        .fo-pop-filters select {
+            width: 100%;
+            min-width: 0
+        }
+
+        .fo-pop-filters,
+        .fo-maa2-filters {
+            width: 100%
+        }
+
+        .fo-chart-frame,
+        .fo-visit-chart,
+        .fo-maa2-chart,
+        .fo-pop-chart,
+        .fo-expiry-chart,
+        .fo-donut-chart {
+            height: 260px
+        }
+
+        .fo-chart-pager {
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px
+        }
+
+        .fo-chart-pager-status {
+            min-width: 0;
+            flex: 1;
+            order: -1
+        }
+    }
+
+    @@media (max-width:991.98px) {
+        .fo-table thead th {
+            font-size: .7rem
+        }
+
+        .fo-maa2-kpis {
+            grid-template-columns: repeat(2,minmax(0,1fr))
+        }
+    }
+
+    @@media (max-width:1399.98px) {
+        .fo-kpi-grid {
+            grid-template-columns: repeat(2,minmax(220px,1fr))
+        }
+    }
+
+    @@media (max-width:991.98px) {
+        .fo-topbar-head {
+            flex-direction: column
+        }
+
+        .fo-kpi-grid {
+            grid-template-columns: 1fr
+        }
+
+        .fo-filter {
+            width: 100%;
+            flex-wrap: wrap
+        }
+
+        .fo-stacked-section {
+            grid-template-columns: 1fr
+        }
+
+        .fo-visit-head {
+            flex-direction: column
+        }
+
+        .fo-visit-filters {
+            width: 100%;
+            min-width: 0;
+            max-width: none;
+            margin-left: 0;
+            grid-template-columns: repeat(2,minmax(140px,1fr))
+        }
+
+        .fo-maa2-head {
+            flex-direction: column
+        }
+    }
+
+    @@media (max-width:575.98px) {
+        .fo-visit-filters {
+            grid-template-columns: 1fr
+        }
+
+        .fo-kpi-gridbox,
+        .fo-maa2-kpis {
+            grid-template-columns: 1fr
+        }
+
+        .fo-kpi-cell,
+        .fo-maa2-kpi {
+            padding: 10px 8px
+        }
+
+        .fo-chart-frame,
+        .fo-visit-chart,
+        .fo-maa2-chart,
+        .fo-pop-chart,
+        .fo-expiry-chart,
+        .fo-donut-chart {
+            height: 220px
+        }
+
+        .fo-section-title,
+        .fo-visit-title,
+        .fo-maa2-title,
+        .fo-pop-title,
+        .fo-expiry-title,
+        .fo-donut-title {
+            font-size: .98rem
+        }
+    }
+
+    @@media (max-width:575.98px) {
+        .fo-filter-group, .fo-filter-group input {
+            width: 100%
+        }
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="fo-page">
+            <div class="fo-topbar">
+                <div class="fo-topbar-head">
+                    <div>
+                        <h5 class="fo-title mb-1">Field Operation Dashboard</h5>
+                    </div>
+                    <div class="fo-filter">
+                        <div class="fo-filter-group">
+                            <label for="fieldOpFinancialYear">Financial Year</label>
+                            <select id="fieldOpFinancialYear" class="fo-select-style fo-financial-year-select" data-placeholder="Select Financial Year">
+                                <option value="">Select Financial Year</option>
+                            </select>
+                        </div>
+                        <div class="fo-filter-group">
+                            <label for="fieldOpFromDate">From Date</label>
+                            <input type="date" id="fieldOpFromDate" />
+                        </div>
+                        <div class="fo-filter-group">
+                            <label for="fieldOpToDate">To Date</label>
+                            <input type="date" id="fieldOpToDate" />
+                        </div>
+                        <div class="fo-filter-actions">
+                            <button type="button" id="btnApplyFieldOpFilter" class="fo-filter-btn fo-filter-btn-apply">Apply</button>
+                            <button type="button" id="btnResetFieldOpFilter" class="fo-filter-btn fo-filter-btn-reset">Reset</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fo-kpi-grid">
+                <div class="fo-kpi fo-kpi-active">
+                    <div class="fo-kpi-head">
+                        <div class="fo-kpi-title">Active Provider</div>
+                        <div class="fo-kpi-total" id="foActiveProviderTotal">
+                            <span>Total</span>
+                            <strong>0</strong>
+                        </div>
+                    </div>
+                    <div class="fo-kpi-gridbox" id="foActiveProviderGrid">
+                        <div class="fo-kpi-cell fo-kpi-cell-empty"><span>Loading</span><strong>...</strong></div>
+                    </div>
+                </div>
+                <div class="fo-kpi fo-kpi-dropout">
+                    <div class="fo-kpi-head">
+                        <div class="fo-kpi-title">Dropout Provider</div>
+                        <div class="fo-kpi-total" id="foDropoutProviderTotal">
+                            <span>Total</span>
+                            <strong>0</strong>
+                        </div>
+                    </div>
+                    <div class="fo-kpi-gridbox" id="foDropoutProviderGrid">
+                        <div class="fo-kpi-cell fo-kpi-cell-empty"><span>Loading</span><strong>...</strong></div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fo-section">
+                <div class="fo-card">
+                    <div class="fo-target-head">
+                        <div class="fo-target-copy">
+                            <div class="fo-section-title">Target vs Achievement by Area Office</div>
+                        </div>
+                        <div class="fo-target-filters">
+                            <div class="fo-target-filter-group">
+                                <label for="foTargetDivisionalOffice">Divisional Office</label>
+                                <select id="foTargetDivisionalOffice" class="fo-target-office-select" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="fo-target-filter-group">
+                                <label for="foTargetRegionalOffice">Regional Office</label>
+                                <select id="foTargetRegionalOffice" class="fo-target-office-select" data-placeholder="All regional offices">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div class="fo-target-filter-group">
+                                <label for="foTargetAreaOffice">Area Office</label>
+                                <select id="foTargetAreaOffice" class="fo-target-office-select" data-placeholder="All area offices">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                            <div class="fo-target-filter-group">
+                                <label for="foTargetPoFo">PO/FO</label>
+                                <select id="foTargetPoFo" class="fo-target-office-select" data-placeholder="All PO/FO">
+                                    <option value="">All PO/FO</option>
+                                </select>
+                            </div>
+                            <button type="button" id="btnFoTargetSearch" class="fo-target-search-btn">
+                                <i class="ri-search-line"></i>
+                                Search
+                            </button>
+                        </div>
+                    </div>
+                    <div class="fo-chart-grid">
+                        <div class="fo-chart-card">
+                            <div class="fo-chart-head">
+                                <div class="fo-chart-title">Product Wise Volume</div>
+                            </div>
+                            <div id="foProductChart" class="fo-chart-frame"></div>
+                            <div class="fo-chart-pager" data-fo-chart-pager="product" hidden>
+                                <button type="button" class="fo-chart-pager-btn" data-fo-chart-page-action="prev">Previous</button>
+                                <span class="fo-chart-pager-status" data-fo-chart-page-status>0-0 of 0</span>
+                                <button type="button" class="fo-chart-pager-btn" data-fo-chart-page-action="next">Next</button>
+                            </div>
+                        </div>
+                        <div class="fo-chart-card">
+                            <div class="fo-chart-head">
+                                <div class="fo-chart-title">Total Revenue</div>
+                                <button type="button"
+                                        class="fo-revenue-help-btn"
+                                        data-bs-toggle="modal"
+                                        data-bs-target="#foRevenueHelpModal"
+                                        title="How Total Revenue is calculated"
+                                        aria-label="Show Total Revenue calculation instructions">
+                                    <i class="ri-question-line" aria-hidden="true"></i>
+                                </button>
+                            </div>
+                            <div id="foRevenueSummaryTable" class="fo-program-visit-table-wrap"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fo-section">
+                <div class="fo-stacked-section">
+                    <div class="fo-analysis-card">
+                        <div class="fo-analysis-head">
+                            <div>
+                                <div class="fo-analysis-title">Covered vs Non-Covered Outlet Analysis</div>
+                                <div class="fo-analysis-sub">Program Officer wise outlet coverage status</div>
+                            </div>
+                            <div class="fo-analysis-filters">
+                                <select id="foCoverageAreaOffice">
+                                    <option value="">All Area Offices</option>
+                                </select>
+                                <select id="foCoverageProgramOfficer">
+                                    <option value="">All Program Officers</option>
+                                </select>
+                                <select id="foCoverageProgram">
+                                    <option value="">Select program</option>
+                                </select>
+                                <div class="fo-product-column-menu">
+                                    <button type="button" id="foProductColumnBtn" class="fo-product-column-btn">
+                                        <i class="ri-layout-column-line"></i>
+                                        Products
+                                    </button>
+                                    <div id="foProductColumnPanel" class="fo-product-column-panel" hidden>
+                                        <div class="fo-product-column-title">Show/Hide products</div>
+                                        <div id="foProductColumnList"></div>
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        id="foCoverageResetBtn"
+                                        class="fo-product-column-btn"
+                                        title="Reset Area Office, Program Officer, Program and Product filters">
+                                    <i class="ri-refresh-line"></i>
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                        <div id="foCoverageAnalysisChartWrap" class="fo-analysis-chart">
+                            <div id="foCoverageAnalysisChart" class="fo-analysis-chart-inner"></div>
+                        </div>
+                    </div>
+                    <div class="fo-visit-card fo-visit-card-program">
+                        <div class="fo-visit-head">
+                            <div class="fo-visit-copy">
+                                <div class="fo-visit-title" id="foProgramVisitTitle">Provider Visit Analysis</div>
+                            </div>
+                            <div class="fo-program-visit-toolbar">
+                                <div class="fo-visit-filters">
+                                    <div class="fo-visit-filter-group">
+                                        <label for="foProgramVisitDivisionalOffice">Divisional Office</label>
+                                        <select id="foProgramVisitDivisionalOffice" class="fo-program-visit-select" data-placeholder="All divisional offices">
+                                            <option value="">All divisional offices</option>
+                                        </select>
+                                    </div>
+                                    <div class="fo-visit-filter-group">
+                                        <label for="foProgramVisitRegionalOffice">Regional Office</label>
+                                        <select id="foProgramVisitRegionalOffice" class="fo-program-visit-select" data-placeholder="All regional offices">
+                                            <option value="">All regional offices</option>
+                                        </select>
+                                    </div>
+                                    <div class="fo-visit-filter-group">
+                                        <label for="foProgramVisitAreaOffice">Area Office</label>
+                                        <select id="foProgramVisitAreaOffice" class="fo-program-visit-select" data-placeholder="All area offices">
+                                            <option value="">All area offices</option>
+                                        </select>
+                                    </div>
+                                    <div class="fo-visit-filter-group">
+                                        <label for="foProgramVisitProgram">Program</label>
+                                        <select id="foProgramVisitProgram" class="fo-program-visit-select" data-placeholder="All programs">
+                                            <option value="">All programs</option>
+                                        </select>
+                                    </div>
+                                </div>
+                                <button type="button"
+                                        id="foProgramVisitResetBtn"
+                                        class="fo-product-column-btn fo-program-visit-reset-btn"
+                                        title="Reset Divisional Office, Regional Office, Area Office and Program filters">
+                                    <i class="ri-refresh-line"></i>
+                                    Reset
+                                </button>
+                            </div>
+                        </div>
+                        <div id="foProgramVisitChart" class="fo-program-visit-table-wrap"></div>
+                        <div class="fo-chart-pager" data-fo-chart-pager="programVisit" hidden>
+                            <button type="button" class="fo-chart-pager-btn" data-fo-chart-page-action="prev">Previous</button>
+                            <span class="fo-chart-pager-status" data-fo-chart-page-status>0-0 of 0</span>
+                            <button type="button" class="fo-chart-pager-btn" data-fo-chart-page-action="next">Next</button>
+                        </div>
+                    </div>
+                    <div class="fo-line-card">
+                        <div class="fo-analysis-head">
+                            <div>
+                                <div class="fo-line-title">Basic vs Refresher Training</div>
+                            </div>
+                            <div class="fo-analysis-filters fo-training-toolbar">
+                                <select id="foTrainingProgram">
+                                    <option value="">Select program</option>
+                                </select>
+                                <select id="foTrainingAreaOffice">
+                                    <option value="">All Area Offices</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="foTrainingLineChart" class="fo-program-visit-table-wrap"></div>
+                    </div>
+                    <div class="fo-maa2-card">
+                        <div class="fo-maa2-head">
+                            <div>
+                                <div class="fo-maa2-title">Maa Samabesh / Pregnant Women Samabesh Report</div>
+                                <div class="fo-maa2-sub">Program Officer wise target vs achievement based on selected date range</div>
+                            </div>
+                            <div class="fo-maa2-filters">
+                                <select id="foMaaSamabeshAreaOffice" class="form-select form-select-sm fo-control">
+                                    <option value="">All Area Offices</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="fo-maa2-kpis">
+                            <div class="fo-maa2-kpi"><span>Total Target</span><strong id="foMaaSamabeshTotalTarget">0</strong></div>
+                            <div class="fo-maa2-kpi"><span>Total Achievement</span><strong id="foMaaSamabeshTotalAchievement">0</strong></div>
+                            <div class="fo-maa2-kpi"><span>Number of Participant</span><strong id="foMaaSamabeshParticipantCount">0</strong></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="fo-section">
+                <div class="fo-pair-grid">
+                    <div class="fo-pop-card" style="display:none;">
+                        <div class="fo-pop-head">
+                            <div>
+                                <div class="fo-pop-title">Valuable POP Distribution Status by Program Officer by Area Office</div>
+                                <div class="fo-pop-sub">Based on the selected date range</div>
+                            </div>
+                            <div class="fo-pop-filters">
+                                <select>
+                                    <option>Area Office</option>
+                                    <option>Dhaka-E</option>
+                                    <option>Khulna</option>
+                                    <option>Rajshahi</option>
+                                </select>
+                                <select>
+                                    <option>Program Officer</option>
+                                    <option>Md. Helal Uddin</option>
+                                    <option>Dr. Fahad Masudul Alam</option>
+                                    <option>Shamsun Nahar Lovely</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div id="foPopDistributionChart" class="fo-pop-chart"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<div class="modal fade fo-revenue-help-modal"
+     id="foRevenueHelpModal"
+     tabindex="-1"
+     aria-labelledby="foRevenueHelpModalLabel"
+     aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="foRevenueHelpModalLabel">Total Revenue Calculation Guide</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <ol class="fo-revenue-help-list">
+                    <li>
+                        <strong>By Year:</strong>
+                        Target and Achievement are shown for the selected Financial Year.
+                    </li>
+                    <li>
+                        <strong>By Month:</strong>
+                        The summary row shows the combined Target and Achievement for all months included in the selected
+                        From Date and To Date range. Expand the row to see each month's Target and Achievement separately.
+                    </li>
+                    <li>
+                        <strong>Last Day:</strong>
+                        Target is calculated by dividing the applicable monthly Target by 25 Working Days.
+                        Achievement is the sales value from the day before the current date.
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/echarts/echarts.min.js"></script>
+    <script>
+        const fieldOpFinancialYearFilter = document.getElementById('fieldOpFinancialYear');
+        const fieldOpFinancialYearUrl = '@Url.Action("GetFinancialYearDDL", "NewProjectionTarget")';
+        let FO_FINANCIAL_YEARS = [];
+
+        function getFoDefaultDateRange() {
+            const today = new Date();
+            const yyyy = today.getFullYear();
+            const pad = v => String(v).padStart(2, '0');
+            const defaultFrom = new Date(yyyy, 6, 1);
+            return {
+                fromDate: `${defaultFrom.getFullYear()}-${pad(defaultFrom.getMonth() + 1)}-${pad(defaultFrom.getDate())}`,
+                toDate: `${yyyy}-${pad(today.getMonth() + 1)}-${pad(today.getDate())}`
+            };
+        }
+
+        function setFoDefaultDateRange() {
+            const range = getFoDefaultDateRange();
+            const $from = document.getElementById('fieldOpFromDate');
+            const $to = document.getElementById('fieldOpToDate');
+            if ($from) $from.value = range.fromDate;
+            if ($to) $to.value = range.toDate;
+            if (fieldOpFinancialYearFilter) fieldOpFinancialYearFilter.value = '';
+            refreshFoFinancialYearSelect2();
+            clearFoFinancialYearDateLimits();
+        }
+
+        function initFoFinancialYearSelect2() {
+            if (!fieldOpFinancialYearFilter || !window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+            const $ddl = window.jQuery(fieldOpFinancialYearFilter);
+            if (!$ddl.hasClass('select2-hidden-accessible')) {
+                $ddl.select2({
+                    width: '100%',
+                    placeholder: $ddl.data('placeholder') || 'Select Financial Year',
+                    allowClear: true
+                });
+            }
+        }
+
+        function refreshFoFinancialYearSelect2() {
+            if (!fieldOpFinancialYearFilter || !window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+            window.jQuery(fieldOpFinancialYearFilter).trigger('change.select2');
+        }
+
+        function formatFoDateForInput(date) {
+            if (!date) return '';
+            if (typeof date === 'string') {
+                if (date.match(/^\d{4}-\d{2}-\d{2}$/)) return date;
+                const d = new Date(date);
+                if (!isNaN(d.getTime())) {
+                    const pad = v => String(v).padStart(2, '0');
+                    return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+                }
+                return '';
+            }
+            const pad = v => String(v).padStart(2, '0');
+            return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
+        }
+
+        function clearFoFinancialYearDateLimits() {
+            const $from = document.getElementById('fieldOpFromDate');
+            const $to = document.getElementById('fieldOpToDate');
+            if ($from) {
+                $from.removeAttribute('min');
+                $from.removeAttribute('max');
+            }
+            if ($to) {
+                $to.removeAttribute('min');
+                $to.removeAttribute('max');
+            }
+        }
+
+        function setFoFinancialYearDateLimits(startDate, endDate) {
+            const $from = document.getElementById('fieldOpFromDate');
+            const $to = document.getElementById('fieldOpToDate');
+            if ($from && startDate && endDate) {
+                $from.min = startDate;
+                $from.max = endDate;
+            }
+            if ($to && startDate && endDate) {
+                $to.min = startDate;
+                $to.max = endDate;
+            }
+        }
+
+        function getFoSelectedFinancialYear() {
+            const id = Number(fieldOpFinancialYearFilter.value || 0);
+            if (!id) return null;
+            const selectedFy = FO_FINANCIAL_YEARS.find(fy => Number(fy.financialYearId || fy.FinancialYearId) === id);
+            if (selectedFy) return selectedFy;
+            const selectedOption = fieldOpFinancialYearFilter.options[fieldOpFinancialYearFilter.selectedIndex];
+            if (!selectedOption) return null;
+            return {
+                financialYearId: id,
+                startDate: selectedOption.dataset.startDate || '',
+                endDate: selectedOption.dataset.endDate || ''
+            };
+        }
+
+        function getFoFinancialYearStartDate(financialYear) {
+            return financialYear.startDate
+                || financialYear.StartDate
+                || financialYear.financialYearStartDate
+                || financialYear.FinancialYearStartDate;
+        }
+
+        function getFoFinancialYearEndDate(financialYear) {
+            return financialYear.endDate
+                || financialYear.EndDate
+                || financialYear.financialYearEndDate
+                || financialYear.FinancialYearEndDate;
+        }
+
+        function applyFoFinancialYearDateRange() {
+            const selectedFy = getFoSelectedFinancialYear();
+            if (!selectedFy) {
+                clearFoFinancialYearDateLimits();
+                setFoDefaultDateRange();
+                return;
+            }
+            const startDate = formatFoDateForInput(getFoFinancialYearStartDate(selectedFy));
+            const endDate = formatFoDateForInput(getFoFinancialYearEndDate(selectedFy));
+            if (!startDate || !endDate) {
+                clearFoFinancialYearDateLimits();
+                return;
+            }
+            setFoFinancialYearDateLimits(startDate, endDate);
+            document.getElementById('fieldOpFromDate').value = startDate;
+            document.getElementById('fieldOpToDate').value = endDate;
+        }
+
+        async function loadFoFinancialYears() {
+            if (!fieldOpFinancialYearFilter) return;
+            try {
+                const response = await fetch(fieldOpFinancialYearUrl, {
+                    credentials: 'same-origin',
+                    headers: {
+                        'Accept': 'application/json',
+                        'X-Requested-With': 'XMLHttpRequest'
+                    }
+                });
+                const result = await response.json();
+                if (!result || result.success === false) return;
+                FO_FINANCIAL_YEARS = result.data || [];
+                fieldOpFinancialYearFilter.innerHTML = '<option value="">Select Financial Year</option>';
+                FO_FINANCIAL_YEARS.forEach(fy => {
+                    const id = fy.financialYearId || fy.FinancialYearId;
+                    const name = fy.financialYearName || fy.FinancialYearName || id;
+                    const startDate = formatFoDateForInput(getFoFinancialYearStartDate(fy));
+                    const endDate = formatFoDateForInput(getFoFinancialYearEndDate(fy));
+                    if (!id || !name) return;
+                    const option = document.createElement('option');
+                    option.value = id;
+                    option.textContent = name;
+                    option.dataset.startDate = startDate;
+                    option.dataset.endDate = endDate;
+                    fieldOpFinancialYearFilter.appendChild(option);
+                });
+                refreshFoFinancialYearSelect2();
+            } catch (error) {
+                console.warn('[FieldOperationDashboard] Failed to load financial years', error);
+            }
+        }
+
+        function handleFoFinancialYearChange() {
+            applyFoFinancialYearDateRange();
+        }
+
+        function initFoFinancialYearChangeHandler() {
+            if (!fieldOpFinancialYearFilter) return;
+            if (window.jQuery) {
+                window.jQuery(fieldOpFinancialYearFilter)
+                    .off('change.fieldOperationFinancialYear')
+                    .on('change.fieldOperationFinancialYear', handleFoFinancialYearChange);
+                return;
+            }
+            fieldOpFinancialYearFilter.addEventListener('change', handleFoFinancialYearChange);
+        }
+
+        function clampFoDateToFinancialYear(value) {
+            const selectedFy = getFoSelectedFinancialYear();
+            if (!selectedFy || !value) return value;
+
+            const startDate = formatFoDateForInput(getFoFinancialYearStartDate(selectedFy));
+            const endDate = formatFoDateForInput(getFoFinancialYearEndDate(selectedFy));
+            if (startDate && value < startDate) return startDate;
+            if (endDate && value > endDate) return endDate;
+            return value;
+        }
+
+        function handleFoDateFilterChange() {
+            const $from = document.getElementById('fieldOpFromDate');
+            const $to = document.getElementById('fieldOpToDate');
+            if (!$from || !$to) return;
+
+            $from.value = clampFoDateToFinancialYear($from.value);
+            $to.value = clampFoDateToFinancialYear($to.value);
+            if ($from.value && $to.value && $from.value > $to.value) {
+                const fromDate = $from.value;
+                $from.value = $to.value;
+                $to.value = fromDate;
+            }
+        }
+
+        function parseFoDateInputValue(value) {
+            if (!value) return null;
+            const parts = value.split('-').map(Number);
+            if (parts.length !== 3 || parts.some(isNaN)) return null;
+            return new Date(parts[0], parts[1] - 1, parts[2]);
+        }
+
+        function getFoSelectedMonthCount() {
+            let fromDate = parseFoDateInputValue($('#fieldOpFromDate').val());
+            let toDate = parseFoDateInputValue($('#fieldOpToDate').val());
+
+            if (!fromDate || !toDate) return 12;
+            if (fromDate > toDate) {
+                const temp = fromDate;
+                fromDate = toDate;
+                toDate = temp;
+            }
+
+            const monthCount = ((toDate.getFullYear() - fromDate.getFullYear()) * 12)
+                + (toDate.getMonth() - fromDate.getMonth()) + 1;
+
+            return Math.max(1, Math.min(12, monthCount));
+        }
+
+        function prorateFoAnnualTarget(value, selectedMonthCount) {
+            return (Number(value || 0) / 12) * selectedMonthCount;
+        }
+
+        setFoDefaultDateRange();
+
+        const FO_CHART_PAGE_SIZE = 10;
+        const foChartPagingState = {
+            product: 0,
+            programVisit: 0
+        };
+        const foTargetChartData = {
+            product: null
+        };
+        let foProgramVisitChartData = null;
+        let foCoverageRows = [];
+        let foCoverageProductColumns = [];
+        let foSelectedCoverageProductKeys = new Set();
+        let foCoverageProductSelectionInitialized = false;
+        const foTargetChartConfigs = {
+            product: {
+                elId: 'foProductChart',
+                emptyMessage: 'No product data found.',
+                includeTarget: true,
+                showLegend: true,
+                chartHeight: 286,
+                gridBottom: 50,
+                axisLabelMargin: 10,
+                barWidth: 36,
+                barMaxWidth: 42,
+                barGap: '4%',
+                barCategoryGap: '46%',
+                responsivePageSizes: [
+                    { maxWidth: 1180, pageSize: 6 },
+                    { maxWidth: 1500, pageSize: 8 }
+                ]
+            }
+        };
+
+        function getFoChartPageSize(chartKey) {
+            const config = foTargetChartConfigs[chartKey] || {};
+            const baseSize = Number.isFinite(Number(config.pageSize)) && Number(config.pageSize) > 0
+                ? Number(config.pageSize)
+                : FO_CHART_PAGE_SIZE;
+            const responsiveSizes = Array.isArray(config.responsivePageSizes)
+                ? config.responsivePageSizes
+                : [];
+
+            if (!responsiveSizes.length) return baseSize;
+
+            const chartEl = config.elId ? document.getElementById(config.elId) : null;
+            const width = chartEl && chartEl.clientWidth
+                ? chartEl.clientWidth
+                : window.innerWidth;
+            const match = responsiveSizes
+                .slice()
+                .sort((a, b) => Number(a.maxWidth || 0) - Number(b.maxWidth || 0))
+                .find(item => width <= Number(item.maxWidth || 0));
+            const pageSize = match ? Number(match.pageSize) : baseSize;
+
+            return Number.isFinite(pageSize) && pageSize > 0 ? pageSize : baseSize;
+        }
+
+        const foAreaOffices = [
+            'Dhaka-E',
+            'Khulna-S',
+            'Paba',
+            'Sadar',
+            'Daudkandi',
+            'Muktagacha'
+        ];
+        const foDefaultAreaOffice = foAreaOffices[0];
+        const foProductLabels = [
+            'Soma-Ject',
+            'MoniMix',
+            'MoniMix Plus',
+            'SMC Zinc',
+            'Vermicid',
+            'Fullcare',
+            'Forbon'
+        ];
+        const foTargetAchievementData = {
+            product: {
+                'Dhaka-E': { target: [520, 460, 430, 390, 360, 340, 310], achievement: [485, 420, 388, 352, 330, 308, 278] },
+                'Khulna-S': { target: [420, 385, 360, 325, 298, 284, 260], achievement: [390, 352, 328, 294, 270, 251, 232] },
+                'Paba': { target: [380, 350, 332, 305, 276, 258, 240], achievement: [332, 314, 296, 272, 240, 226, 211] },
+                'Sadar': { target: [330, 302, 288, 264, 238, 222, 205], achievement: [278, 271, 255, 231, 208, 195, 180] },
+                'Daudkandi': { target: [410, 378, 356, 326, 294, 280, 262], achievement: [362, 344, 320, 292, 261, 248, 230] },
+                'Muktagacha': { target: [300, 278, 262, 240, 218, 205, 190], achievement: [262, 248, 232, 214, 194, 181, 166] }
+            },
+            revenue: {
+                'Dhaka-E': { target: [820, 760, 720, 680, 630, 590, 550], achievement: [765, 705, 662, 622, 580, 540, 498] },
+                'Khulna-S': { target: [690, 648, 610, 580, 534, 500, 468], achievement: [612, 590, 552, 522, 478, 452, 426] },
+                'Paba': { target: [640, 606, 570, 536, 498, 462, 432], achievement: [562, 548, 516, 482, 444, 416, 388] },
+                'Sadar': { target: [560, 520, 492, 462, 430, 398, 372], achievement: [432, 470, 444, 410, 382, 350, 326] },
+                'Daudkandi': { target: [700, 660, 624, 590, 548, 512, 480], achievement: [622, 612, 578, 542, 500, 466, 438] },
+                'Muktagacha': { target: [520, 490, 460, 428, 396, 370, 344], achievement: [448, 438, 410, 382, 354, 330, 308] }
+            },
+            coverage: {
+                'Dhaka-E': { target: [640, 602, 570, 540, 508, 480, 450], achievement: [598, 560, 532, 500, 470, 442, 416] },
+                'Khulna-S': { target: [520, 490, 468, 440, 412, 388, 362], achievement: [468, 452, 430, 398, 374, 350, 326] },
+                'Paba': { target: [480, 456, 432, 404, 380, 358, 334], achievement: [422, 410, 394, 362, 338, 320, 296] },
+                'Sadar': { target: [410, 392, 370, 348, 326, 304, 286], achievement: [312, 330, 344, 318, 296, 278, 258] },
+                'Daudkandi': { target: [540, 510, 486, 458, 432, 406, 380], achievement: [462, 448, 432, 402, 378, 354, 332] },
+                'Muktagacha': { target: [420, 396, 374, 350, 328, 308, 290], achievement: [362, 348, 334, 310, 288, 270, 252] }
+            }
+        };
+
+        function escapeFoHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function getFoValue(row, key) {
+            if (!row || !key) return null;
+            if (row[key] !== undefined && row[key] !== null) return row[key];
+            const target = String(key).toLowerCase();
+            const hit = Object.keys(row).find(k => String(k).toLowerCase() === target);
+            return hit ? row[hit] : null;
+        }
+
+        function getFoFirstValue(row) {
+            const keys = Array.prototype.slice.call(arguments, 1);
+            for (let i = 0; i < keys.length; i += 1) {
+                const value = getFoValue(row, keys[i]);
+                if (value !== null && value !== undefined && String(value).trim() !== '') {
+                    return value;
+                }
+            }
+
+            return '';
+        }
+
+        function formatFoNumber(value) {
+            const n = Number(value || 0);
+            return Number.isFinite(n) ? n.toLocaleString(undefined, { maximumFractionDigits: 2 }) : '0';
+        }
+
+        function formatFoWholeNumber(value) {
+            const n = Number(value || 0);
+            return Number.isFinite(n) ? Math.round(n).toLocaleString('en-US') : '0';
+        }
+
+        function formatFoCompactAxisNumber(value) {
+            const n = Number(value || 0);
+            if (!Number.isFinite(n)) return '0';
+
+            const sign = n < 0 ? '-' : '';
+            const abs = Math.abs(n);
+            const trim = v => Number.isInteger(v) ? String(v) : v.toFixed(1).replace(/\.0$/, '');
+
+            if (abs >= 1000000) return `${sign}${trim(abs / 1000000)}M`;
+            if (abs >= 1000) return `${sign}${trim(abs / 1000)}K`;
+            return `${n}`;
+        }
+
+        function normalizeFoUnit(value) {
+            return (value || '').toString().replace(/\s+/g, ' ').trim();
+        }
+
+        function getFoTrailingUnit(label) {
+            const match = /\(([^()]+)\)\s*$/.exec((label || '').toString());
+            return match && match[1] ? normalizeFoUnit(match[1]) : '';
+        }
+
+        function appendFoUnitToProductLabel(label, unit) {
+            const productLabel = (label || '').toString().replace(/\s+/g, ' ').trim();
+            const normalizedUnit = normalizeFoUnit(unit);
+            if (!productLabel || !normalizedUnit || getFoTrailingUnit(productLabel)) {
+                return productLabel;
+            }
+
+            return `${productLabel} (${normalizedUnit})`;
+        }
+
+        function getFoRowUnit(row) {
+            return normalizeFoUnit(getFoFirstValue(
+                row,
+                'unit',
+                'Unit',
+                'uom',
+                'Uom',
+                'UOM',
+                'uomName',
+                'UomName',
+                'UOMName',
+                'baseUnit',
+                'BaseUnit',
+                'baseUom',
+                'BaseUom',
+                'BaseUOM',
+                'baseUnitName',
+                'BaseUnitName'
+            ));
+        }
+
+        function getFoProductChartLabel(row) {
+            const productName = (getFoFirstValue(row, 'productName', 'ProductName', 'product', 'Product') || '').toString().trim();
+            const productCode = (getFoFirstValue(row, 'productCode', 'ProductCode') || '').toString().trim();
+            const label = productName || productCode;
+            return appendFoUnitToProductLabel(label, getFoRowUnit(row));
+        }
+
+        function getFoChartLabelUnit(label) {
+            return getFoTrailingUnit(label);
+        }
+
+        function getFoPagedSlice(labels, datasetCollections, chartKey) {
+            const sourceLabels = Array.isArray(labels) ? labels : [];
+            const total = sourceLabels.length;
+            const pageSize = getFoChartPageSize(chartKey);
+            const totalPages = total > 0 ? Math.ceil(total / pageSize) : 1;
+            const currentPage = Math.min(Math.max(foChartPagingState[chartKey] || 0, 0), totalPages - 1);
+            const startIndex = currentPage * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            foChartPagingState[chartKey] = currentPage;
+
+            return {
+                labels: sourceLabels.slice(startIndex, endIndex),
+                datasets: (datasetCollections || []).map(function (values) {
+                    return Array.isArray(values) ? values.slice(startIndex, endIndex) : [];
+                }),
+                total: total,
+                currentPage: currentPage,
+                totalPages: totalPages,
+                startIndex: startIndex,
+                endIndex: endIndex
+            };
+        }
+
+        function updateFoChartPager(chartKey, pageInfo) {
+            const pager = document.querySelector(`[data-fo-chart-pager="${chartKey}"]`);
+            if (!pager || !pageInfo) return;
+
+            const prevButton = pager.querySelector('[data-fo-chart-page-action="prev"]');
+            const nextButton = pager.querySelector('[data-fo-chart-page-action="next"]');
+            const status = pager.querySelector('[data-fo-chart-page-status]');
+            const hasRows = pageInfo.total > 0;
+
+            if (status) {
+                status.textContent = hasRows
+                    ? `${pageInfo.startIndex + 1}-${pageInfo.endIndex} of ${pageInfo.total}`
+                    : '0-0 of 0';
+            }
+
+            if (prevButton) {
+                prevButton.disabled = !hasRows || pageInfo.currentPage <= 0;
+            }
+
+            if (nextButton) {
+                nextButton.disabled = !hasRows || pageInfo.currentPage >= pageInfo.totalPages - 1;
+            }
+
+            pager.hidden = chartKey === 'programVisit'
+                ? !hasRows
+                : pageInfo.total <= getFoChartPageSize(chartKey);
+        }
+
+        function clearFoChartPager(chartKey) {
+            updateFoChartPager(chartKey, {
+                total: 0,
+                currentPage: 0,
+                totalPages: 1,
+                startIndex: 0,
+                endIndex: 0
+            });
+        }
+
+        function resetFoChartPaging() {
+            Object.keys(foChartPagingState).forEach(function (chartKey) {
+                foChartPagingState[chartKey] = 0;
+            });
+        }
+
+        function setFoTargetChartData(chartKey, labels, targetData, achievementData) {
+            foTargetChartData[chartKey] = {
+                labels: Array.isArray(labels) ? labels : [],
+                target: Array.isArray(targetData) ? targetData : [],
+                achievement: Array.isArray(achievementData) ? achievementData : []
+            };
+            renderFoTargetChartFromCache(chartKey);
+        }
+
+        function renderFoTargetChartFromCache(chartKey) {
+            const config = foTargetChartConfigs[chartKey];
+            const chartData = foTargetChartData[chartKey];
+            if (!config) return;
+
+            if (!chartData || !chartData.labels.length) {
+                showFoChartMessage(config.elId, config.emptyMessage);
+                clearFoChartPager(chartKey);
+                return;
+            }
+
+            const includeTarget = config.includeTarget !== false;
+            const page = getFoPagedSlice(
+                chartData.labels,
+                includeTarget
+                    ? [chartData.target, chartData.achievement]
+                    : [chartData.achievement],
+                chartKey
+            );
+
+            renderFoChart(
+                config.elId,
+                page.labels,
+                includeTarget ? page.datasets[0] : [],
+                includeTarget ? page.datasets[1] : page.datasets[0],
+                null,
+                true,
+                {
+                    includeTarget: includeTarget,
+                    showLegend: config.showLegend !== false,
+                    chartHeight: config.chartHeight,
+                    gridBottom: config.gridBottom,
+                    axisLabelMargin: config.axisLabelMargin,
+                    barWidth: config.barWidth,
+                    barMaxWidth: config.barMaxWidth,
+                    barGap: config.barGap,
+                    barCategoryGap: config.barCategoryGap
+                }
+            );
+            updateFoChartPager(chartKey, page);
+        }
+
+        function changeFoChartPage(chartKey, direction) {
+            if (!Object.prototype.hasOwnProperty.call(foChartPagingState, chartKey)) return;
+            foChartPagingState[chartKey] = Math.max(0, (foChartPagingState[chartKey] || 0) + direction);
+            if (chartKey === 'programVisit') {
+                renderProgramVisitChartFromCache();
+                return;
+            }
+            renderFoTargetChartFromCache(chartKey);
+        }
+
+        function initializeFoChartPagers() {
+            document.querySelectorAll('[data-fo-chart-pager]').forEach(function (pager) {
+                pager.addEventListener('click', function (event) {
+                    const button = event.target.closest('button[data-fo-chart-page-action]');
+                    if (!button) return;
+
+                    const chartKey = pager.getAttribute('data-fo-chart-pager');
+                    const action = button.getAttribute('data-fo-chart-page-action');
+                    changeFoChartPage(chartKey, action === 'next' ? 1 : -1);
+                });
+            });
+        }
+
+        function getFoDashboardQueryParams() {
+            return {
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null
+            };
+        }
+
+        function showFoProviderCountMessage(gridSelector, message) {
+            const label = message || 'No data found.';
+            const value = label === 'Loading' ? '...' : '0';
+            $(gridSelector).html(`<div class="fo-kpi-cell fo-kpi-cell-empty"><span>${escapeFoHtml(label)}</span><strong>${value}</strong></div>`);
+        }
+
+        function renderFoProviderCounts(gridSelector, rows) {
+            if (!Array.isArray(rows) || !rows.length) {
+                showFoProviderCountMessage(gridSelector, 'No data found.');
+                return;
+            }
+
+            const html = rows.map(function (row) {
+                if (isFoExcludedProgram(row)) return '';
+                const programName = getFoProgramName(row);
+                if (!programName) return '';
+                const activeCount = getFoProviderCount(row);
+                return `<div class="fo-kpi-cell"><span>${escapeFoHtml(programName)}</span><strong>${escapeFoHtml(formatFoNumber(activeCount))}</strong></div>`;
+            }).filter(Boolean).join('');
+
+            if (!html) {
+                showFoProviderCountMessage(gridSelector, 'No data found.');
+                return;
+            }
+
+            $(gridSelector).html(html);
+        }
+
+        function getFoProgramName(row) {
+            return String(getFoValue(row, 'ProgramShortName') || '').trim();
+        }
+
+        function getFoProviderCount(row) {
+            const n = Number(getFoValue(row, 'ActiveCount') || 0);
+            return Number.isFinite(n) ? n : 0;
+        }
+
+        const foExcludedProgramNames = new Set([
+            'clinic and pharmacy',
+            'community mobilization',
+            'telejiggasha'
+        ]);
+
+        function isFoExcludedProgram(row) {
+            const programName = String(getFoValue(row, 'ProgramName') || '').trim().toLowerCase();
+            return foExcludedProgramNames.has(programName);
+        }
+
+        function showFoDropoutProviderMessage(message) {
+            showFoProviderCountMessage('#foDropoutProviderGrid', message);
+            updateFoDropoutProviderTotal(0);
+        }
+
+        function showFoActiveProviderMessage(message) {
+            showFoProviderCountMessage('#foActiveProviderGrid', message);
+            updateFoActiveProviderTotal(0);
+        }
+
+        function updateFoActiveProviderTotal(total) {
+            $('#foActiveProviderTotal strong').text(formatFoNumber(total));
+        }
+
+        function updateFoDropoutProviderTotal(total) {
+            $('#foDropoutProviderTotal strong').text(formatFoNumber(total));
+        }
+
+        function getFoProviderRowsTotal(rows) {
+            return Array.isArray(rows)
+                ? rows.reduce(function (sum, row) {
+                    if (isFoExcludedProgram(row) || !getFoProgramName(row)) return sum;
+                    return sum + getFoProviderCount(row);
+                }, 0)
+                : 0;
+        }
+
+        function renderFoDropoutProviderCounts(rows) {
+            renderFoProviderCounts('#foDropoutProviderGrid', rows);
+            updateFoDropoutProviderTotal(getFoProviderRowsTotal(rows));
+        }
+
+        function renderFoActiveProviderCounts(rows) {
+            renderFoProviderCounts('#foActiveProviderGrid', rows);
+            updateFoActiveProviderTotal(getFoProviderRowsTotal(rows));
+        }
+
+        function loadFoDashboardData() {
+            showFoDropoutProviderMessage('Loading');
+            showFoActiveProviderMessage('Loading');
+
+            return $.get('@Url.Action("GetFieldOperationDashboardData", "FieldOperation")', getFoDashboardQueryParams())
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        showFoDropoutProviderMessage((res && res.message) || 'Failed to load data.');
+                        showFoActiveProviderMessage((res && res.message) || 'Failed to load data.');
+                        return;
+                    }
+
+                    const data = res.data || {};
+                    const dropoutRows = getFoValue(data, 'ProgramWiseDropoutProviderCounts') || [];
+                    const activeRows = getFoValue(data, 'ProgramWiseActiveProviderCounts') || [];
+                    renderFoDropoutProviderCounts(dropoutRows);
+                    renderFoActiveProviderCounts(activeRows);
+                })
+                .fail(function () {
+                    showFoDropoutProviderMessage('Failed to load data.');
+                    showFoActiveProviderMessage('Failed to load data.');
+                });
+        }
+
+        function reloadFoDynamicSections() {
+            loadFoDashboardData();
+            renderFoTargetAchievementCards();
+            loadFoCoverageAnalysisData();
+            loadFoTrainingData();
+            loadFoProgramVisitData();
+            loadFoMaaSamabeshSummary();
+        }
+
+        function initFoTargetOfficeSelect2() {
+            if (!$.fn.select2) return;
+            $('.fo-target-office-select').each(function () {
+                const $ddl = $(this);
+                $ddl.select2({
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: $ddl.data('placeholder') || ''
+                });
+            });
+        }
+
+        function clearFoTargetRegionalOffice() {
+            $('#foTargetRegionalOffice')
+                .empty()
+                .append('<option value="">All regional offices</option>');
+            if ($.fn.select2) $('#foTargetRegionalOffice').trigger('change.select2');
+        }
+
+        function clearFoTargetAreaOffice() {
+            $('#foTargetAreaOffice')
+                .empty()
+                .append('<option value="">All area offices</option>');
+            if ($.fn.select2) $('#foTargetAreaOffice').trigger('change.select2');
+        }
+
+        function loadFoTargetPoFoDropdown() {
+            const $ddl = $('#foTargetPoFo');
+            $ddl.empty().append('<option value="">All PO/FO</option>');
+            $ddl.append('<option value="OS">Other sales</option>');
+
+            return $.get('@Url.Action("GetPoFoDropdown", "FieldOperation")', function (res) {
+                if (res && res.success && res.data) {
+                    const seenUserIds = new Set();
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+                        const id = item.userId ?? item.UserId;
+                        const name = item.userName ?? item.UserName ?? '';
+                        const designationName = item.designationName ?? item.DesignationName ?? '';
+                        if (!id || !name) return;
+                        if (seenUserIds.has(String(id))) return;
+                        seenUserIds.add(String(id));
+                        const text = designationName ? `${name} (${designationName})` : name;
+                        $ddl.append(`<option value="${id}">${escapeFoHtml(text)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            });
+        }
+
+        function loadFoTargetDivisionalOffices() {
+            const $ddl = $('#foTargetDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+
+            return $.get('@Url.Action("GetDivisionalDropdown", "RegionalOffice")', function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+                        const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                        const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeFoHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            });
+        }
+
+        function loadFoTargetRegionalOffices(divisionalId) {
+            const $ddl = $('#foTargetRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+
+            return $.get('@Url.Action("GetByDivisional", "RegionalOffice")',
+                { divisionalOfficeId: divisionalId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+                            const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                            const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                            if (!id) return;
+                            $ddl.append(`<option value="${id}">${escapeFoHtml(name)}</option>`);
+                        });
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                });
+        }
+
+        function loadFoTargetAreaOffices(regionalId) {
+            const $ddl = $('#foTargetAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+
+            return $.get('@Url.Action("GetAreaOfficeDropdown", "AreaOffice")',
+                { regionalOfficeId: regionalId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+                            const id = item.areaOfficeId ?? item.AreaOfficeId;
+                            const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                            if (!id) return;
+                            $ddl.append(`<option value="${id}" data-area-name="${escapeFoHtml(name)}">${escapeFoHtml(name)}</option>`);
+                        });
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                });
+        }
+
+        function getFoTargetAreaName() {
+            const $selectedArea = $('#foTargetAreaOffice option:selected');
+            const areaName = ($selectedArea.data('area-name') || $selectedArea.text() || '').trim();
+            return foTargetAchievementData.product[areaName] ? areaName : foDefaultAreaOffice;
+        }
+
+        function bindFoTargetOfficeFilters() {
+            $('#foTargetPoFo').on('change', renderFoTargetAchievementCards);
+
+            $('#foTargetDivisionalOffice').on('change', function () {
+                const divisionalId = $(this).val();
+                clearFoTargetRegionalOffice();
+                clearFoTargetAreaOffice();
+                if (divisionalId) loadFoTargetRegionalOffices(divisionalId);
+                renderFoTargetAchievementCards();
+            });
+
+            $('#foTargetRegionalOffice').on('change', function () {
+                const regionalId = $(this).val();
+                clearFoTargetAreaOffice();
+                if (regionalId) loadFoTargetAreaOffices(regionalId);
+                renderFoTargetAchievementCards();
+            });
+
+            $('#foTargetAreaOffice').on('change', renderFoTargetAchievementCards);
+            $('#btnFoTargetSearch').on('click', renderFoTargetAchievementCards);
+        }
+
+        function initFoTargetOfficeFilters() {
+            initFoTargetOfficeSelect2();
+            bindFoTargetOfficeFilters();
+            clearFoTargetRegionalOffice();
+            clearFoTargetAreaOffice();
+            loadFoTargetPoFoDropdown();
+            loadFoTargetDivisionalOffices();
+        }
+
+        function getFoWrappedAxisLabel(value) {
+            const text = String(value || '').trim();
+            if (!text) return '';
+
+            const maxLineLength = 11;
+            const maxLines = 2;
+            const words = text.split(/\s+/);
+            const lines = [];
+            let currentLine = '';
+
+            words.forEach(function (word) {
+                if (!word) return;
+
+                if (word.length > maxLineLength) {
+                    if (currentLine) {
+                        lines.push(currentLine);
+                        currentLine = '';
+                    }
+
+                    for (let i = 0; i < word.length; i += maxLineLength) {
+                        lines.push(word.substring(i, i + maxLineLength));
+                    }
+                    return;
+                }
+
+                const nextLine = currentLine ? `${currentLine} ${word}` : word;
+                if (nextLine.length > maxLineLength) {
+                    if (currentLine) lines.push(currentLine);
+                    currentLine = word;
+                } else {
+                    currentLine = nextLine;
+                }
+            });
+
+            if (currentLine) lines.push(currentLine);
+            if (lines.length <= maxLines) {
+                return lines.join('\n');
+            }
+
+            const firstLine = lines[0];
+            const secondLine = lines.slice(1).join(' ');
+            const compactSecondLine = secondLine.length > maxLineLength * 2
+                ? `${secondLine.substring(0, (maxLineLength * 2) - 1).trim()}…`
+                : secondLine;
+
+            return [firstLine, compactSecondLine].join('\n');
+        }
+
+        function renderFoChart(elId, labels, targetData, achData, suffix, shortenLabels, chartOptions) {
+            const el = document.getElementById(elId);
+            if (!el || typeof echarts === 'undefined') return;
+
+            let chart = echarts.getInstanceByDom(el);
+            if (!chart) {
+                chart = echarts.init(el);
+            } else {
+                chart.clear();
+            }
+
+            const shouldShortenLabels = !!shortenLabels;
+            const safeSuffix = suffix || '';
+            const options = chartOptions || {};
+            const includeTarget = options.includeTarget !== false;
+            const showLegend = options.showLegend !== false && includeTarget;
+            const chartHeight = Number(options.chartHeight);
+            const gridBottom = Number.isFinite(Number(options.gridBottom))
+                ? Number(options.gridBottom)
+                : (shouldShortenLabels ? 48 : 28);
+            const axisLabelMargin = Number.isFinite(Number(options.axisLabelMargin))
+                ? Number(options.axisLabelMargin)
+                : (shouldShortenLabels ? 12 : 8);
+            const barWidth = Number.isFinite(Number(options.barWidth))
+                ? Number(options.barWidth)
+                : 48;
+            const barMaxWidth = Number.isFinite(Number(options.barMaxWidth))
+                ? Number(options.barMaxWidth)
+                : 54;
+            const barGap = options.barGap || '8%';
+            const barCategoryGap = options.barCategoryGap || '38%';
+
+            el.style.height = Number.isFinite(chartHeight) && chartHeight > 0
+                ? `${chartHeight}px`
+                : '';
+
+            const foBarValueLabel = {
+                show: true,
+                position: 'top',
+                distance: 4,
+                color: '#475569',
+                fontSize: 11,
+                fontWeight: 600,
+                lineHeight: 13,
+                formatter: function (params) {
+                    const value = Number(params.value || 0);
+                    if (!Number.isFinite(value)) return '';
+
+                    const unit = getFoChartLabelUnit(params.name);
+                    return [`${formatFoWholeNumber(value)}${safeSuffix}`, unit].filter(Boolean).join('\n');
+                }
+            };
+            const series = [];
+
+            if (includeTarget) {
+                series.push({
+                    name: 'Target',
+                    type: 'bar',
+                    barWidth: barWidth,
+                    barMaxWidth: barMaxWidth,
+                    barGap: barGap,
+                    barCategoryGap: barCategoryGap,
+                    label: foBarValueLabel,
+                    labelLayout: { hideOverlap: true },
+                    itemStyle: { color: '#2f6eb6', borderRadius: [6, 6, 0, 0] },
+                    data: targetData
+                });
+            }
+
+            series.push({
+                name: 'Achievement',
+                type: 'bar',
+                barWidth: barWidth,
+                barMaxWidth: barMaxWidth,
+                barGap: barGap,
+                barCategoryGap: barCategoryGap,
+                label: foBarValueLabel,
+                labelLayout: { hideOverlap: true },
+                itemStyle: { color: '#f28b2c', borderRadius: [6, 6, 0, 0] },
+                data: achData
+            });
+
+            chart.setOption({
+                grid: {
+                    left: 12,
+                    right: 6,
+                    top: showLegend ? 58 : 40,
+                    bottom: gridBottom,
+                    containLabel: true
+                },
+                tooltip: {
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: function (params) {
+                        const title = params[0]?.axisValue || params[0]?.name || '';
+                        const lines = [escapeFoHtml(title)];
+                        const unit = getFoChartLabelUnit(title);
+
+                        params.forEach(function (item) {
+                            lines.push(
+                                `${item.marker}${escapeFoHtml(item.seriesName)}: ${escapeFoHtml(formatFoNumber(item.value))}${escapeFoHtml(safeSuffix)}${unit ? ' ' + escapeFoHtml(unit) : ''}`
+                            );
+                        });
+
+                        return lines.join('<br/>');
+                    }
+                },
+                legend: {
+                    show: showLegend,
+                    top: 0,
+                    right: 8,
+                    textStyle: { color: '#3b526f', fontWeight: 600 }
+                },
+                xAxis: {
+                    type: 'category',
+                    data: labels,
+                    axisLabel: {
+                        color: '#5c6f8a',
+                        fontSize: 10,
+                        rotate: 0,
+                        interval: 0,
+                        hideOverlap: false,
+                        margin: axisLabelMargin,
+                        align: 'center',
+                        lineHeight: 13,
+                        formatter: value => shouldShortenLabels ? getFoWrappedAxisLabel(value) : value
+                    },
+                    axisLine: { lineStyle: { color: '#d7e3f2' } }
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLabel: {
+                        color: '#5c6f8a',
+                        formatter: value => `${formatFoCompactAxisNumber(value)}${safeSuffix}`
+                    },
+                    splitLine: { lineStyle: { color: '#eef2f7' } }
+                },
+                series: series
+            }, true);
+
+            chart.resize();
+
+            if (!el.dataset.foResizeBound) {
+                window.addEventListener('resize', function () {
+                    const activeChart = echarts.getInstanceByDom(el);
+                    if (activeChart) activeChart.resize();
+                });
+
+                el.dataset.foResizeBound = 'true';
+            }
+        }
+
+        function showFoChartMessage(elId, message) {
+            const el = document.getElementById(elId);
+            if (!el) return;
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(el);
+                if (chart) chart.dispose();
+            }
+            el.innerHTML = `<div class="text-muted fw-semibold">${escapeFoHtml(message || 'No data found.')}</div>`;
+        }
+
+        function getFoProductQueryParams() {
+            const selectedOfficerId = $('#foTargetPoFo').val();
+            return {
+                divisionalOfficeId: $('#foTargetDivisionalOffice').val() || null,
+                regionalOfficeId: $('#foTargetRegionalOffice').val() || null,
+                areaOfficeId: $('#foTargetAreaOffice').val() || null,
+                officerId: selectedOfficerId || null,
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null
+            };
+        }
+
+        function loadFoProductTargetAchievement() {
+            showFoChartMessage('foProductChart', 'Loading...');
+            clearFoChartPager('product');
+
+            return $.get('@Url.Action("GetProductTargetAchievement", "FieldOperation")', getFoProductQueryParams())
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        showFoChartMessage('foProductChart', (res && res.message) || 'Failed to load product data.');
+                        clearFoChartPager('product');
+                        return;
+                    }
+
+                    const rows = res.data || [];
+                    if (!rows.length) {
+                        showFoChartMessage('foProductChart', 'No product data found.');
+                        clearFoChartPager('product');
+                        return;
+                    }
+
+                    const labels = rows.map(function (row) {
+                        return getFoProductChartLabel(row);
+                    });
+                    const selectedMonthCount = getFoSelectedMonthCount();
+                    const targetData = rows.map(function (row) {
+                        const annualTarget = Number(row.targetAmount ?? row.TargetAmount ?? 0);
+                        return Math.round(prorateFoAnnualTarget(annualTarget, selectedMonthCount));
+                    });
+                    const achievementData = rows.map(function (row) {
+                        return Math.round(Number(row.achievementAmount ?? row.AchievementAmount ?? 0));
+                    });
+
+                    setFoTargetChartData('product', labels, targetData, achievementData);
+                })
+                .fail(function () {
+                    showFoChartMessage('foProductChart', 'Failed to load product data.');
+                    clearFoChartPager('product');
+                });
+        }
+
+        function loadFoRevenueTargetAchievement() {
+            showFoRevenueSummaryMessage('Loading...');
+
+            const revenueQuery = {
+                financialYearId: $('#fieldOpFinancialYear').val() || null,
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null
+            };
+
+            return $.get('@Url.Action("GetRevenueTargetAchievement", "FieldOperation")', revenueQuery)
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        showFoRevenueSummaryMessage((res && res.message) || 'Failed to load revenue data.');
+                        return;
+                    }
+
+                    const rows = res.data || [];
+                    if (!rows.length) {
+                        showFoRevenueSummaryMessage('No revenue data found.');
+                        return;
+                    }
+
+                    renderFoRevenueSummaryTable(rows);
+                })
+                .fail(function () {
+                    showFoRevenueSummaryMessage('Failed to load revenue data.');
+                });
+        }
+
+        function showFoRevenueSummaryMessage(message) {
+            const el = document.getElementById('foRevenueSummaryTable');
+            if (!el) return;
+            el.innerHTML = `<div class="text-muted fw-semibold d-flex align-items-center justify-content-center p-4">${escapeFoHtml(message || 'No data found.')}</div>`;
+        }
+
+        function renderFoRevenueSummaryTable(rows) {
+            const el = document.getElementById('foRevenueSummaryTable');
+            if (!el) return;
+
+            const displayRows = (rows || []).filter(function (row) {
+                return row && (row.description ?? row.Description);
+            });
+
+            const yearRows = displayRows.filter(function (item) {
+                return String(item.description ?? item.Description ?? '').trim().toLowerCase() === 'by year';
+            });
+            const lastDayRows = displayRows.filter(function (item) {
+                return String(item.description ?? item.Description ?? '').trim().toLowerCase() === 'last day';
+            });
+            const monthRows = displayRows.filter(function (item) {
+                const description = String(item.description ?? item.Description ?? '').trim().toLowerCase();
+                return description !== 'by year' && description !== 'last day';
+            });
+
+            const renderRevenueRow = function (item, rowClass, hidden) {
+                const label = item.description ?? item.Description ?? '';
+                const target = Number(item.targetQty ?? item.TargetQty ?? 0);
+                const achievement = Number(item.achievementQty ?? item.AchievementQty ?? 0);
+                return `<tr${rowClass ? ` class="${rowClass}"` : ''}${hidden ? ' hidden' : ''}>
+                    <td>${escapeFoHtml(label)}</td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(target))}</td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(achievement))}</td>
+                </tr>`;
+            };
+
+            const monthTarget = monthRows.reduce(function (sum, item) {
+                return sum + Number(item.targetQty ?? item.TargetQty ?? 0);
+            }, 0);
+            const monthAchievement = monthRows.reduce(function (sum, item) {
+                return sum + Number(item.achievementQty ?? item.AchievementQty ?? 0);
+            }, 0);
+
+            const monthSummaryRow = monthRows.length
+                ? `<tr class="fo-revenue-month-summary" data-fo-revenue-month-toggle>
+                    <td>
+                        <button type="button"
+                                class="fo-revenue-month-toggle"
+                                aria-expanded="false"
+                                aria-controls="foRevenueMonthDetails">
+                            <i class="ri-arrow-right-s-line" aria-hidden="true"></i>
+                            <span>By Month</span>
+                        </button>
+                    </td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(monthTarget))}</td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(monthAchievement))}</td>
+                </tr>`
+                : '';
+
+            const tableRows = [
+                yearRows.map(function (item) { return renderRevenueRow(item); }).join(''),
+                monthSummaryRow,
+                monthRows.map(function (item) {
+                    return renderRevenueRow(item, 'fo-revenue-month-detail', true);
+                }).join(''),
+                lastDayRows.map(function (item) { return renderRevenueRow(item); }).join('')
+            ].join('');
+
+            el.innerHTML = `<table class="fo-program-visit-table fo-revenue-summary-table">
+                <colgroup>
+                    <col>
+                    <col>
+                    <col>
+                </colgroup>
+                <thead>
+                    <tr>
+                        <th>Description</th>
+                        <th class="text-end">Total Target</th>
+                        <th class="text-end">Achievement</th>
+                    </tr>
+                </thead>
+                <tbody id="foRevenueMonthDetails">${tableRows}</tbody>
+            </table>`;
+
+            const summaryRow = el.querySelector('[data-fo-revenue-month-toggle]');
+            if (summaryRow) {
+                const toggleButton = summaryRow.querySelector('.fo-revenue-month-toggle');
+                summaryRow.addEventListener('click', function () {
+                    const shouldExpand = toggleButton.getAttribute('aria-expanded') !== 'true';
+                    toggleButton.setAttribute('aria-expanded', String(shouldExpand));
+                    el.querySelectorAll('.fo-revenue-month-detail').forEach(function (row) {
+                        row.hidden = !shouldExpand;
+                    });
+                });
+            }
+        }
+
+        function renderFoTargetAchievementCards() {
+            resetFoChartPaging();
+            loadFoProductTargetAchievement();
+            loadFoRevenueTargetAchievement();
+        }
+
+        initializeFoChartPagers();
+        initFoFinancialYearSelect2();
+        initFoTargetOfficeFilters();
+        loadFoDashboardData();
+        renderFoTargetAchievementCards();
+        loadFoFinancialYears();
+        initFoFinancialYearChangeHandler();
+        document.getElementById('fieldOpFromDate').addEventListener('change', handleFoDateFilterChange);
+        document.getElementById('fieldOpToDate').addEventListener('change', handleFoDateFilterChange);
+        $('#btnApplyFieldOpFilter').on('click', reloadFoDynamicSections);
+        $('#btnResetFieldOpFilter').on('click', function () {
+            setFoDefaultDateRange();
+            reloadFoDynamicSections();
+        });
+
+        function fillFoProgramDropdown($ddl, programs) {
+            $ddl.empty().append('<option value="">All programs</option>');
+            (programs || []).forEach(function (program) {
+                const id = getFoValue(program, 'ProgramId') || 0;
+                const name = getFoValue(program, 'ProgramName') || getFoValue(program, 'ProgramShortName') || '';
+                const shortName = getFoValue(program, 'ProgramShortName') || name;
+                if (!id || !name) return;
+                $ddl.append(`<option value="${escapeFoHtml(id)}" data-program-short-name="${escapeFoHtml(shortName)}">${escapeFoHtml(name)}</option>`);
+            });
+        }
+
+        function loadFoProgramDropdown($ddl, afterLoad) {
+            $ddl.empty().append('<option value="">All programs</option>');
+            return $.get('@Url.Action("GetProgramDDL", "AuthUser")', function (res) {
+                if (res && res.success) {
+                    fillFoProgramDropdown($ddl, res.data || []);
+                }
+
+                if (typeof afterLoad === 'function') afterLoad();
+            }).fail(function () {
+                if (typeof afterLoad === 'function') afterLoad();
+            });
+        }
+
+        function loadFoCoverageProgramDropdown() {
+            return loadFoProgramDropdown($('#foCoverageProgram'));
+        }
+
+        function loadFoCoverageAreaOfficeDropdown() {
+            const $ddl = $('#foCoverageAreaOffice');
+            $ddl.empty().append('<option value="">All Area Offices</option>');
+
+            return $.get('@Url.Action("GetTrainingAreaOfficeDropdown", "FieldOperation")', function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.areaOfficeId ?? item.AreaOfficeId;
+                        const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                        if (!id || !name) return;
+                        $ddl.append(`<option value="${escapeFoHtml(id)}">${escapeFoHtml(name)}</option>`);
+                    });
+                }
+            });
+        }
+
+        function loadFoCoverageProgramOfficerDropdown() {
+            const $ddl = $('#foCoverageProgramOfficer');
+            $ddl.empty().append('<option value="">All Program Officers</option>');
+
+            return $.get('@Url.Action("GetPoFoDropdown", "FieldOperation")', function (res) {
+                if (res && res.success && res.data) {
+                    const seenUserIds = new Set();
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+                        const id = item.userId ?? item.UserId;
+                        const name = item.userName ?? item.UserName ?? '';
+                        if (!id || !name) return;
+                        if (seenUserIds.has(String(id))) return;
+                        seenUserIds.add(String(id));
+                        $ddl.append(`<option value="${escapeFoHtml(id)}">${escapeFoHtml(name)}</option>`);
+                    });
+                }
+            });
+        }
+
+        function loadFoTrainingProgramDropdown() {
+            return loadFoProgramDropdown($('#foTrainingProgram'), loadFoTrainingData);
+        }
+
+        function loadFoTrainingAreaOfficeDropdown() {
+            const $ddl = $('#foTrainingAreaOffice');
+            $ddl.empty().append('<option value="">All Area Offices</option>');
+
+            return $.get('@Url.Action("GetTrainingAreaOfficeDropdown", "FieldOperation")', function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.areaOfficeId ?? item.AreaOfficeId;
+                        const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                        if (!id || !name) return;
+                        $ddl.append(`<option value="${id}">${escapeFoHtml(name)}</option>`);
+                    });
+                }
+            });
+        }
+
+        function showFoCoverageAnalysisMessage(message) {
+            const wrap = document.getElementById('foCoverageAnalysisChartWrap');
+            const chartEl = document.getElementById('foCoverageAnalysisChart');
+            if (!wrap || !chartEl) return;
+
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(chartEl);
+                if (chart) chart.dispose();
+            }
+
+            chartEl.style.height = '320px';
+            chartEl.innerHTML = `<div class="text-muted fw-semibold d-flex align-items-center justify-content-center h-100">${escapeFoHtml(message || 'No data found.')}</div>`;
+            wrap.scrollTop = 0;
+        }
+
+        function getFoCoverageQueryParams() {
+            return {
+                programId: $('#foCoverageProgram').val() || null,
+                areaOfficeId: $('#foCoverageAreaOffice').val() || null,
+                programOfficerId: $('#foCoverageProgramOfficer').val() || null,
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null,
+                selectedProductKeys: foCoverageProductSelectionInitialized
+                    ? Array.from(foSelectedCoverageProductKeys).join(',')
+                    : null
+            };
+        }
+
+        function loadFoCoverageAnalysisData() {
+            showFoCoverageAnalysisMessage('Loading...');
+
+            return $.get('@Url.Action("GetCoveredNonCoveredProvider", "FieldOperation")', getFoCoverageQueryParams())
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        showFoCoverageAnalysisMessage((res && res.message) || 'Failed to load coverage data.');
+                        return;
+                    }
+
+                    const payload = res.data || {};
+                    const rows = Array.isArray(payload)
+                        ? payload
+                        : (payload.rows || payload.Rows || []);
+                    const productColumns = Array.isArray(payload)
+                        ? []
+                        : (payload.productColumns || payload.ProductColumns || []);
+                    if (!rows.length) {
+                        showFoCoverageAnalysisMessage('No coverage data found.');
+                        return;
+                    }
+
+                    foCoverageRows = rows;
+                    foCoverageProductColumns = normalizeFoCoverageProductColumns(productColumns);
+                    if (!foCoverageProductSelectionInitialized) {
+                        resetFoCoverageProductSelection();
+                        foCoverageProductSelectionInitialized = true;
+                    } else {
+                        const availableKeys = new Set(foCoverageProductColumns.map(column => column.key));
+                        foSelectedCoverageProductKeys = new Set(
+                            Array.from(foSelectedCoverageProductKeys).filter(key => availableKeys.has(key))
+                        );
+                    }
+                    renderFoCoverageProductColumnList();
+                    renderCoverageAnalysis(foCoverageRows);
+                })
+                .fail(function () {
+                    showFoCoverageAnalysisMessage('Failed to load coverage data.');
+                });
+        }
+
+        function normalizeFoCoverageProductColumns(productColumns) {
+            return (productColumns || []).map(function (column) {
+                return {
+                    key: String(column.productKey ?? column.ProductKey ?? ''),
+                    name: String(column.productName ?? column.ProductName ?? '')
+                };
+            }).filter(column => column.key && column.name);
+        }
+
+        function resetFoCoverageProductSelection() {
+            foSelectedCoverageProductKeys = new Set(
+                foCoverageProductColumns.slice(0, 5).map(column => column.key)
+            );
+        }
+
+        function renderFoCoverageProductColumnList() {
+            const list = document.getElementById('foProductColumnList');
+            if (!list) return;
+
+            if (!foCoverageProductColumns.length) {
+                list.innerHTML = '<div class="text-muted small">No products found.</div>';
+                return;
+            }
+
+            list.innerHTML = foCoverageProductColumns.map(function (column) {
+                const checked = foSelectedCoverageProductKeys.has(column.key) ? 'checked' : '';
+                return `
+                    <label class="fo-product-column-option">
+                        <input type="checkbox" data-fo-product-key="${escapeFoHtml(column.key)}" ${checked}>
+                        <span>${escapeFoHtml(column.name)}</span>
+                    </label>`;
+            }).join('');
+        }
+
+        function getSelectedFoCoverageProductColumns() {
+            return foCoverageProductColumns.filter(column => foSelectedCoverageProductKeys.has(column.key));
+        }
+
+        function renderCoverageAnalysis(rows) {
+            const wrap = document.getElementById('foCoverageAnalysisChartWrap');
+            const el = document.getElementById('foCoverageAnalysisChart');
+            if (!wrap || !el) return;
+
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(el);
+                if (chart) chart.dispose();
+            }
+            el.innerHTML = '';
+            el.style.height = 'auto';
+            wrap.scrollTop = 0;
+            wrap.scrollLeft = 0;
+
+            const columns = getSelectedFoCoverageProductColumns();
+            const productHeaders = columns.map(column => `<th class="text-end">${escapeFoHtml(column.name)}</th>`).join('');
+            const totals = {
+                provider: 0,
+                visitedProvider: 0,
+                anyOc: 0,
+                nonVisited: 0,
+                products: Object.fromEntries(columns.map(column => [column.key, 0]))
+            };
+
+            const tableRows = (rows || []).map(function (row, index) {
+                const percent = Number(row.visitedOutletPercent ?? row.VisitedOutletPercent ?? 0);
+                const productCounts = row.productCounts || row.ProductCounts || {};
+                const productCells = columns.map(function (column) {
+                    const count = Number(productCounts[column.key] ?? productCounts[column.name] ?? 0);
+                    totals.products[column.key] += count;
+                    return `<td class="text-end">${formatFoNumber(count)}</td>`;
+                }).join('');
+                const providerCount = Number(row.totalProviderCount ?? row.TotalProviderCount ?? row.allProvider ?? row.AllProvider ?? 0);
+                const visitedProviderCount = Number(row.visitedProviderCount ?? row.VisitedProviderCount ?? 0);
+                const anyOcCount = Number(row.anyOcCount ?? row.AnyOcCount ?? row.anyOfFiveOcCount ?? row.AnyOfFiveOcCount ?? row.singleVisitCount ?? row.SingleVisitCount ?? 0);
+                const nonVisitedCount = Number(row.nonVisitedOutletCount ?? row.NonVisitedOutletCount ?? row.nonvisitedCount ?? row.NonvisitedCount ?? 0);
+                totals.provider += providerCount;
+                totals.visitedProvider += visitedProviderCount;
+                totals.anyOc += anyOcCount;
+                totals.nonVisited += nonVisitedCount;
+
+                return `
+                    <tr>
+                        <td class="text-end fo-sticky-sl">${index + 1}</td>
+                        <td class="fo-sticky-area">${escapeFoHtml(row.areaOfficeName ?? row.AreaOfficeName ?? '')}</td>
+                        <td class="fo-sticky-officer">${escapeFoHtml(row.userName ?? row.UserName ?? '')}</td>
+                        <td class="text-end">${formatFoNumber(providerCount)}</td>
+                        <td class="text-end">${formatFoNumber(visitedProviderCount)}</td>
+                        <td class="text-end">${formatFoNumber(anyOcCount)}</td>
+                        ${productCells}
+                        <td class="text-end">${percent.toFixed(2)}%</td>
+                        <td class="text-end">${formatFoNumber(nonVisitedCount)}</td>
+                    </tr>`;
+            }).join('');
+            const totalProductCells = columns.map(function (column) {
+                return `<td class="text-end">${formatFoNumber(totals.products[column.key])}</td>`;
+            }).join('');
+            const totalVisitedPercent = totals.provider > 0
+                ? (totals.visitedProvider * 100) / totals.provider
+                : 0;
+
+            el.innerHTML = `
+                <table class="fo-coverage-table">
+                    <thead>
+                        <tr>
+                            <th class="fo-sticky-sl">Sl</th>
+                            <th class="fo-sticky-area">Area Office</th>
+                            <th class="fo-sticky-officer">Program Officer</th>
+                            <th class="text-end">Provider in e-Program</th>
+                            <th class="text-end">Provider in e-Sales</th>
+                            <th class="text-end">Any OC</th>
+                            ${productHeaders}
+                            <th class="text-end">% of visited Outlet</th>
+                            <th class="text-end">Non visited Outlet</th>
+                        </tr>
+                    </thead>
+                    <tbody>${tableRows}</tbody>
+                    <tfoot>
+                        <tr>
+                            <td class="fo-sticky-sl"></td>
+                            <td class="fo-sticky-area"></td>
+                            <td class="fo-sticky-officer">Total</td>
+                            <td class="text-end">${formatFoNumber(totals.provider)}</td>
+                            <td class="text-end">${formatFoNumber(totals.visitedProvider)}</td>
+                            <td class="text-end">${formatFoNumber(totals.anyOc)}</td>
+                            ${totalProductCells}
+                            <td class="text-end">${totalVisitedPercent.toFixed(2)}%</td>
+                            <td class="text-end">${formatFoNumber(totals.nonVisited)}</td>
+                        </tr>
+                    </tfoot>
+                </table>`;
+        }
+
+        $.when(
+            loadFoCoverageProgramDropdown(),
+            loadFoCoverageAreaOfficeDropdown(),
+            loadFoCoverageProgramOfficerDropdown()
+        ).always(loadFoCoverageAnalysisData);
+        $('#foCoverageProgram, #foCoverageAreaOffice, #foCoverageProgramOfficer').on('change', loadFoCoverageAnalysisData);
+        $('#foProductColumnBtn').on('click', function (event) {
+            event.stopPropagation();
+            const panel = document.getElementById('foProductColumnPanel');
+            if (panel) panel.hidden = !panel.hidden;
+        });
+        $('#foProductColumnPanel').on('click', function (event) {
+            event.stopPropagation();
+        });
+        $('#foProductColumnList').on('change', 'input[type="checkbox"]', function () {
+            const key = String($(this).data('fo-product-key') || '');
+            if (!key) return;
+            if (this.checked) {
+                foSelectedCoverageProductKeys.add(key);
+            } else {
+                foSelectedCoverageProductKeys.delete(key);
+            }
+            loadFoCoverageAnalysisData();
+        });
+        $('#foCoverageResetBtn').on('click', function () {
+            const $button = $(this);
+            $button.prop('disabled', true);
+
+            $('#foCoverageAreaOffice, #foCoverageProgramOfficer, #foCoverageProgram').val('');
+
+            if (foCoverageProductColumns.length) {
+                resetFoCoverageProductSelection();
+                foCoverageProductSelectionInitialized = true;
+                renderFoCoverageProductColumnList();
+            } else {
+                foSelectedCoverageProductKeys = new Set();
+                foCoverageProductSelectionInitialized = false;
+            }
+
+            const panel = document.getElementById('foProductColumnPanel');
+            if (panel) panel.hidden = true;
+
+            loadFoCoverageAnalysisData().always(function () {
+                $button.prop('disabled', false);
+            });
+        });
+        $(document).on('click', function () {
+            const panel = document.getElementById('foProductColumnPanel');
+            if (panel) panel.hidden = true;
+        });
+
+        loadFoTrainingProgramDropdown();
+        loadFoTrainingAreaOfficeDropdown();
+        $('#foTrainingProgram').on('change', loadFoTrainingData);
+        $('#foTrainingAreaOffice').on('change', loadFoTrainingData);
+
+        function showFoTrainingMessage(message) {
+            const el = document.getElementById('foTrainingLineChart');
+            if (!el) return;
+
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(el);
+                if (chart) chart.dispose();
+            }
+
+            el.innerHTML = `<div class="text-muted fw-semibold d-flex align-items-center justify-content-center h-100">${escapeFoHtml(message || 'No data found.')}</div>`;
+        }
+
+        function getFoTrainingQueryParams() {
+            return {
+                programId: $('#foTrainingProgram').val() || null,
+                areaOfficeId: $('#foTrainingAreaOffice').val() || null,
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null
+            };
+        }
+
+        function getFoTrainingProgramLabel() {
+            const label = ($('#foTrainingProgram option:selected').text() || '').trim();
+            return label && label !== 'Select program' ? label : 'All programs';
+        }
+
+        function getFoTrainingAreaOfficeLabel() {
+            const label = ($('#foTrainingAreaOffice option:selected').text() || '').trim();
+            return label && label.toLowerCase() !== 'all area offices' ? label : 'All Area Offices';
+        }
+
+        function loadFoTrainingData() {
+            showFoTrainingMessage('Loading...');
+
+            return $.get('@Url.Action("GetBasicRefresherTrainingCount", "FieldOperation")', getFoTrainingQueryParams())
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        showFoTrainingMessage((res && res.message) || 'Failed to load training data.');
+                        return;
+                    }
+
+                    renderTrainingTable(res.data || {});
+                })
+                .fail(function () {
+                    showFoTrainingMessage('Failed to load training data.');
+                });
+        }
+
+        function renderTrainingTable(data) {
+            const el = document.getElementById('foTrainingLineChart');
+            if (!el) return;
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(el);
+                if (chart) chart.dispose();
+            }
+
+            const basicCount = Number(getFoValue(data, 'BasicTrainingCount') || 0);
+            const refresherCount = Number(getFoValue(data, 'RefresherTrainingCount') || 0);
+            const total = basicCount + refresherCount;
+            const areaOfficeLabel = getFoTrainingAreaOfficeLabel();
+
+            el.innerHTML = `<table class="fo-program-visit-table">
+                <thead>
+                    <tr>
+                        <th>Area Office</th>
+                        <th>Basic Training</th>
+                        <th>Refresher Training</th>
+                        <th>Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>${escapeFoHtml(areaOfficeLabel)}</td>
+                        <td class="text-end">${escapeFoHtml(formatFoWholeNumber(basicCount))}</td>
+                        <td class="text-end">${escapeFoHtml(formatFoWholeNumber(refresherCount))}</td>
+                        <td class="text-end">${escapeFoHtml(formatFoWholeNumber(total))}</td>
+                    </tr>
+                </tbody>
+            </table>`;
+        }
+
+
+        function renderExpiryWithdrawalChart() {
+            const el = document.getElementById('foExpiryWithdrawalChart');
+            if (!el || typeof echarts === 'undefined') return;
+            const chart = echarts.getInstanceByDom(el) || echarts.init(el);
+            const districts = ['Barishal', 'Madaripur', 'Bhola', 'Pirojpur', 'Barguna', 'Patuakhali', 'Khulna', 'Faridpur', 'Jashore', 'Magura', 'Chuadanga', 'Jhenaidah', 'Satkhira', 'Jashore-2', 'Narail', 'Bagherhat', 'Khulna-2'];
+            const cartonBox = [400, 220, 5200, 1200, 2400, 3200, 21000, 2800, 1400, 5600, 1800, 1200, 3200, 3600, 4200, 15000, 2400];
+            const sachets = [1500, 800, 5000, 2100, 1600, 2400, 20000, 2500, 1100, 5200, 1500, 900, 2800, 3000, 3600, 14000, 2000];
+            chart.setOption({
+                grid: { left: 40, right: 16, top: 30, bottom: 80, containLabel: true },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                legend: { top: 0, textStyle: { color: '#3b526f' } },
+                xAxis: { type: 'category', data: districts, axisLabel: { color: '#5c6f8a', rotate: 55 }, axisLine: { lineStyle: { color: '#e6eef8' } } },
+                yAxis: { type: 'value', axisLabel: { color: '#5c6f8a' }, splitLine: { lineStyle: { color: '#f1f5f9' } } },
+                series: [
+                    { name: 'Expired Quantity (Carton/Box)', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#94a3b8' }, data: cartonBox },
+                    { name: 'Expired Quantity (Sachets)', type: 'bar', barMaxWidth: 16, itemStyle: { color: '#f9a8d4' }, data: sachets }
+                ]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        renderExpiryWithdrawalChart();
+
+        function renderPopDistributionChart() {
+            const el = document.getElementById('foPopDistributionChart');
+            if (!el || typeof echarts === 'undefined') return;
+            const chart = echarts.getInstanceByDom(el) || echarts.init(el);
+            const items = ['Olive Oils', 'Desk Calendar', 'Note Pad', 'Pen', 'Tshirt'];
+            const values = [360, 340, 480, 680, 260];
+            chart.setOption({
+                grid: { left: 40, right: 16, top: 30, bottom: 34, containLabel: true },
+                tooltip: { trigger: 'axis', axisPointer: { type: 'shadow' } },
+                xAxis: { type: 'category', data: items, axisLabel: { color: '#5c6f8a' }, axisLine: { lineStyle: { color: '#e6eef8' } } },
+                yAxis: { type: 'value', name: 'Distributed Quantity', axisLabel: { color: '#5c6f8a' }, splitLine: { lineStyle: { color: '#eef2f7' } } },
+                series: [
+                    {
+                        name: 'Distributed Quantity',
+                        type: 'bar',
+                        barMaxWidth: 34,
+                        itemStyle: {
+                            color: function (params) {
+                                const palette = ['#4f7bd9', '#22c55e', '#f6c343', '#ef4444', '#38bdf8'];
+                                return palette[params.dataIndex % palette.length];
+                            },
+                            borderRadius: [6, 6, 0, 0]
+                        },
+                        data: values
+                    }
+                ]
+            });
+            window.addEventListener('resize', () => chart.resize());
+        }
+
+        renderPopDistributionChart();
+
+        const foProgramVisitPalette = {
+            BSP: { visit: '#2563eb', non: '#93c5fd' },
+            GSP: { visit: '#16a34a', non: '#86efac' },
+            PSP: { visit: '#f59e0b', non: '#fcd34d' },
+            RSP: { visit: '#7c3aed', non: '#c4b5fd' }
+        };
+
+        function initFoProgramVisitSelect2() {
+            if (!$.fn.select2) return;
+            $('.fo-program-visit-select').each(function () {
+                const $ddl = $(this);
+                $ddl.select2({
+                    width: '100%',
+                    allowClear: true,
+                    placeholder: $ddl.data('placeholder') || ''
+                });
+            });
+        }
+
+        function clearFoProgramVisitRegionalOffice() {
+            $('#foProgramVisitRegionalOffice')
+                .empty()
+                .append('<option value="">All regional offices</option>');
+            if ($.fn.select2) $('#foProgramVisitRegionalOffice').trigger('change.select2');
+        }
+
+        function clearFoProgramVisitAreaOffice() {
+            $('#foProgramVisitAreaOffice')
+                .empty()
+                .append('<option value="">All area offices</option>');
+            if ($.fn.select2) $('#foProgramVisitAreaOffice').trigger('change.select2');
+        }
+
+        function loadFoProgramVisitDivisionalOffices() {
+            const $ddl = $('#foProgramVisitDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+
+            return $.get('@Url.Action("GetDivisionalDropdown", "RegionalOffice")', function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+                        const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                        const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeFoHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            });
+        }
+
+        function loadFoProgramVisitRegionalOffices(divisionalId) {
+            const $ddl = $('#foProgramVisitRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+
+            return $.get('@Url.Action("GetByDivisional", "RegionalOffice")',
+                { divisionalOfficeId: divisionalId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+                            const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                            const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                            if (!id) return;
+                            $ddl.append(`<option value="${id}">${escapeFoHtml(name)}</option>`);
+                        });
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                });
+        }
+
+        function loadFoProgramVisitAreaOffices(regionalId) {
+            const $ddl = $('#foProgramVisitAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+
+            return $.get('@Url.Action("GetAreaOfficeDropdown", "AreaOffice")',
+                { regionalOfficeId: regionalId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+                            const id = item.areaOfficeId ?? item.AreaOfficeId;
+                            const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                            if (!id) return;
+                            $ddl.append(`<option value="${id}">${escapeFoHtml(name)}</option>`);
+                        });
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                });
+        }
+
+        function loadFoProgramVisitProgramDropdown() {
+            const $ddl = $('#foProgramVisitProgram');
+            $ddl.empty().append('<option value="">All programs</option>');
+
+            return $.get('@Url.Action("GetProgramDropdown", "FieldOperation")', function (res) {
+                if (res && res.success) {
+                    fillFoProgramDropdown($ddl, res.data || []);
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            }).fail(function () {
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            });
+        }
+
+        function bindFoProgramVisitFilters() {
+            $('#foProgramVisitDivisionalOffice')
+                .off('change.foProgramVisit')
+                .on('change.foProgramVisit', function () {
+                    const divisionalId = $(this).val();
+                    clearFoProgramVisitRegionalOffice();
+                    clearFoProgramVisitAreaOffice();
+                    if (!divisionalId) {
+                        loadFoProgramVisitData();
+                        return;
+                    }
+
+                    loadFoProgramVisitRegionalOffices(divisionalId)
+                        .done(function () {
+                            loadFoProgramVisitData();
+                        })
+                        .fail(loadFoProgramVisitData);
+                });
+
+            $('#foProgramVisitRegionalOffice')
+                .off('change.foProgramVisit')
+                .on('change.foProgramVisit', function () {
+                    const regionalId = $(this).val();
+                    clearFoProgramVisitAreaOffice();
+                    if (!regionalId) {
+                        loadFoProgramVisitData();
+                        return;
+                    }
+
+                    loadFoProgramVisitAreaOffices(regionalId)
+                        .done(function () {
+                            loadFoProgramVisitData();
+                        })
+                        .fail(loadFoProgramVisitData);
+                });
+
+            $('#foProgramVisitAreaOffice, #foProgramVisitProgram')
+                .off('change.foProgramVisit')
+                .on('change.foProgramVisit', loadFoProgramVisitData);
+
+            $('#foProgramVisitResetBtn')
+                .off('click.foProgramVisit')
+                .on('click.foProgramVisit', function () {
+                    const $button = $(this);
+                    $button.prop('disabled', true);
+
+                    $('#foProgramVisitDivisionalOffice, #foProgramVisitProgram').val('');
+                    clearFoProgramVisitRegionalOffice();
+                    clearFoProgramVisitAreaOffice();
+
+                    if ($.fn.select2) {
+                        $('#foProgramVisitDivisionalOffice, #foProgramVisitProgram').trigger('change.select2');
+                    }
+
+                    $.when(loadFoProgramVisitData()).always(function () {
+                        $button.prop('disabled', false);
+                    });
+                });
+        }
+
+        function initFoProgramVisitFilters() {
+            initFoProgramVisitSelect2();
+            bindFoProgramVisitFilters();
+            clearFoProgramVisitRegionalOffice();
+            clearFoProgramVisitAreaOffice();
+            const officeDefaults = loadFoProgramVisitDivisionalOffices();
+            const programDefaults = loadFoProgramVisitProgramDropdown();
+
+            $.when(officeDefaults, programDefaults).always(loadFoProgramVisitData);
+        }
+
+        function normalizeFoProgramVisitKey(value) {
+            const text = String(value || '').trim().toUpperCase();
+            if (!text) return '';
+            if (foProgramVisitPalette[text]) return text;
+            return Object.keys(foProgramVisitPalette).find(key => text === key || text.indexOf(key) >= 0) || '';
+        }
+
+        function getFoProgramVisitProgramSelection() {
+            const $selected = $('#foProgramVisitProgram option:selected');
+            const label = ($selected.text() || '').trim();
+            const shortName = $selected.data('program-short-name') || '';
+            const key = normalizeFoProgramVisitKey(shortName) || normalizeFoProgramVisitKey(label);
+            return {
+                key: key,
+                label: key || (label && label.toLowerCase() !== 'all programs' ? label : 'All Programs')
+            };
+        }
+
+        function getFoProgramVisitPalette(programKey) {
+            return foProgramVisitPalette[programKey] || foProgramVisitPalette.BSP;
+        }
+
+        function getFoProgramVisitQueryParams() {
+            return {
+                programId: $('#foProgramVisitProgram').val() || null,
+                areaOfficeId: $('#foProgramVisitAreaOffice').val() || null,
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null
+            };
+        }
+
+        function showFoProgramVisitMessage(message) {
+            const el = document.getElementById('foProgramVisitChart');
+            if (!el) return;
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(el);
+                if (chart) chart.dispose();
+            }
+
+            el.innerHTML = `<div class="text-muted fw-semibold d-flex align-items-center justify-content-center h-100">${escapeFoHtml(message || 'No data found.')}</div>`;
+        }
+
+        function getFoProgramVisitSelectedAreaName() {
+            const text = ($('#foProgramVisitAreaOffice option:selected').text() || '').trim();
+            return text && text.toLowerCase() !== 'all area offices' ? text : '';
+        }
+
+        function loadFoProgramVisitData() {
+            $('#foProgramVisitTitle').text('Provider Visit Analysis');
+
+            const query = getFoProgramVisitQueryParams();
+            clearFoChartPager('programVisit');
+            showFoProgramVisitMessage('Loading...');
+            return $.get('@Url.Action("GetProgramPOFOAreaWiseVisitedAndNonVisitedProvider", "FieldOperation")', query)
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        foProgramVisitChartData = null;
+                        clearFoChartPager('programVisit');
+                        showFoProgramVisitMessage((res && res.message) || 'Failed to load visit data.');
+                        return;
+                    }
+
+                    const rows = res.data || [];
+                    if (!rows.length) {
+                        foProgramVisitChartData = null;
+                        clearFoChartPager('programVisit');
+                        showFoProgramVisitMessage('No visit data found.');
+                        return;
+                    }
+
+                    foProgramVisitChartData = rows;
+                    foChartPagingState.programVisit = 0;
+                    renderProgramVisitChartFromCache();
+                })
+                .fail(function () {
+                    foProgramVisitChartData = null;
+                    clearFoChartPager('programVisit');
+                    showFoProgramVisitMessage('Failed to load visit data.');
+                });
+        }
+
+        function renderProgramVisitChartFromCache() {
+            if (!Array.isArray(foProgramVisitChartData) || !foProgramVisitChartData.length) {
+                clearFoChartPager('programVisit');
+                showFoProgramVisitMessage('No visit data found.');
+                return;
+            }
+            renderProgramVisitTable(foProgramVisitChartData);
+        }
+
+        function renderProgramVisitTable(rows) {
+            const el = document.getElementById('foProgramVisitChart');
+            if (!el) return;
+            if (typeof echarts !== 'undefined') {
+                const chart = echarts.getInstanceByDom(el);
+                if (chart) chart.dispose();
+            }
+            el.innerHTML = '';
+            const selectedProgram = getFoProgramVisitProgramSelection();
+            $('#foProgramVisitTitle').text('Provider Visit Analysis');
+
+            const allLabels = rows.map(function (_, index) { return String(index + 1); });
+            const page = getFoPagedSlice(allLabels, [rows], 'programVisit');
+            const pageRows = page.datasets[0] || [];
+            const fallbackAreaName = getFoProgramVisitSelectedAreaName();
+            const programLabel = selectedProgram.label || 'Program';
+            const body = pageRows.map(function (row) {
+                const areaOfficeName = row.areaOfficeName ?? row.AreaOfficeName ?? fallbackAreaName;
+                const poName = row.userName ?? row.UserName ?? '';
+                const active = Number(row.allProvider ?? row.AllProvider ?? row.totalProviderCount ?? row.TotalProviderCount ?? 0);
+                const visited = Number(row.singleVisitCount ?? row.SingleVisitCount ?? 0);
+                const nonVisited = Number(row.nonvisitedCount ?? row.NonvisitedCount ?? row.nonVisitedOutletCount ?? row.NonVisitedOutletCount ?? 0);
+
+                return `<tr>
+                    <td>${escapeFoHtml(areaOfficeName)}</td>
+                    <td>${escapeFoHtml(poName)}</td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(active))}</td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(visited))}</td>
+                    <td class="text-end">${escapeFoHtml(formatFoWholeNumber(nonVisited))}</td>
+                </tr>`;
+            }).join('');
+
+            el.innerHTML = `<table class="fo-program-visit-table">
+                <thead>
+                    <tr>
+                        <th colspan="2"></th>
+                        <th colspan="3" class="fo-program-visit-program-head">${escapeFoHtml(programLabel)}</th>
+                    </tr>
+                    <tr>
+                        <th>Area Office</th>
+                        <th>POName</th>
+                        <th class="text-end">Active<br>(provider monthly history)</th>
+                        <th class="text-end">Visited<br>(from Checklist)</th>
+                        <th class="text-end">Non-visited</th>
+                    </tr>
+                </thead>
+                <tbody>${body}</tbody>
+            </table>`;
+            updateFoChartPager('programVisit', page);
+        }
+
+        function setFoMaaSamabeshValues(totalTarget, totalAchievement, participantCount) {
+            $('#foMaaSamabeshTotalTarget').text(formatFoWholeNumber(totalTarget));
+            $('#foMaaSamabeshTotalAchievement').text(formatFoWholeNumber(totalAchievement));
+            $('#foMaaSamabeshParticipantCount').text(formatFoWholeNumber(participantCount));
+        }
+
+        function getFoMaaSamabeshQueryParams() {
+            return {
+                areaOfficeId: $('#foMaaSamabeshAreaOffice').val() || null,
+                financialYearId: $('#fieldOpFinancialYear').val() || null,
+                fromDate: $('#fieldOpFromDate').val() || null,
+                toDate: $('#fieldOpToDate').val() || null
+            };
+        }
+
+        function loadFoMaaSamabeshSummary() {
+            setFoMaaSamabeshValues(0, 0, 0);
+
+            return $.get('@Url.Action("GetMaaSamabeshSummary", "FieldOperation")', getFoMaaSamabeshQueryParams())
+                .done(function (res) {
+                    if (!res || !res.success) return;
+
+                    const data = res.data || {};
+                    setFoMaaSamabeshValues(
+                        getFoValue(data, 'TotalTarget') || 0,
+                        getFoValue(data, 'TotalAchievement') || 0,
+                        getFoValue(data, 'NumberOfParticipant') || 0
+                    );
+                });
+        }
+
+        function loadFoMaaSamabeshAreaOffices() {
+            const $ddl = $('#foMaaSamabeshAreaOffice');
+            $ddl.empty().append('<option value="">All Area Offices</option>');
+
+            return $.get('@Url.Action("GetTrainingAreaOfficeDropdown", "FieldOperation")', function (res) {
+                if (!res || !res.success) return;
+
+                (res.data || []).forEach(function (item) {
+                    const id = item.areaOfficeId ?? item.AreaOfficeId;
+                    const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                    const isActive = item.isActive ?? item.IsActive;
+                    if (!id || !name || isActive === false) return;
+                    $ddl.append(`<option value="${escapeFoHtml(id)}">${escapeFoHtml(name)}</option>`);
+                });
+            });
+        }
+
+        function initFoMaaSamabeshCard() {
+            $('#foMaaSamabeshAreaOffice')
+                .off('change.foMaaSamabesh')
+                .on('change.foMaaSamabesh', loadFoMaaSamabeshSummary);
+
+            loadFoMaaSamabeshAreaOffices().always(loadFoMaaSamabeshSummary);
+        }
+
+        initFoProgramVisitFilters();
+        initFoMaaSamabeshCard();
+
+
+    </script>
+}

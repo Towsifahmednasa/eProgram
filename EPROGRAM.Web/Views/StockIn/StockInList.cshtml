@@ -1,0 +1,596 @@
+@{
+    ViewBag.Title = "Stock In";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by Area Office / Challan No / Remarks..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("StockInEntry", "StockIn")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Stock In
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 w-100 epg-heat-table" id="tblStockIn">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">SL</th>
+                            <th style="width:20%;">Area Office</th>
+                            <th style="width:18%;">Challan No</th>
+                            <th style="width:16%;">Challan Date</th>
+                            <th style="width:12%;">Status</th>
+                            <th style="width:20%;">Remarks</th>
+                            <th style="width:14%;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Pagination (Same as ProductTypeList) -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">Showing 0-0 of 0 records</div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                        <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ====================== STOCK IN VIEW MODAL ====================== -->
+<div class="modal fade" id="stockViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Stock In Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Header info -->
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Area Office</div>
+                            <div class="fw-semibold" id="lblViewAreaOffice">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Challan No</div>
+                            <div class="fw-semibold" id="lblViewChallanNo">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Challan Date</div>
+                            <div class="fw-semibold" id="lblViewChallanDate">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Status</div>
+                            <div id="lblViewStatus"><span class="badge bg-warning-subtle text-warning border">Pending</span></div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Remarks</div>
+                            <div id="lblViewRemarks">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <!-- Summary -->
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-soft-primary text-primary border">
+                        Total Item: <span id="lblViewTotalItem">0</span>
+                    </span>
+                    <span class="badge bg-soft-success text-success border">
+                        Total Qty: <span id="lblViewTotalQty">0</span>
+                    </span>
+                </div>
+
+                <!-- Details table -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Product Name</th>
+                                <th style="width:180px;">SAP Code</th>
+                                <th style="width:140px;">UOM</th>
+                                <th style="width:140px;" class="text-end">Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyViewDetails">
+                            <tr>
+                                <td colspan="5" class="text-center text-muted py-3">No items.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadData();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = (($(this).val() || '') + '').toLowerCase();
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    render();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    render();
+                }
+            });
+        });
+
+        function loadData() {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            $.get('@Url.Action("GetAll", "StockIn")', function (res) {
+                if (!res || !res.success) {
+                    const msg = res?.message || 'Failed to load data.';
+                    if (String(msg).toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        return;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Operation failed',
+                        text: msg,
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                    return;
+                }
+
+                allRows = res.data || [];
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function filtered() {
+            if (!currentFilter) return allRows;
+
+            return (allRows || []).filter(x => {
+                const ao = ((x.areaOfficeName ?? x.AreaOfficeName ?? '') + '').toLowerCase();
+                const ch = ((x.challanNo ?? x.ChallanNo ?? '') + '').toLowerCase();
+                const rm = ((x.remarks ?? x.Remarks ?? '') + '').toLowerCase();
+                return ao.includes(currentFilter) || ch.includes(currentFilter) || rm.includes(currentFilter);
+            });
+        }
+
+        function getTotalPages() {
+            const data = filtered();
+            if (!data || data.length === 0) return 1;
+            return Math.max(1, Math.ceil(data.length / pageSize));
+        }
+
+        function render() {
+            const tbody = $('#tblStockIn tbody');
+            tbody.empty();
+
+            const data = filtered();
+            const total = data.length;
+
+            if (total === 0) {
+                tbody.append('<tr><td colspan="7" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            pageItems.forEach(function (r, i) {
+                const id = r.stockMasterId ?? r.StockMasterId;
+                const ao = r.areaOfficeName ?? r.AreaOfficeName ?? '';
+                const ch = r.challanNo ?? r.ChallanNo ?? '';
+                const cdt = r.challanDate ?? r.ChallanDate ?? r.stockInDate ?? r.StockInDate;
+                const stText = r.approvalStatusText ?? r.ApprovalStatusText ?? 'Pending';
+                const rm = r.remarks ?? r.Remarks ?? '';
+
+                const viewBtn = (canView === true || canView === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewStock(${Number(id)})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="View details">
+                        <i class="ri-eye-line"></i>
+                    </button>`
+                    : '';
+
+                const editBtn = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary epg-action-btn"
+                            type="button"
+                            onclick="editRow(${Number(id)})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(ao)}</td>
+                        <td>${escapeHtml(ch)}</td>
+                        <td>${formatDateDMY(cdt)}</td>
+                        <td><span class="badge bg-warning-subtle text-warning border">${escapeHtml(stText)}</span></td>
+                        <td>${escapeHtml(rm)}</td>
+                        <td class="text-center">
+                            ${viewBtn}
+                            ${editBtn}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            });
+
+            updatePagerInfo();
+            initRowTooltips();
+        }
+
+        function updatePagerInfo() {
+            const data = filtered();
+            const total = data ? data.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 records');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} records`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function editRow(id) {
+            if (!id || isNaN(id)) return;
+            const url = '@Url.Action("StockInEntry", "StockIn")' + '?id=' + encodeURIComponent(id);
+            window.location.href = url;
+        }
+
+        // ================== VIEW POPUP ==================
+        function viewStock(id) {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            if (!id) return;
+
+            // reset view
+            $('#lblViewAreaOffice').text('-');
+            $('#lblViewStockInDate').text('-');
+            $('#lblViewRemarks').text('-');
+            $('#lblViewTotalItem').text('0');
+            $('#lblViewTotalQty').text('0');
+            $('#tbodyViewDetails').html('<tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>');
+
+            // fallback from list
+            const listRow = (allRows || []).find(x => ((x.stockMasterId ?? x.StockMasterId) == id));
+            const areaOfficeFromList = listRow ? (listRow.areaOfficeName ?? listRow.AreaOfficeName ?? '') : '';
+            const challanNoFromList  = listRow ? (listRow.challanNo ?? listRow.ChallanNo ?? '') : '';
+            const challanDateFromList = listRow ? (listRow.challanDate ?? listRow.ChallanDate ?? listRow.stockInDate ?? listRow.StockInDate ?? '') : '';
+            const statusTextFromList = listRow ? (listRow.approvalStatusText ?? listRow.ApprovalStatusText ?? 'Pending') : 'Pending';
+            const remarksFromList    = listRow ? (listRow.remarks ?? listRow.Remarks ?? '') : '';
+
+            $.get('@Url.Action("GetByIdWithDetails", "StockIn")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    const msg = (res && res.message) || 'Failed to load stock details.';
+                    if (String(msg).toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        return;
+                    }
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: msg
+                    });
+                    $('#tbodyViewDetails').html('<tr><td colspan="5" class="text-center text-muted py-3">No items.</td></tr>');
+                    return;
+                }
+
+                const m = res.data;
+
+                const apiAO = (m.areaOfficeName ?? m.AreaOfficeName ?? '').trim();
+                const apiChallanNo = (m.challanNo ?? m.ChallanNo ?? '').trim();
+                const apiChallanDate = (m.challanDate ?? m.ChallanDate ?? m.stockInDate ?? m.StockInDate ?? '');
+                const apiStatusText = (m.approvalStatusText ?? m.ApprovalStatusText ?? '').trim();
+                const apiRemarks = (m.remarks ?? m.Remarks ?? '').trim();
+
+                const areaOffice = apiAO || (areaOfficeFromList || '').trim() || '-';
+                const challanNo = apiChallanNo || (challanNoFromList || '').trim() || '-';
+                const challanDate = apiChallanDate || challanDateFromList;
+                const statusText = apiStatusText || statusTextFromList || 'Pending';
+                const remarks = apiRemarks || (remarksFromList || '').trim() || '-';
+
+                const details = m.details || m.Details || [];
+
+                $('#lblViewAreaOffice').text(areaOffice);
+                $('#lblViewChallanNo').text(challanNo);
+                $('#lblViewChallanDate').text(formatDateDMY(challanDate));
+                $('#lblViewStatus').html(`<span class="badge bg-warning-subtle text-warning border">${escapeHtml(statusText)}</span>`);
+                $('#lblViewRemarks').text(remarks);
+
+                $('#lblViewTotalItem').text(details.length);
+
+                let totalQty = 0;
+                const tb = $('#tbodyViewDetails');
+                tb.empty();
+
+                if (!details.length) {
+                    tb.append('<tr><td colspan="5" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    details.forEach(function (d, idx) {
+                        const pName = d.productName || d.ProductName || '';
+                        const sapCode = d.sapProductCode || d.SAPProductCode || d.asapProductCode || d.AsapProductCode || '';
+                        const uom = d.uom || d.UOM || '';
+                        const qty = parseFloat(d.qty || d.Qty || 0) || 0;
+                        totalQty += qty;
+
+                        tb.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(pName)}</td>
+                                <td>${escapeHtml(sapCode)}</td>
+                                <td>${escapeHtml(uom)}</td>
+                                <td class="text-end">${qty.toFixed(2)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                $('#lblViewTotalQty').text(totalQty.toFixed(2));
+
+                const modalEl = document.getElementById('stockViewModal');
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            });
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Delete this stock entry?',
+                text: 'This will permanently delete the record.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.post('@Url.Action("Delete", "StockIn")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Deleted successfully.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-primary rounded-pill px-4' }
+                        }).then(() => loadData());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: res?.message || 'Delete failed.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                });
+            });
+        }
+
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const tooltipElements =
+                [].slice.call(document.querySelectorAll('#tblStockIn [data-bs-toggle="tooltip"]'));
+
+            tooltipElements.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            tooltipElements.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        // ==== Helpers (Checklist-style date format) ====
+
+        function formatDateDMY(val) {
+            if (!val) return '';
+
+            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+                const y = val.substring(0, 4);
+                const m = val.substring(5, 7);
+                const d = val.substring(8, 10);
+                return d + '-' + m + '-' + y;
+            }
+
+            const dObj = new Date(val);
+            if (isNaN(dObj.getTime())) return '';
+            const dd = ('0' + dObj.getDate()).slice(-2);
+            const mm = ('0' + (dObj.getMonth() + 1)).slice(-2);
+            const yyyy = dObj.getFullYear();
+            return dd + '-' + mm + '-' + yyyy;
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function renderInlineNoViewMessage() {
+            const tbody = $('#tblStockIn tbody');
+            allRows = [];
+            currentPage = 1;
+            $('#pagerInfo').text('Showing 0-0 of 0 records');
+            $('#pagerPageLabel').text('Page 1 of 1');
+            $('#btnPrevPage').prop('disabled', true);
+            $('#btnNextPage').prop('disabled', true);
+            tbody.html('<tr><td colspan="5" class="text-center text-muted py-3">You do not have view permission.</td></tr>');
+        }
+    </script>
+}

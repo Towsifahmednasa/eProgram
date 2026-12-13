@@ -1,0 +1,406 @@
+﻿@{
+    ViewBag.Title = "Donor Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.DonorId as int?;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Donor Setup</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0
+                                                        ? "Update existing donor."
+                                                        : "Create a new donor.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("DonorList", "Donor")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnDonorId" value="@editId.GetValueOrDefault()" />
+
+                <div class="row g-3">
+
+                    <!-- Donor Name -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtDonorName">
+                            Donor Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               id="txtDonorName"
+                               placeholder="Enter donor name" />
+                    </div>
+
+                    <!-- Donor Type -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">
+                            Donor Type <span class="text-danger">*</span>
+                        </label>
+                        <div class="d-flex align-items-center gap-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio"
+                                       name="rdoDonorType" id="rdoLocal" value="L" checked>
+                                <label class="form-check-label" for="rdoLocal">Local</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio"
+                                       name="rdoDonorType" id="rdoInternational" value="I">
+                                <label class="form-check-label" for="rdoInternational">
+                                    International
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Donor Contact Person -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtContactPerson">
+                            Donor Contact/Focal Person <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               id="txtContactPerson"
+                               placeholder="Enter contact person" />
+                    </div>
+
+                    <!-- Contact Number -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtContactNumber">
+                            Contact/Focal Person Number <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               class="form-control form-control-sm"
+                               id="txtContactNumber"
+                               inputmode="numeric"
+                               pattern="[0-9]*"
+                               placeholder="Enter contact number" />
+                    </div>
+
+                    <!-- IsActive -->
+                <div class="col-12 mt-2 d-flex justify-content-between align-items-center">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted small mb-0">
+                            Toggle to activate or deactivate this donor.
+                            <span id="linkBadges" class="ms-2"></span>
+                        </p>
+                    </div>
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-2"></small>
+            </div>
+
+                <div class="d-flex justify-content-end gap-2 mt-4">
+                    <button type="button" class="btn btn-soft-secondary px-4" id="btnReset">
+                        Clear
+                    </button>
+                    <button type="button" class="btn btn-primary px-4" id="btnSave">
+                        Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let originalIsActive = true;
+        let hasLinkedProgram = false;
+        let hasActiveProgram = false;
+
+        $(function () {
+            const id = parseInt($('#hdnDonorId').val() || '0');
+
+            if (id > 0) {
+                $('#btnSave').text('Update');
+                loadDonor(id);
+            } else {
+                resetForm();
+            }
+
+            $('#txtContactNumber').on('input', function () {
+                const donorType = $('input[name="rdoDonorType"]:checked').val() || 'L';
+                if (donorType === 'L') {
+                    this.value = normalizeBdMobile(this.value || '');
+                } else {
+                    this.value = (this.value || '').toString().replace(/[^0-9]/g, '');
+                }
+            });
+
+            $('input[name="rdoDonorType"]').on('change', function () {
+                updateContactNumberRules();
+            });
+
+            $('#chkIsActive').on('change', function () {
+                const nowChecked = $(this).is(':checked');
+                const id = parseInt($('#hdnDonorId').val() || '0');
+
+                if (id > 0 && originalIsActive && !nowChecked && hasActiveProgram) {
+                    showActiveProgramBlock();
+                    $(this).prop('checked', true);
+                }
+            });
+
+            $('#btnReset').on('click', function () {
+                const id = parseInt($('#hdnDonorId').val() || '0');
+                if (id > 0) loadDonor(id); else resetForm();
+            });
+
+            $('#btnSave').on('click', saveDonor);
+            updateContactNumberRules();
+        });
+
+        function resetForm() {
+            $('#txtDonorName').val('');
+            $('#txtContactPerson').val('');
+            $('#txtContactNumber').val('');
+            $('#rdoLocal').prop('checked', true);
+            $('#chkIsActive').prop('checked', true);
+
+            originalIsActive = true;
+            hasLinkedProgram = false;
+            hasActiveProgram = false;
+            renderLinkBadges();
+        }
+
+        function loadDonor(id) {
+            $.get('@Url.Action("GetById", "Donor")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Operation failed',
+                        text: (res && res.message) || 'Failed to load donor.'
+                    });
+                    return;
+                }
+
+                const d = res.data;
+
+                $('#hdnDonorId').val(d.donorId || d.DonorId);
+                $('#txtDonorName').val(d.donorName || d.DonorName || '');
+                $('#txtContactPerson').val(d.donorContactPerson || d.DonorContactPerson || '');
+                $('#txtContactNumber').val(d.contactNumber || d.ContactNumber || '');
+
+                const donorType = (d.donorType || d.DonorType || 'L').toUpperCase();
+                if (donorType === 'I') {
+                    $('#rdoInternational').prop('checked', true);
+                } else {
+                    $('#rdoLocal').prop('checked', true);
+                }
+
+                const isActive = !!(d.isActive ?? d.IsActive);
+                $('#chkIsActive').prop('checked', isActive);
+                originalIsActive = isActive;
+
+                loadDonorLinkageFromPrograms(d.donorId || d.DonorId || id);
+            });
+        }
+
+        function loadDonorLinkageFromPrograms(donorId) {
+            $.get('@Url.Action("GetAll", "ProgramManagement")', { onlyActive: false }, function (res) {
+                if (!res || !res.success) {
+                    renderLinkBadges();
+                    return;
+                }
+
+                const list = res.data || [];
+                hasLinkedProgram = false;
+                hasActiveProgram = false;
+
+                list.forEach(function (p) {
+                    const pid = p.donorId ?? p.DonorId ?? 0;
+                    if (pid != donorId) return;
+
+                    hasLinkedProgram = true;
+                    const isActive = (p.isActive ?? p.IsActive) === true;
+                    if (isActive) hasActiveProgram = true;
+                });
+
+                renderLinkBadges();
+            });
+        }
+
+        function renderLinkBadges() {
+            const $badges = $('#linkBadges');
+            const $help = $('#statusHelp');
+            $badges.empty();
+            $help.text('');
+
+            if (hasActiveProgram) {
+                $badges.append('<span class="badge bg-danger-subtle text-danger ms-1">Active program exists</span>');
+                $help.text('You cannot inactivate this donor while active programs are linked.');
+                return;
+            }
+
+            if (hasLinkedProgram) {
+                $badges.append('<span class="badge bg-warning-subtle text-warning ms-1">Programs exist (inactive)</span>');
+                $help.text('Linked programs are inactive. You may inactivate this donor.');
+                return;
+            }
+
+            $badges.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No program linked</span>');
+            $help.text('No program linked with this donor. You can activate/inactivate freely.');
+        }
+
+        function showActiveProgramBlock() {
+            Swal.fire({
+                icon: 'error',
+                title: 'Operation blocked',
+                text: 'Cannot inactivate this donor while active programs are linked.',
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnDonorId').val() || '0');
+            const donorName = ($('#txtDonorName').val() || '').trim();
+            const contactPerson = ($('#txtContactPerson').val() || '').trim();
+            const contactNumber = ($('#txtContactNumber').val() || '').trim();
+            const donorType = $('input[name="rdoDonorType"]:checked').val() || 'L';
+            const isActive = $('#chkIsActive').is(':checked');
+
+            if (!donorName) return { error: "Donor Name is required." };
+            if (!contactPerson) return { error: "Donor Contact Person is required." };
+            if (!contactNumber) return { error: "Contact Number is required." };
+            if (donorType === 'L' && !isValidBdMobile(contactNumber)) {
+                const digitCount = (contactNumber || '').length;
+                return { error: `Please enter a valid Bangladeshi mobile number.\nFormat: 01XXXXXXXXX (11 digits).\nYou entered ${digitCount} digits.` };
+            }
+            if (id > 0 && originalIsActive && !isActive && hasActiveProgram) {
+                return { error: "Cannot inactivate this donor while active programs are linked." };
+            }
+
+            return {
+                DonorId: id,
+                DonorCode: '',
+                DonorName: donorName,
+                DonorType: donorType,
+                DonorContactPerson: contactPerson,
+                ContactNumber: contactNumber,
+                IsActive: isActive
+            };
+        }
+
+        function saveDonor() {
+            const payload = collectPayload();
+            if (payload.error) {
+                const errorHtml = (payload.error || '').replace(/\n/g, '<br/>');
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Validation error',
+                    html: errorHtml
+                });
+                return;
+            }
+
+            const isUpdate = payload.DonorId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                title: isUpdate ? 'Update this donor?' : 'Save this donor?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "Donor")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Donor saved successfully.',
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true
+                            }).then(function () {
+                                window.location.href =
+                                    '@Url.Action("DonorList", "Donor")';
+                            });
+                        } else {
+                            var msg = (res && res.message) || 'Unable to save.';
+                            if (res && res.errors && res.errors.length) {
+                                msg += '\n\n' + res.errors.join('\n');
+                            }
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Operation failed',
+                                text: msg
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.'
+                        });
+                    }
+                });
+            });
+        }
+
+        function updateContactNumberRules() {
+            const donorType = $('input[name="rdoDonorType"]:checked').val() || 'L';
+            const $input = $('#txtContactNumber');
+
+            if (donorType === 'L') {
+                $input.attr('maxlength', '11');
+                $input.attr('minlength', '11');
+                $input.attr('inputmode', 'numeric');
+                $input.attr('pattern', '^01\\d{9}$');
+                $input.val(normalizeBdMobile($input.val() || ''));
+            } else {
+                $input.removeAttr('maxlength minlength inputmode pattern');
+            }
+        }
+
+        function normalizeBdMobile(val) {
+            let digits = (val || '').toString().replace(/\D/g, '');
+            if (digits.startsWith('8801')) digits = digits.substring(2);
+            if (digits.startsWith('01')) return digits.substring(0, 11);
+            return digits.substring(0, 11);
+        }
+
+        function isValidBdMobile(val) {
+            return /^01\d{9}$/.test((val || '').toString());
+        }
+    </script>
+}

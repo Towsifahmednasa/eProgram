@@ -1,0 +1,309 @@
+@{
+    ViewBag.Title = "Provider Dropout Reason Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.DropoutReasonId as int?;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card soft-3d shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Dropout Reason</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0
+                                ? "Update existing dropout reason."
+                                : "Create a new dropout reason.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("ProviderDropoutReasonList", "ProviderDropoutReason")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnDropoutReasonId" value="@editId.GetValueOrDefault()" />
+
+                <!-- Name -->
+                <div class="mb-3">
+                    <label for="txtDropoutReasonName" class="form-label fw-semibold">
+                        Dropout Reason Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="txtDropoutReasonName"
+                           placeholder="e.g. Migration / Personal Reason / Relocated" />
+                    <small class="text-muted">This name will appear in dropout forms and filter dropdowns.</small>
+                </div>
+
+                <!-- Status -->
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this reason.
+                            <span id="linkBadges" class="ms-2"></span>
+                        </p>
+                    </div>
+
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive" id="lblStatusText">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-4"></small>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button"
+                            id="btnReset"
+                            class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+
+                    <button type="button"
+                            id="btnSave"
+                            class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .soft-3d {
+            transition: transform .2s ease, box-shadow .2s ease;
+            box-shadow: 0 1px 2px rgba(0,0,0,.06), 0 8px 20px rgba(0,0,0,.10);
+        }
+
+        .soft-3d:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 8px rgba(0,0,0,.10), 0 18px 40px rgba(0,0,0,.18);
+        }
+
+        .form-control:focus {
+            border-color: rgba(79,70,229,.35);
+            box-shadow: 0 0 0 .2rem rgba(79,70,229,.15);
+        }
+    </style>
+
+    <script>
+        const editId = parseInt($('#hdnDropoutReasonId').val() || '0', 10);
+        let originalName = '';
+        let originalIsActive = true;
+        let hasLinkedRequests = false;
+        let linkedRequestCount = 0;
+
+        $(document).ready(function () {
+            if (editId > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                loadDetails(editId);
+            } else {
+                renderBadges();
+            }
+
+            $('#chkIsActive').on('change', function () {
+                const isChecked = $(this).is(':checked');
+                if (editId > 0 && originalIsActive && !isChecked && (hasLinkedRequests || linkedRequestCount > 0)) {
+                    blockDeactivate();
+                    $(this).prop('checked', true);
+                    $('#lblStatusText').text('Active');
+                    return;
+                }
+                $('#lblStatusText').text(isChecked ? 'Active' : 'Inactive');
+            });
+
+            $('#btnReset').on('click', function () {
+                if (editId > 0) {
+                    $('#txtDropoutReasonName').val(originalName);
+                    $('#chkIsActive').prop('checked', originalIsActive);
+                    $('#lblStatusText').text(originalIsActive ? 'Active' : 'Inactive');
+                    renderBadges();
+                } else {
+                    $('#txtDropoutReasonName').val('');
+                    $('#chkIsActive').prop('checked', true);
+                    $('#lblStatusText').text('Active');
+                    hasLinkedRequests = false;
+                    linkedRequestCount = 0;
+                    renderBadges();
+                }
+                $('#entryMessage').text('');
+            });
+
+            $('#btnSave').on('click', function () {
+                saveReason();
+            });
+
+            $('#txtDropoutReasonName').on('keypress', function (e) {
+                if (e.which === 13) {
+                    saveReason();
+                }
+            });
+        });
+
+        function renderBadges() {
+            const $badge = $('#linkBadges');
+            const $help = $('#statusHelp');
+            $badge.empty();
+            $help.text('');
+
+            if (hasLinkedRequests || linkedRequestCount > 0) {
+                $badge.append('<span class="badge bg-danger-subtle text-danger ms-1">Dropout requests linked</span>');
+                $help.text('Cannot inactivate: dropout requests exist under this reason.');
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No requests linked</span>');
+                $help.text('You can toggle Active/Inactive freely.');
+            }
+        }
+
+        function blockDeactivate() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed',
+                text: 'Cannot inactivate this dropout reason because dropout requests are linked to it.',
+                buttonsStyling: false,
+                confirmButtonText: 'Close',
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        function loadDetails(id) {
+            $('#entryMessage').text('Loading details...');
+
+            $.ajax({
+                url: '@Url.Action("GetById", "ProviderDropoutReason")/' + id,
+                type: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#ef4444',
+                            title: 'Error',
+                            text: (res && res.message) ? res.message : 'Failed to load reason details.',
+                            buttonsStyling: false,
+                            confirmButtonText: 'Close',
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        }).then(function () {
+                            window.location.href = '@Url.Action("ProviderDropoutReasonList", "ProviderDropoutReason")';
+                        });
+                        return;
+                    }
+
+                    const data = res.data;
+                    originalName = data.dropoutReasonName || data.DropoutReasonName || '';
+                    originalIsActive = data.isActive !== undefined ? data.isActive : (data.IsActive ?? true);
+                    hasLinkedRequests = !!(data.hasLinkedRequests ?? data.HasLinkedRequests);
+                    linkedRequestCount = data.linkedRequestCount ?? data.LinkedRequestCount ?? 0;
+
+                    $('#txtDropoutReasonName').val(originalName);
+                    $('#chkIsActive').prop('checked', originalIsActive);
+                    $('#lblStatusText').text(originalIsActive ? 'Active' : 'Inactive');
+                    renderBadges();
+                    $('#entryMessage').text('');
+                },
+                error: function () {
+                    $('#entryMessage').text('Error connecting to server.');
+                }
+            });
+        }
+
+        function saveReason() {
+            const name = ($('#txtDropoutReasonName').val() || '').trim();
+            const isActive = $('#chkIsActive').is(':checked');
+
+            if (!name) {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f59e0b',
+                    title: 'Required',
+                    text: 'Please enter Dropout Reason Name.',
+                    buttonsStyling: false,
+                    confirmButtonText: 'Close',
+                    customClass: { confirmButton: 'btn btn-warning rounded-pill px-4' }
+                });
+                $('#txtDropoutReasonName').focus();
+                return;
+            }
+
+            if (editId > 0 && originalIsActive && !isActive && (hasLinkedRequests || linkedRequestCount > 0)) {
+                blockDeactivate();
+                return;
+            }
+
+            $('#btnSave').prop('disabled', true);
+            $('#entryMessage').text('Saving...');
+
+            $.ajax({
+                url: '@Url.Action("Save", "ProviderDropoutReason")',
+                type: 'POST',
+                data: {
+                    dropoutReasonId: editId,
+                    dropoutReasonName: name,
+                    isActive: isActive
+                },
+                success: function (res) {
+                    $('#btnSave').prop('disabled', false);
+
+                    if (res && res.success) {
+                        const isUpdate = editId > 0;
+                        Swal.fire({
+                            icon: "success",
+                            iconColor: "#22c55e",
+                            title: isUpdate ? "Updated" : "Saved",
+                            text: res.message || (isUpdate ? "Provider dropout reason updated successfully." : "Provider dropout reason saved successfully."),
+                            buttonsStyling: false,
+                            showConfirmButton: false,
+                            timer: 1200,
+                            timerProgressBar: true,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                        }).then(function () {
+                            window.location.href = '@Url.Action("ProviderDropoutReasonList", "ProviderDropoutReason")';
+                        });
+                    } else {
+                        const errMsg = (res && res.errors && res.errors.length)
+                            ? res.errors.join('<br>')
+                            : ((res && res.message) ? res.message : 'Save failed.');
+
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#ef4444',
+                            title: 'Operation failed',
+                            html: errMsg,
+                            buttonsStyling: false,
+                            confirmButtonText: 'Close',
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                        $('#entryMessage').text('');
+                    }
+                },
+                error: function () {
+                    $('#btnSave').prop('disabled', false);
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#ef4444',
+                        title: 'Error',
+                        text: 'Server communication error.',
+                        buttonsStyling: false,
+                        confirmButtonText: 'Close',
+                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                    $('#entryMessage').text('');
+                }
+            });
+        }
+    </script>
+}

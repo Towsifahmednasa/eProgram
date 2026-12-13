@@ -1,0 +1,916 @@
+@{
+    ViewBag.Title = "Stock In Approval";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .sia-card {
+        border-radius: 12px;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.05);
+        border: 1px solid #eef2f6;
+        background: #ffffff;
+    }
+    .sia-counter-card {
+        border-radius: 10px;
+        padding: 16px;
+        border: 1px solid #eef2f6;
+        background: #ffffff;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+    .sia-counter-card:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 6px 16px rgba(0,0,0,0.06);
+    }
+    .sia-badge-pending {
+        background: #fff8e6;
+        color: #b7791f;
+        border: 1px solid #fbd38d;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+    .sia-badge-approved {
+        background: #e6fffa;
+        color: #234e52;
+        border: 1px solid #81e6d9;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+    .sia-badge-rejected {
+        background: #fff5f5;
+        color: #9b2c2c;
+        border: 1px solid #feb2b2;
+        font-weight: 600;
+        padding: 4px 10px;
+        border-radius: 20px;
+    }
+    .sia-filter-tab {
+        cursor: pointer;
+        font-weight: 600;
+        padding: 8px 16px;
+        border-radius: 8px;
+        color: #4b5563;
+        transition: all 0.2s;
+    }
+    .sia-filter-tab.active {
+        background-color: #2563eb;
+        color: #ffffff;
+    }
+    .sia-filter-tab:not(.active):hover {
+        background-color: #f3f4f6;
+    }
+    .sia-info-box {
+        background: #f8fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 8px;
+        padding: 10px 14px;
+    }
+    .sia-info-label {
+        font-size: 0.75rem;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: #64748b;
+        margin-bottom: 2px;
+        font-weight: 600;
+    }
+    .sia-info-value {
+        font-size: 0.95rem;
+        font-weight: 600;
+        color: #0f172a;
+    }
+</style>
+
+<div class="pt-2">
+    <!-- Header Actions -->
+    <div class="d-flex flex-wrap justify-content-end align-items-center mb-3 gap-2">
+        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnRefresh" title="Refresh">
+            <i class="ri-refresh-line me-1"></i> Refresh
+        </button>
+        <a href="/StockIn/StockInList" class="btn btn-outline-primary btn-sm">
+            <i class="ri-arrow-left-line me-1"></i> Stock In List
+        </a>
+    </div>
+
+    <!-- Summary Counter Cards -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sia-counter-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold">Pending Approvals</span>
+                    <h3 class="mb-0 fw-bold text-warning" id="cntPending">0</h3>
+                </div>
+                <div class="avatar-sm rounded-circle bg-warning bg-opacity-10 d-flex align-items-center justify-content-center p-3">
+                    <i class="ri-time-line text-warning fs-3"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sia-counter-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold">Approved Challans</span>
+                    <h3 class="mb-0 fw-bold text-success" id="cntApproved">0</h3>
+                </div>
+                <div class="avatar-sm rounded-circle bg-success bg-opacity-10 d-flex align-items-center justify-content-center p-3">
+                    <i class="ri-checkbox-circle-line text-success fs-3"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sia-counter-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold">Rejected Challans</span>
+                    <h3 class="mb-0 fw-bold text-danger" id="cntRejected">0</h3>
+                </div>
+                <div class="avatar-sm rounded-circle bg-danger bg-opacity-10 d-flex align-items-center justify-content-center p-3">
+                    <i class="ri-close-circle-line text-danger fs-3"></i>
+                </div>
+            </div>
+        </div>
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="sia-counter-card d-flex align-items-center justify-content-between">
+                <div>
+                    <span class="text-muted small fw-semibold">Total Processed</span>
+                    <h3 class="mb-0 fw-bold text-primary" id="cntTotal">0</h3>
+                </div>
+                <div class="avatar-sm rounded-circle bg-primary bg-opacity-10 d-flex align-items-center justify-content-center p-3">
+                    <i class="ri-stack-line text-primary fs-3"></i>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="sia-card p-3 p-md-4">
+        <!-- Filter Tabs & Search -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-3">
+            <div class="d-flex gap-2 p-1 bg-light rounded-3" style="width: fit-content;">
+                <span class="sia-filter-tab active" data-status="1" id="tabPending">
+                    <i class="ri-time-line me-1"></i>Pending (<span id="tabCntPending">0</span>)
+                </span>
+                <span class="sia-filter-tab" data-status="3" id="tabApproved">
+                    <i class="ri-checkbox-circle-line me-1"></i>Approved
+                </span>
+                <span class="sia-filter-tab" data-status="4" id="tabRejected">
+                    <i class="ri-close-circle-line me-1"></i>Rejected
+                </span>
+                <span class="sia-filter-tab" data-status="0" id="tabAll">
+                    <i class="ri-apps-line me-1"></i>All
+                </span>
+            </div>
+
+            <div class="d-flex gap-2 align-items-center" style="max-width: 380px; width: 100%;">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-end-0 text-muted">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text" id="txtSearch" class="form-control border-start-0 ps-0" placeholder="Search by Challan, Area Office, Remarks..." />
+                </div>
+            </div>
+        </div>
+
+        <!-- Table matching StockPoFOWiseAllocationList -->
+        <div class="table-responsive rounded-3 border">
+            <table class="table table-nowrap align-middle mb-0 w-100 epg-heat-table" id="tblStockInApproval">
+                <thead class="table-light">
+                    <tr>
+                        <th style="width: 45px;">SL</th>
+                        <th style="width: 13%;">Challan No</th>
+                        <th style="width: 10%;">Challan Date</th>
+                        <th style="width: 12%;">Area Office</th>
+                        <th style="width: 8%;" class="text-center">Total Items</th>
+                        <th style="width: 9%;" class="text-end">Total Qty</th>
+                        <th style="width: 10%;" class="text-end">Transaction Qty</th>
+                        <th style="width: 9%;" class="text-center">Status</th>
+                        <th style="width: 10%;">Entry By</th>
+                        <th style="width: 10%;">Entry Date</th>
+                        <th style="width: 9%;" class="text-center">Actions</th>
+                    </tr>
+                </thead>
+                <tbody id="tbodyStockInApproval">
+                    <tr>
+                        <td colspan="11" class="text-center py-4 text-muted">
+                            <i class="ri-loader-4-line ri-spin fs-4 text-primary d-block mb-1"></i>
+                            Loading approval queue...
+                        </td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pager matching modern style -->
+        <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+            <small class="text-muted mb-2 mb-md-0">
+                Showing <span id="showFrom">0</span>–<span id="showTo">0</span> of
+                <span id="totalCount">0</span> records
+            </small>
+
+            <div class="d-flex align-items-center gap-2">
+                <div class="d-flex align-items-center gap-1">
+                    <span class="small text-muted">Rows per page</span>
+                    <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                        <option value="10" selected>10</option>
+                        <option value="25">25</option>
+                        <option value="50">50</option>
+                        <option value="100">100</option>
+                    </select>
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                        <i class="ri-arrow-left-s-line"></i>
+                    </button>
+                    <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                    <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                        <i class="ri-arrow-right-s-line"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Approval Review Modal -->
+<div class="modal fade" id="modalStockInApproval" tabindex="-1" aria-hidden="true" data-bs-backdrop="static">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content shadow-lg border-0" style="border-radius: 14px;">
+            <div class="modal-header border-bottom py-3 px-4 bg-light">
+                <div class="d-flex align-items-center gap-2">
+                    <div class="avatar-xs rounded-circle bg-primary text-white d-flex align-items-center justify-content-center" style="width: 32px; height: 32px;">
+                        <i class="ri-file-list-3-line"></i>
+                    </div>
+                    <div>
+                        <h5 class="modal-title fw-bold text-dark mb-0">Stock In Challan Review</h5>
+                        <small class="text-muted" id="modalChallanSubTitle">Challan Details</small>
+                    </div>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body p-4">
+                <!-- Master Info Cards -->
+                <div class="row g-2 mb-3">
+                    <div class="col-6 col-md-3">
+                        <div class="sia-info-box">
+                            <div class="sia-info-label">Challan No</div>
+                            <div class="sia-info-value text-primary" id="mChallanNo">-</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="sia-info-box">
+                            <div class="sia-info-label">Challan Date</div>
+                            <div class="sia-info-value" id="mChallanDate">-</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="sia-info-box">
+                            <div class="sia-info-label">Area Office</div>
+                            <div class="sia-info-value" id="mAreaOffice">-</div>
+                        </div>
+                    </div>
+                    <div class="col-6 col-md-3">
+                        <div class="sia-info-box">
+                            <div class="sia-info-label">Status</div>
+                            <div class="sia-info-value" id="mStatus">-</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="sia-info-box">
+                            <div class="sia-info-label">Entered By & Date</div>
+                            <div class="sia-info-value small" id="mEntryInfo">-</div>
+                        </div>
+                    </div>
+                    <div class="col-12 col-md-6">
+                        <div class="sia-info-box">
+                            <div class="sia-info-label">Remarks</div>
+                            <div class="sia-info-value small text-muted" id="mRemarks">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Processed Info (Visible only if Approved or Rejected) -->
+                <div id="processedInfoSection" class="p-3 mb-3 rounded-3 border" style="display:none;">
+                    <div class="d-flex align-items-center gap-2 mb-2">
+                        <i class="ri-shield-check-line text-primary fs-5"></i>
+                        <h6 class="fw-bold mb-0">Approval Action Details</h6>
+                    </div>
+                    <div class="row g-2 small">
+                        <div class="col-md-4">
+                            <span class="text-muted">Processed By:</span> <strong id="mProcessedBy">-</strong>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="text-muted">Date:</span> <strong id="mProcessedDate">-</strong>
+                        </div>
+                        <div class="col-md-4">
+                            <span class="text-muted">Decision:</span> <strong id="mProcessedStatus">-</strong>
+                        </div>
+                        <div class="col-12 mt-1">
+                            <span class="text-muted">Remarks:</span> <span id="mProcessedRemarks" class="fst-italic">-</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Products Table -->
+                <h6 class="fw-bold mb-2 text-dark">
+                    <i class="ri-box-3-line text-primary me-1"></i>Products in this Challan
+                </h6>
+                <div class="table-responsive border rounded-3 mb-3" style="max-height: 280px; overflow-y: auto;">
+                    <table class="table table-sm table-striped align-middle mb-0">
+                        <thead class="table-light sticky-top">
+                            <tr>
+                                <th style="width: 40px;">#</th>
+                                <th>Product Name</th>
+                                <th style="width: 120px;">Product Code</th>
+                                <th style="width: 120px;">SAP Code</th>
+                                <th style="width: 80px;">UOM</th>
+                                <th class="text-end" style="width: 110px;">In Qty</th>
+                                <th class="text-end" style="width: 130px;">Transaction Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="mProductsBody">
+                            <!-- Rows loaded via JS -->
+                        </tbody>
+                        <tfoot class="table-light fw-bold">
+                            <tr>
+                                <td colspan="5" class="text-end">Total:</td>
+                                <td class="text-end text-primary fs-6" id="mTotalQty">0.00</td>
+                                <td class="text-end text-success fs-6" id="mTotalTxQty">0.00</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                </div>
+
+                <!-- Approval Action Form (Visible only when Pending) -->
+                <div id="approvalActionSection">
+                    <div class="alert alert-info py-2 px-3 mb-3 small d-flex align-items-center">
+                        <i class="ri-information-line fs-5 me-2 flex-shrink-0"></i>
+                        <div>
+                            <strong>Note:</strong> Approving this challan will immediately add these products into 
+                            <strong class="text-dark">tbl_Stock_epo</strong> with available 
+                            <code>TransactionQty = Qty</code>.
+                        </div>
+                    </div>
+
+                    <div class="mb-2">
+                        <label class="form-label fw-semibold small text-dark mb-1">
+                            Approval / Rejection Remarks <span class="text-danger" id="reqRemarkStar" style="display:none;">*</span>
+                        </label>
+                        <textarea id="txtApprovalRemarks" class="form-control" rows="2" placeholder="Enter remarks or approval notes (Required if rejecting)..."></textarea>
+                    </div>
+                </div>
+            </div>
+
+            <div class="modal-footer bg-light px-4 py-3 border-top d-flex justify-content-between">
+                <button type="button" class="btn btn-secondary px-3" data-bs-dismiss="modal">Close</button>
+                <div class="d-flex gap-2" id="modalActionButtons">
+                    <button type="button" class="btn btn-outline-danger px-3" id="btnRejectChallan">
+                        <i class="ri-close-circle-line me-1"></i> Reject Challan
+                    </button>
+                    <button type="button" class="btn btn-success px-4" id="btnApproveChallan">
+                        <i class="ri-checkbox-circle-line me-1"></i> Approve & Stock In
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    (function () {
+        let currentStatusFilter = 1; // Default to Pending
+        let allData = [];
+        let activeRecord = null;
+        let currentPage = 1;
+        let pageSize = 10;
+        let lastTotalPages = 1;
+        const modalElement = document.getElementById('modalStockInApproval');
+        let approvalModal = null;
+
+        function normalizeItem(raw) {
+            if (!raw) return {};
+            return {
+                stockMasterId: raw.stockMasterId ?? raw.StockMasterId ?? 0,
+                areaOfficeId: raw.areaOfficeId ?? raw.AreaOfficeId ?? 0,
+                areaOfficeName: raw.areaOfficeName ?? raw.AreaOfficeName ?? '',
+                challanNo: raw.challanNo ?? raw.ChallanNo ?? '',
+                challanDate: raw.challanDate ?? raw.ChallanDate ?? null,
+                stockInDate: raw.stockInDate ?? raw.StockInDate ?? null,
+                remarks: raw.remarks ?? raw.Remarks ?? '',
+                approvalStatus: raw.approvalStatus ?? raw.ApprovalStatus ?? 1,
+                approvalStatusText: raw.approvalStatusText ?? raw.ApprovalStatusText ?? 'Pending',
+                approvedBy: raw.approvedBy ?? raw.ApprovedBy ?? null,
+                approvedByName: raw.approvedByName ?? raw.ApprovedByName ?? '',
+                approvalDate: raw.approvalDate ?? raw.ApprovalDate ?? null,
+                approvalRemarks: raw.approvalRemarks ?? raw.ApprovalRemarks ?? '',
+                entryBy: raw.entryBy ?? raw.EntryBy ?? null,
+                entryByName: raw.entryByName ?? raw.EntryByName ?? '',
+                entryDate: raw.entryDate ?? raw.EntryDate ?? null,
+                updateDate: raw.updateDate ?? raw.UpdateDate ?? null,
+                totalItems: raw.totalItems ?? raw.TotalItems ?? 0,
+                totalQty: raw.totalQty ?? raw.TotalQty ?? 0,
+                totalTransactionQty: raw.totalTransactionQty ?? raw.TotalTransactionQty ?? 0
+            };
+        }
+
+        function normalizeDetail(raw) {
+            if (!raw) return {};
+            return {
+                stockDetailId: raw.stockDetailId ?? raw.StockDetailId ?? 0,
+                stockMasterId: raw.stockMasterId ?? raw.StockMasterId ?? 0,
+                productId: raw.productId ?? raw.ProductId ?? 0,
+                productName: raw.productName ?? raw.ProductName ?? '',
+                productCode: raw.productCode ?? raw.ProductCode ?? '',
+                sapProductCode: raw.sapProductCode ?? raw.SAPProductCode ?? raw.sapproductcode ?? '',
+                uomName: raw.uomName ?? raw.UOMName ?? '',
+                qty: raw.qty ?? raw.Qty ?? 0,
+                transactionQty: raw.transactionQty ?? raw.TransactionQty ?? 0
+            };
+        }
+
+        document.addEventListener('DOMContentLoaded', function () {
+            if (typeof bootstrap !== 'undefined') {
+                approvalModal = new bootstrap.Modal(modalElement);
+            }
+
+            // Tab filter clicks
+            document.querySelectorAll('.sia-filter-tab').forEach(tab => {
+                tab.addEventListener('click', function () {
+                    document.querySelectorAll('.sia-filter-tab').forEach(t => t.classList.remove('active'));
+                    this.classList.add('active');
+                    currentStatusFilter = parseInt(this.getAttribute('data-status'), 10);
+                    currentPage = 1;
+                    renderTable();
+                });
+            });
+
+            // Search filter
+            document.getElementById('txtSearch').addEventListener('input', function () {
+                currentPage = 1;
+                renderTable();
+            });
+
+            // Page Size change
+            document.getElementById('ddlPageSize').addEventListener('change', function () {
+                pageSize = parseInt(this.value, 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            // Prev / Next Page buttons
+            document.getElementById('btnPrevPage').addEventListener('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            document.getElementById('btnNextPage').addEventListener('click', function () {
+                if (currentPage < lastTotalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            // Refresh button
+            document.getElementById('btnRefresh').addEventListener('click', function () {
+                loadApprovalQueue();
+            });
+
+            // Approve Action Button inside Modal
+            document.getElementById('btnApproveChallan').addEventListener('click', function () {
+                if (!activeRecord) return;
+                processChallanAction(activeRecord.stockMasterId, 'Approve');
+            });
+
+            // Reject Action Button inside Modal
+            document.getElementById('btnRejectChallan').addEventListener('click', function () {
+                if (!activeRecord) return;
+                const remarks = (document.getElementById('txtApprovalRemarks').value || '').trim();
+                if (!remarks) {
+                    Swal.fire({
+                        icon: 'warning',
+                        title: 'Remarks Required',
+                        text: 'Please write a remark explaining why this challan is being rejected.'
+                    });
+                    document.getElementById('txtApprovalRemarks').focus();
+                    return;
+                }
+                processChallanAction(activeRecord.stockMasterId, 'Reject');
+            });
+
+            // Initial load
+            loadApprovalQueue();
+        });
+
+        function loadApprovalQueue() {
+            const tbody = document.getElementById('tbodyStockInApproval');
+            tbody.innerHTML = `
+                <tr>
+                    <td colspan="10" class="text-center py-4 text-muted">
+                        <i class="ri-loader-4-line ri-spin fs-4 text-primary d-block mb-1"></i>
+                        Loading stock in records...
+                    </td>
+                </tr>
+            `;
+
+            fetch('/StockInApproval/GetPendingList?status=0')
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.success) {
+                        tbody.innerHTML = `<tr><td colspan="10" class="text-center py-4 text-danger">${res.message || 'Failed to load records.'}</td></tr>`;
+                        return;
+                    }
+
+                    const rawList = res.data || [];
+                    allData = rawList.map(normalizeItem);
+                    updateCounters();
+                    renderTable();
+                })
+                .catch(err => {
+                    console.error(err);
+                    tbody.innerHTML = `<tr><td colspan="11" class="text-center py-4 text-danger">Error loading data.</td></tr>`;
+                });
+        }
+
+        function updateCounters() {
+            let pending = 0, approved = 0, rejected = 0;
+            allData.forEach(d => {
+                if (d.approvalStatus === 1) pending++;
+                else if (d.approvalStatus === 3) approved++;
+                else if (d.approvalStatus === 4) rejected++;
+            });
+
+            document.getElementById('cntPending').textContent = pending;
+            document.getElementById('tabCntPending').textContent = pending;
+            document.getElementById('cntApproved').textContent = approved;
+            document.getElementById('cntRejected').textContent = rejected;
+            document.getElementById('cntTotal').textContent = allData.length;
+        }
+
+        function renderTable() {
+            const tbody = document.getElementById('tbodyStockInApproval');
+            const search = (document.getElementById('txtSearch').value || '').toLowerCase().trim();
+
+            let filtered = allData.filter(item => {
+                // Status Filter
+                if (currentStatusFilter !== 0 && item.approvalStatus !== currentStatusFilter) {
+                    return false;
+                }
+                // Text Search Filter
+                if (search) {
+                    const cNo = (item.challanNo || '').toLowerCase();
+                    const aName = (item.areaOfficeName || '').toLowerCase();
+                    const rem = (item.remarks || '').toLowerCase();
+                    const uName = (item.entryByName || '').toLowerCase();
+                    if (!cNo.includes(search) && !aName.includes(search) && !rem.includes(search) && !uName.includes(search)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            const total = filtered.length;
+            document.getElementById('totalCount').textContent = total;
+
+            if (total === 0) {
+                lastTotalPages = 1;
+                document.getElementById('showFrom').textContent = 0;
+                document.getElementById('showTo').textContent = 0;
+                document.getElementById('pagerPageLabel').textContent = 'Page 1 of 1';
+                document.getElementById('btnPrevPage').disabled = true;
+                document.getElementById('btnNextPage').disabled = true;
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="11" class="text-center py-4 text-muted">
+                            <i class="ri-inbox-line fs-3 text-secondary d-block mb-1"></i>
+                            No records found.
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            lastTotalPages = Math.ceil(total / pageSize);
+            if (currentPage > lastTotalPages) currentPage = lastTotalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = filtered.slice(startIndex, endIndex);
+
+            document.getElementById('showFrom').textContent = startIndex + 1;
+            document.getElementById('showTo').textContent = endIndex;
+            document.getElementById('pagerPageLabel').textContent = `Page ${currentPage} of ${lastTotalPages}`;
+            document.getElementById('btnPrevPage').disabled = (currentPage <= 1);
+            document.getElementById('btnNextPage').disabled = (currentPage >= lastTotalPages);
+
+            let html = '';
+            pageItems.forEach((item, idx) => {
+                const challanDateStr = item.challanDate ? new Date(item.challanDate).toLocaleDateString('en-GB') : '-';
+                const entryDateStr = item.entryDate ? new Date(item.entryDate).toLocaleDateString('en-GB') : '-';
+                const totalQtyStr = parseFloat(item.totalQty || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                const totalTxQtyStr = parseFloat(item.totalTransactionQty || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                let badgeHtml = '';
+                if (item.approvalStatus === 1) {
+                    badgeHtml = `<span class="sia-badge-pending"><i class="ri-time-line me-1"></i>Pending</span>`;
+                } else if (item.approvalStatus === 3) {
+                    badgeHtml = `<span class="sia-badge-approved"><i class="ri-checkbox-circle-line me-1"></i>Approved</span>`;
+                } else if (item.approvalStatus === 4) {
+                    badgeHtml = `<span class="sia-badge-rejected"><i class="ri-close-circle-line me-1"></i>Rejected</span>`;
+                } else {
+                    badgeHtml = `<span class="badge bg-secondary">${item.approvalStatusText || 'Unknown'}</span>`;
+                }
+
+                let actionBtnHtml = '';
+                if (item.approvalStatus === 1) {
+                    actionBtnHtml = `
+                        <div class="d-flex justify-content-center align-items-center">
+                            <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="openApprovalModal(${item.stockMasterId})"
+                                    title="View Details">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                            <button class="btn btn-sm btn-soft-success me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="directApproveRow(${item.stockMasterId}, '${item.challanNo}')"
+                                    title="Approve">
+                                <i class="ri-checkbox-circle-line"></i>
+                            </button>
+                            <button class="btn btn-sm btn-soft-danger epg-action-btn"
+                                    type="button"
+                                    onclick="directRejectRow(${item.stockMasterId}, '${item.challanNo}')"
+                                    title="Reject">
+                                <i class="ri-close-circle-line"></i>
+                            </button>
+                        </div>
+                    `;
+                } else {
+                    actionBtnHtml = `
+                        <div class="d-flex justify-content-center align-items-center">
+                            <button class="btn btn-sm btn-soft-info epg-action-btn"
+                                    type="button"
+                                    onclick="openApprovalModal(${item.stockMasterId})"
+                                    title="View Details">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <tr>
+                        <td class="text-muted">${startIndex + idx + 1}</td>
+                        <td class="fw-bold text-dark">${item.challanNo || '-'}</td>
+                        <td>${challanDateStr}</td>
+                        <td><span class="badge bg-light text-dark border">${item.areaOfficeName || '-'}</span></td>
+                        <td class="text-center fw-semibold">${item.totalItems || 0}</td>
+                        <td class="text-end fw-bold text-primary">${totalQtyStr}</td>
+                        <td class="text-end fw-bold ${item.approvalStatus === 3 ? 'text-success' : 'text-muted'}">${totalTxQtyStr}</td>
+                        <td class="text-center">${badgeHtml}</td>
+                        <td>${item.entryByName || '-'}</td>
+                        <td>${entryDateStr}</td>
+                        <td class="text-center">${actionBtnHtml}</td>
+                    </tr>
+                `;
+            });
+
+            tbody.innerHTML = html;
+        }
+
+        window.openApprovalModal = function (stockMasterId) {
+            fetch(`/StockInApproval/GetDetails?id=${stockMasterId}`)
+                .then(r => r.json())
+                .then(res => {
+                    if (!res.success || !res.data) {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Error',
+                            text: res.message || 'Failed to load details.'
+                        });
+                        return;
+                    }
+
+                    const rawData = res.data;
+                    const master = normalizeItem(rawData.master ?? rawData.Master);
+                    const rawDetails = rawData.details ?? rawData.Details ?? [];
+                    const details = rawDetails.map(normalizeDetail);
+                    activeRecord = master;
+
+                    // Populate Master Cards
+                    document.getElementById('mChallanNo').textContent = master.challanNo || '-';
+                    document.getElementById('modalChallanSubTitle').textContent = `Challan #${master.challanNo || '-'}`;
+                    document.getElementById('mChallanDate').textContent = master.challanDate ? new Date(master.challanDate).toLocaleDateString('en-GB') : '-';
+                    document.getElementById('mAreaOffice').textContent = master.areaOfficeName || '-';
+                    document.getElementById('mRemarks').textContent = master.remarks || 'None';
+
+                    const entryDate = master.entryDate ? new Date(master.entryDate).toLocaleDateString('en-GB') : '-';
+                    document.getElementById('mEntryInfo').textContent = `${master.entryByName || 'User'} on ${entryDate}`;
+
+                    let statusBadge = '';
+                    if (master.approvalStatus === 1) {
+                        statusBadge = `<span class="sia-badge-pending"><i class="ri-time-line me-1"></i>Pending</span>`;
+                    } else if (master.approvalStatus === 3) {
+                        statusBadge = `<span class="sia-badge-approved"><i class="ri-checkbox-circle-line me-1"></i>Approved</span>`;
+                    } else if (master.approvalStatus === 4) {
+                        statusBadge = `<span class="sia-badge-rejected"><i class="ri-close-circle-line me-1"></i>Rejected</span>`;
+                    } else {
+                        statusBadge = `<span class="badge bg-secondary">${master.approvalStatusText}</span>`;
+                    }
+                    document.getElementById('mStatus').innerHTML = statusBadge;
+
+                    // Processed Section Visibility
+                    const processedSection = document.getElementById('processedInfoSection');
+                    const approvalSection = document.getElementById('approvalActionSection');
+                    const modalButtons = document.getElementById('modalActionButtons');
+
+                    if (master.approvalStatus === 1) {
+                        // Pending
+                        processedSection.style.display = 'none';
+                        approvalSection.style.display = 'block';
+                        modalButtons.style.display = 'flex';
+                        document.getElementById('txtApprovalRemarks').value = '';
+                    } else {
+                        // Already processed
+                        processedSection.style.display = 'block';
+                        approvalSection.style.display = 'none';
+                        modalButtons.style.display = 'none';
+
+                        document.getElementById('mProcessedBy').textContent = master.approvedByName || 'N/A';
+                        document.getElementById('mProcessedDate').textContent = master.approvalDate ? new Date(master.approvalDate).toLocaleString('en-GB') : 'N/A';
+                        document.getElementById('mProcessedStatus').textContent = master.approvalStatusText;
+                        document.getElementById('mProcessedRemarks').textContent = master.approvalRemarks || 'None';
+                    }
+
+                    // Populate Products Table
+                    const pBody = document.getElementById('mProductsBody');
+                    let pRows = '';
+                    let grandQty = 0;
+                    let grandTxQty = 0;
+
+                    details.forEach((p, i) => {
+                        grandQty += (p.qty || 0);
+                        grandTxQty += (p.transactionQty || 0);
+                        const qtyFormatted = parseFloat(p.qty || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        const txQtyFormatted = parseFloat(p.transactionQty || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                        pRows += `
+                            <tr>
+                                <td class="text-muted">${i + 1}</td>
+                                <td class="fw-semibold text-dark">${p.productName}</td>
+                                <td><code>${p.productCode || '-'}</code></td>
+                                <td><span class="badge bg-info bg-opacity-10 text-primary border">${p.sapProductCode || '-'}</span></td>
+                                <td>${p.uomName || '-'}</td>
+                                <td class="text-end fw-bold text-primary">${qtyFormatted}</td>
+                                <td class="text-end fw-bold text-success">${txQtyFormatted}</td>
+                            </tr>
+                        `;
+                    });
+
+                    if (details.length === 0) {
+                        pRows = `<tr><td colspan="7" class="text-center py-3 text-muted">No products attached.</td></tr>`;
+                    }
+
+                    pBody.innerHTML = pRows;
+                    document.getElementById('mTotalQty').textContent = grandQty.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+                    document.getElementById('mTotalTxQty').textContent = grandTxQty.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+                    if (approvalModal) {
+                        approvalModal.show();
+                    }
+                })
+                .catch(err => {
+                    console.error(err);
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Network error loading challan details.'
+                    });
+                });
+        };
+
+        window.directApproveRow = function (stockMasterId, challanNo) {
+            Swal.fire({
+                title: 'Approve Stock In?',
+                html: `Are you sure you want to approve Challan <strong>#${challanNo}</strong>?`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonColor: '#16a34a',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '<i class="ri-check-line me-1"></i>Yes, Approve!',
+                cancelButtonText: 'Cancel'
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                executeApprovalApi(stockMasterId, 'Approve', '');
+            });
+        };
+
+        window.directRejectRow = function (stockMasterId, challanNo) {
+            Swal.fire({
+                title: 'Reject Stock In?',
+                html: `Please provide a reason for rejecting Challan <strong>#${challanNo}</strong>:`,
+                input: 'textarea',
+                inputPlaceholder: 'Rejection reason (Required)...',
+                icon: 'warning',
+                showCancelButton: true,
+                confirmButtonColor: '#dc2626',
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: '<i class="ri-close-line me-1"></i>Yes, Reject!',
+                cancelButtonText: 'Cancel',
+                inputValidator: (val) => {
+                    if (!val || !val.trim()) {
+                        return 'Rejection remarks are mandatory!';
+                    }
+                }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                const remarks = (result.value || '').trim();
+                executeApprovalApi(stockMasterId, 'Reject', remarks);
+            });
+        };
+
+        function processChallanAction(stockMasterId, action) {
+            const remarks = (document.getElementById('txtApprovalRemarks').value || '').trim();
+            const actionText = action === 'Approve' ? 'Approve' : 'Reject';
+            const actionColor = action === 'Approve' ? '#16a34a' : '#dc2626';
+
+            let confirmText = '';
+            if (action === 'Approve') {
+                confirmText = `Are you sure you want to approve Challan #${activeRecord?.challanNo || ''}?`;
+            } else {
+                confirmText = `Are you sure you want to reject Challan #${activeRecord?.challanNo || ''}?`;
+            }
+
+            Swal.fire({
+                title: `${actionText} Stock In?`,
+                text: confirmText,
+                icon: action === 'Approve' ? 'question' : 'warning',
+                showCancelButton: true,
+                confirmButtonColor: actionColor,
+                cancelButtonColor: '#6b7280',
+                confirmButtonText: `Yes, ${actionText}!`,
+                cancelButtonText: 'Cancel'
+            }).then(result => {
+                if (!result.isConfirmed) return;
+                executeApprovalApi(stockMasterId, action, remarks);
+            });
+        }
+
+        function executeApprovalApi(stockMasterId, action, remarks) {
+            const url = action === 'Approve' ? '/StockInApproval/Approve' : '/StockInApproval/Reject';
+            const payload = {
+                StockMasterId: stockMasterId,
+                Action: action,
+                Remarks: remarks
+            };
+
+            const btnApprove = document.getElementById('btnApproveChallan');
+            const btnReject = document.getElementById('btnRejectChallan');
+            if (btnApprove) btnApprove.disabled = true;
+            if (btnReject) btnReject.disabled = true;
+
+            fetch(url, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(r => r.json())
+            .then(res => {
+                if (btnApprove) btnApprove.disabled = false;
+                if (btnReject) btnReject.disabled = false;
+
+                if (!res.success) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Failed',
+                        text: res.message || 'Action failed.'
+                    });
+                    return;
+                }
+
+                if (approvalModal) {
+                    approvalModal.hide();
+                }
+
+                Swal.fire({
+                    icon: 'success',
+                    title: 'Success!',
+                    text: res.message || `Challan ${action.toLowerCase()}d successfully.`,
+                    timer: 2000,
+                    showConfirmButton: false
+                });
+
+                loadApprovalQueue();
+            })
+            .catch(err => {
+                if (btnApprove) btnApprove.disabled = false;
+                if (btnReject) btnReject.disabled = false;
+                console.error(err);
+                Swal.fire({
+                    icon: 'error',
+                    title: 'Error',
+                    text: 'Server error processing request.'
+                });
+            });
+        }
+    })();
+</script>

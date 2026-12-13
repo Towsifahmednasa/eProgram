@@ -1,0 +1,1166 @@
+﻿@using Microsoft.AspNetCore.Http;
+@using System;
+
+@{
+    ViewBag.Title = "User Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.UserId as int?;
+}
+
+<style>
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem);
+        padding-left: 0;
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem + 2px);
+        right: .5rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        z-index: 2;
+    }
+
+    .select2-container--default .select2-selection--multiple {
+        min-height: calc(1.5em + .5rem + 2px);
+        padding: .1rem .5rem;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+        padding: 0;
+        margin: 0;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        margin-top: .1rem;
+        margin-bottom: .1rem;
+    }
+
+    .select2-container--default .select2-results__option {
+        padding: .25rem .5rem;
+    }
+
+    .btn-mini-refresh {
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #4f46e5;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .btn-mini-refresh:hover {
+        transform: rotate(20deg);
+        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.18);
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">User</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0
+                                                        ? "Update existing user."
+                                                        : "Create a new user.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("UserList", "AuthUser")"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnUserId" value="@editId.GetValueOrDefault()" />
+                @* for edit: preserve original login name *@
+                <input type="hidden" id="hdnLoginName" value="" />
+
+                <!-- Row 1: User Name + User Id (HR) -->
+                <div class="row mb-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtUserName">
+                            User Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               id="txtUserName"
+                               class="form-control form-control-sm"
+                               placeholder="e.g. Md. Rahim" />
+                    </div>
+
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtHrUserId">
+                            Login Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               id="txtHrUserId"
+                               class="form-control form-control-sm"
+                               placeholder="HR User Id / Employee Code" />
+                    </div>
+                </div>
+
+                <!-- Row 2: Mobile + Email -->
+                <div class="row mb-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtMobile">
+                            Mobile No <span class="text-danger">*</span>
+                        </label>
+                        <input type="text"
+                               id="txtMobile"
+                               class="form-control form-control-sm"
+                               maxlength="11"
+                               minlength="11"
+                               inputmode="numeric"
+                               pattern="^01\\d{9}$"
+                               placeholder="01XXXXXXXXX" />
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtEmail">Email</label>
+                        <input type="email"
+                               id="txtEmail"
+                               class="form-control form-control-sm"
+                               placeholder="Email address" />
+                    </div>
+                </div>
+                <!-- Password + Program -->
+                <div class="row mb-2">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtPassword">
+                            Password <span class="text-danger" id="lblPwdRequired">*</span>
+                        </label>
+                        <input type="password"
+                               id="txtPassword"
+                               class="form-control form-control-sm"
+                               placeholder="Set / Change password" />
+                        <small class="text-muted">
+                            For existing users, keep blank to keep the current password.
+                        </small>
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlProgram">
+                                Program <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshProgram"
+                                        title="Refresh program list"
+                                        aria-label="Refresh program list">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddProgram">
+                                    <i class="ri-add-line"></i> Add Program
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlProgram" class="form-select form-select-sm select2-multi" multiple data-placeholder="Select program(s)">
+                            <!-- options from JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <!-- User Role + Designation -->
+                <div class="row mb-3">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="ddlUserRole">
+                            User Role <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlUserRole" class="form-select form-select-sm select2" data-placeholder="-- Select User Role --">
+                            <option value="">-- Select User Role --</option>
+                            @* bind from API *@
+                        </select>
+                    </div>
+
+                    <div class="col-md-6 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlDesignation">
+                                Designation <span class="text-danger">*</span>
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshDesignation"
+                                        title="Refresh designation list"
+                                        aria-label="Refresh designation list">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddDesignation">
+                                    <i class="ri-add-line"></i> Add Designation
+                                </button>
+                            </div>
+                        </div>
+
+                        <select id="ddlDesignation" class="form-select form-select-sm mt-1 select2" data-placeholder="-- Select Designation --">
+                            <option value="">-- Select Designation --</option>
+                            @* bind from API *@
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Supervisor, Division, Region -->
+                <div class="row mb-3">
+                    <div class="col-md-4 mb-2">
+                        <label class="form-label fw-semibold" for="ddlSupervisor">
+                            Supervisor Name
+                        </label>
+                        <select id="ddlSupervisor" class="form-select form-select-sm select2" data-placeholder="-- Select Supervisor --">
+                            <option value="">-- Select Supervisor --</option>
+                            @* bind from API *@
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlDivision">
+                                Division
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshDivision"
+                                        title="Refresh division list"
+                                        aria-label="Refresh division list">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddDivision">
+                                    <i class="ri-add-line"></i> Add Division
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlDivision" class="form-select form-select-sm select2" data-placeholder="-- Select Division --">
+                            <option value="">-- Select Division --</option>
+                            @* bind from API *@
+                        </select>
+                    </div>
+
+                    <div class="col-md-4 mb-2">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlRegion">
+                                Region
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshRegion"
+                                        title="Refresh region list"
+                                        aria-label="Refresh region list">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddRegion">
+                                    <i class="ri-add-line"></i> Add Region
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlRegion" class="form-select form-select-sm select2" data-placeholder="-- Select Region --">
+                            <option value="">-- Select Region --</option>
+                            @* bind from API *@
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Area Office -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label class="form-label fw-semibold mb-0" for="ddlAreaOffice">
+                            Area Office Name
+                        </label>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button"
+                                    class="btn btn-mini-refresh"
+                                    id="btnRefreshArea"
+                                    title="Refresh area office list"
+                                    aria-label="Refresh area office list">
+                                <i class="ri-refresh-line"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-link btn-sm text-decoration-none"
+                                    id="btnAddArea">
+                                <i class="ri-add-line"></i> Add Area
+                            </button>
+                        </div>
+                    </div>
+                        <select id="ddlAreaOffice" class="form-select form-select-sm select2-multi" multiple data-placeholder="Select area office(s)">
+                        @* bind from API *@
+                    </select>
+                </div>
+
+                <!-- Flags -->
+                <div class="row mb-4">
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                            <label class="form-check-label" for="chkIsActive">Is Active</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="form-check form-switch">
+                            <input class="form-check-input" type="checkbox" id="chkIsAppUser">
+                            <label class="form-check-label" for="chkIsAppUser">Is App User</label>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        @if (ViewBag.CanSeeSuperAdmin is bool canSeeSuperAdmin && canSeeSuperAdmin)
+                        {
+                            <div class="form-check form-switch">
+                                <input class="form-check-input" type="checkbox" id="chkIsSuperAdmin">
+                                <label class="form-check-label" for="chkIsSuperAdmin">Is Super Admin</label>
+                            </div>
+                        }
+                    </div>
+                </div>
+
+                <div class="row mb-3 d-none" id="appUserImeiRow">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtMobileImei1">Mobile IMEI 1</label>
+                        <input type="text"
+                               id="txtMobileImei1"
+                               class="form-control form-control-sm"
+                               placeholder="Mobile IMEI 1" />
+                    </div>
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtMobileImei2">Mobile IMEI 2</label>
+                        <input type="text"
+                               id="txtMobileImei2"
+                               class="form-control form-control-sm"
+                               placeholder="Mobile IMEI 2" />
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="btn btn-soft-secondary w-50" id="btnResetUser">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-primary w-50" id="btnSaveUser">
+                        <i class="ri-save-3-line me-1"></i> Save User
+                    </button>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        $(function () {
+            const id = parseInt($('#hdnUserId').val() || '0');
+
+            initSelect2();
+
+            // open designation in new tab (popup feel)
+            $('#btnAddDesignation').on('click', function () {
+                window.open('@Url.Action("DesignationEntry", "Designation")', '_blank');
+            });
+            $('#btnRefreshDesignation').on('click', function () {
+                const current = $('#ddlDesignation').val();
+                loadDesignations(function () {
+                    if (current) {
+                        $('#ddlDesignation').val(current);
+                        if ($.fn.select2) $('#ddlDesignation').trigger('change.select2');
+                    }
+                });
+            });
+            $('#btnAddDivision').on('click', function () {
+                window.open('@Url.Action("DivisionalOfficeEntry", "DivisionalOffice")', '_blank');
+            });
+            $('#btnRefreshDivision').on('click', function () {
+                const current = $('#ddlDivision').val();
+                loadDivisions(function () {
+                    if (current) {
+                        $('#ddlDivision').val(current);
+                        if ($.fn.select2) $('#ddlDivision').trigger('change.select2');
+                    }
+                });
+            });
+            $('#btnAddRegion').on('click', function () {
+                window.open('@Url.Action("RegionalOfficeEntry", "RegionalOffice")', '_blank');
+            });
+            $('#btnRefreshRegion').on('click', function () {
+                const current = $('#ddlRegion').val();
+                loadRegions($('#ddlDivision').val() || '', function () {
+                    if (current) {
+                        $('#ddlRegion').val(current);
+                        if ($.fn.select2) $('#ddlRegion').trigger('change.select2');
+                    }
+                });
+            });
+            $('#btnAddArea').on('click', function () {
+                window.open('@Url.Action("AreaOfficeEntry", "AreaOffice")', '_blank');
+            });
+            $('#btnRefreshArea').on('click', function () {
+                const current = $('#ddlAreaOffice').val() || [];
+                loadAreaOffices($('#ddlRegion').val() || '', function () {
+                    $('#ddlAreaOffice').val(current);
+                    if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+                });
+            });
+            $('#btnAddProgram').on('click', function () {
+                window.open('@Url.Action("ProgramEntry", "ProgramManagement")', '_blank');
+            });
+            $('#btnRefreshProgram').on('click', function () {
+                const current = $('#ddlProgram').val() || [];
+                loadPrograms(function () {
+                    $('#ddlProgram').val(current);
+                    if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+                });
+            });
+
+            // ====== load all lookups first, then load user (if edit) ======
+            loadAllLookups(function () {
+                if (id > 0) {
+                    $('#btnSaveUser').html('<i class="ri-save-3-line me-1"></i> Update User');
+                    $('#lblPwdRequired').text(''); // password optional on edit
+                    loadUser(id);
+                } else {
+                    resetForm();
+                }
+            });
+
+            // Division ? Region
+            $('#ddlDivision').on('change', function () {
+                clearRegion();
+                clearAreaOffice();
+                const divId = $(this).val();
+                if (divId) {
+                    loadRegions(divId);
+                }
+            });
+
+            // Region ? Area
+            $('#ddlRegion').on('change', function () {
+                clearAreaOffice();
+                const regId = $(this).val();
+                if (regId) {
+                    loadAreaOffices(regId);
+                }
+            });
+
+            $('#btnResetUser').on('click', function () {
+                const id = parseInt($('#hdnUserId').val() || '0');
+                if (id > 0) loadUser(id); else resetForm();
+            });
+
+            $('#txtMobile').on('input', function () {
+                const normalized = normalizeBdMobile($(this).val() || '');
+                $(this).val(normalized);
+            });
+
+            $('#chkIsAppUser').on('change', function () {
+                toggleAppUserImeiFields();
+            });
+
+            $('#btnSaveUser').on('click', saveUser);
+        });
+
+        // ================= LOOKUP LOADERS ===================
+
+        function loadAllLookups(callback) {
+            loadPrograms(function () {
+                loadUserRoles(function () {
+                    loadDesignations(function () {
+                        loadDivisions(function () {
+                            loadSupervisors(function () {
+                                if (callback) callback();
+                            });
+                        });
+                    });
+                });
+            });
+        }
+
+        function loadPrograms(callback) {
+            $.get('@Url.Action("GetProgramDDL", "AuthUser")', function (res) {
+                const ddl = $('#ddlProgram');
+                ddl.empty();
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.programId || item.ProgramId;
+                        const name = item.programName || item.ProgramName || '';
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+
+                if (callback) callback();
+            });
+        }
+
+        function loadUserRoles(callback) {
+            $.get('@Url.Action("GetUserRoleDDL", "AuthUser")', function (res) {
+                const ddl = $('#ddlUserRole');
+                ddl.empty();
+                ddl.append('<option value="">-- Select User Role --</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.roleId || item.RoleId;
+                        const name = item.roleName || item.RoleName || '';
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (callback) callback();
+            });
+        }
+        function loadDesignations(callback) {
+            $.get('@Url.Action("GetAll", "Designation")',
+                { onlyActive: true },
+                function (res) {
+                    const ddl = $('#ddlDesignation');
+                    ddl.empty();
+                    ddl.append('<option value="">-- Select Designation --</option>');
+
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            if (item.isActive || item.IsActive) {
+                                ddl.append(
+                                    `<option value="${item.designationId || item.DesignationId}">
+                                        ${item.designationName || item.DesignationName}
+                                     </option>`);
+                            }
+                        });
+                    }
+
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                    if (callback) callback();
+                });
+        }
+
+        function loadDivisions(callback) {
+            $.get('@Url.Action("GetAll", "DivisionalOffice")', function (res) {
+                const ddl = $('#ddlDivision');
+                ddl.empty();
+                ddl.append('<option value="">-- Select Division --</option>');
+
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            if (item.isActive || item.IsActive) {
+                                ddl.append(
+                                    `<option value="${item.divisionalOfficeId || item.DivisionalOfficeId}">
+                                    ${item.divisionalOfficeName || item.DivisionalOfficeName}
+                                 </option>`);
+                            }
+                        });
+                    }
+
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                    if (callback) callback();
+                });
+        }
+
+        function loadRegions(divisionalId, callback) {
+            $.get('@Url.Action("GetByDivisional", "RegionalOffice")',
+                { divisionalOfficeId: divisionalId },
+                function (res) {
+                    const ddl = $('#ddlRegion');
+                    ddl.empty();
+                    ddl.append('<option value="">-- Select Region --</option>');
+
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            if (item.isActive || item.IsActive) {
+                                ddl.append(
+                                    `<option value="${item.regionalOfficeId || item.RegionalOfficeId}">
+                                        ${item.regionalOfficeName || item.RegionalOfficeName}
+                                     </option>`);
+                            }
+                        });
+                    }
+
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                    if (callback) callback();
+                });
+        }
+
+        function loadAreaOffices(regionalId, callback) {
+            const ddl = $('#ddlAreaOffice');
+            ddl.empty();
+
+            if (!regionalId) {
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (callback) callback();
+                return;
+            }
+
+            $.get('@Url.Action("GetByRegional", "AreaOffice")',
+                { regionalOfficeId: regionalId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (isActive === true || isActive === 1 || isActive === 'true' || isActive === 'True') {
+                                ddl.append(
+                                    `<option value="${item.areaOfficeId || item.AreaOfficeId}">${escapeHtml(item.areaOfficeName || item.AreaOfficeName || '')}</option>`);
+                            }
+                        });
+                    } else {
+                        console.warn(res && res.message ? res.message : 'Failed to load area offices.');
+                    }
+
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                    if (callback) callback();
+                }).fail(function () {
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                    console.warn('Failed to load area offices.');
+                    if (callback) callback();
+                });
+        }
+
+        function loadSupervisors(callback) {
+            $.get('@Url.Action("GetSupervisorLookup", "AuthUser")', function (res) {
+                const ddl = $('#ddlSupervisor');
+                ddl.empty();
+                ddl.append('<option value="">-- Select Supervisor --</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        // supervisor = another user ? use UserId + UserName
+                        ddl.append(
+                            `<option value="${item.userId || item.UserId}">
+                                ${item.userName || item.UserName}
+                             </option>`);
+                    });
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (callback) callback();
+            });
+        }
+
+        function clearRegion() {
+            const ddl = $('#ddlRegion');
+            ddl.empty();
+            ddl.append('<option value="">-- Select Region --</option>');
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function clearAreaOffice() {
+            const ddl = $('#ddlAreaOffice');
+            ddl.empty();
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+
+            const clearableSingles = '#ddlDesignation, #ddlUserRole, #ddlSupervisor, #ddlDivision, #ddlRegion';
+            $(clearableSingles)
+                .on('select2:clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+
+            $('#ddlProgram').select2({
+                width: '100%',
+                closeOnSelect: false,
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                templateResult: formatOptionWithCheckbox,
+                templateSelection: formatSelectionText
+            });
+
+            $('#ddlAreaOffice').select2({
+                width: '100%',
+                closeOnSelect: false,
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                templateResult: formatOptionWithCheckbox,
+                templateSelection: formatSelectionText
+            });
+        }
+
+        function formatOptionWithCheckbox(option) {
+            if (!option.id) return option.text;
+            const checked = option.selected ? 'checked' : '';
+            return $('<span><input type="checkbox" class="me-2" ' + checked + '> ' + escapeHtml(option.text) + '</span>');
+        }
+
+        function formatSelectionText(option) {
+            return option.text || '';
+        }
+
+        function setMulti(selector, ids) {
+            if (!ids) ids = [];
+            const strIds = ids.map(x => String(x));
+            $(selector).val(strIds);
+            if ($.fn.select2 && $(selector).hasClass('select2-multi')) {
+                $(selector).trigger('change.select2');
+            }
+        }
+
+        function getSelectedInts(selector) {
+            const vals = $(selector).val() || [];
+            return vals
+                .map(v => parseInt(v))
+                .filter(x => !isNaN(x));
+        }
+        // ================= FORM HANDLERS ===================
+
+        function resetForm() {
+            $('#txtUserName').val('');
+            $('#txtHrUserId').val('');
+            $('#txtMobile').val('');
+            $('#txtEmail').val('');
+            $('#txtPassword').val('');
+            $('#txtMobileImei1').val('');
+            $('#txtMobileImei2').val('');
+            setMulti('#ddlProgram', []);
+            $('#hdnLoginName').val('');
+
+            $('#ddlDesignation').val('');
+            $('#ddlUserRole').val('');
+            $('#ddlSupervisor').val('');
+            $('#ddlDivision').val('');
+            clearRegion();
+            clearAreaOffice();
+            if ($.fn.select2) {
+                $('#ddlDesignation').trigger('change.select2');
+                $('#ddlUserRole').trigger('change.select2');
+                $('#ddlSupervisor').trigger('change.select2');
+                $('#ddlDivision').trigger('change.select2');
+                $('#ddlRegion').trigger('change.select2');
+            }
+
+            $('#chkIsActive').prop('checked', true);
+            $('#chkIsAppUser').prop('checked', false);
+            $('#chkIsSuperAdmin').prop('checked', false);
+            toggleAppUserImeiFields();
+        }
+
+        function loadUser(id) {
+            $.get('@Url.Action("GetById", "AuthUser")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Failed to load user.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                        return;
+                    }
+
+                    const u = res.data;
+
+                    $('#hdnUserId').val(u.userId || u.UserId || 0);
+                    $('#txtUserName').val(u.userName || u.UserName || '');
+                    $('#txtHrUserId').val(u.loginName || u.LoginName || u.hrUserId || u.HrUserId || u.userCode || u.UserCode || '');
+                    $('#txtMobile').val(u.mobileNo || u.MobileNo || '');
+                    $('#txtEmail').val(u.email || u.Email || '');
+
+                    // keep original LoginName in hidden field (for edit)
+                    $('#hdnLoginName').val(u.loginName || u.LoginName || '');
+
+                    console.log(u);
+
+                    $('#txtPassword').val(u.passwordHash); // blank on edit
+
+                    const designationId = u.designationId || u.DesignationId || '';
+                    const userRoleId = u.userRoleId || u.UserRoleId || '';
+                    const supervisorId = u.supervisorId || u.SupervisorId || '';
+                    const divisionId =
+                        u.divisionId || u.DivisionId ||
+                        u.divisionalOfficeId || u.DivisionalOfficeId || '';
+                    const regionId =
+                        u.regionId || u.RegionId ||
+                        u.regionalOfficeId || u.RegionalOfficeId || '';
+                    const areaOfficeId = u.areaOfficeId || u.AreaOfficeId || '';
+                    const areaOfficeIdsRaw = u.areaOfficeIds || u.AreaOfficeIds || '';
+                    const selectedAreaOfficeIds = Array.isArray(areaOfficeIdsRaw)
+                        ? areaOfficeIdsRaw
+                        : String(areaOfficeIdsRaw || '')
+                            .split(',')
+                            .map(function (x) { return parseInt($.trim(x)); })
+                            .filter(function (x) { return !isNaN(x) && x > 0; });
+
+                    const programIds = u.programIds || u.ProgramIds || [];
+
+                    const programId = u.programId || u.ProgramId || '';
+
+                    $('#ddlDesignation').val(designationId);
+                    $('#ddlUserRole').val(userRoleId);
+                    $('#ddlSupervisor').val(supervisorId);
+                    if ($.fn.select2) {
+                        $('#ddlDesignation').trigger('change.select2');
+                        $('#ddlUserRole').trigger('change.select2');
+                        $('#ddlSupervisor').trigger('change.select2');
+                    }
+                    if (programIds && programIds.length) {
+                        setMulti('#ddlProgram', programIds);
+                    } else if (programId) {
+                        setMulti('#ddlProgram', [programId]);
+                    } else {
+                        setMulti('#ddlProgram', []);
+                    }
+
+                    // set division ? then regions ? then area
+                    function bindOfficeCascade(finalDivisionId, finalRegionId, finalAreaOfficeId) {
+                        $('#ddlDivision').val(finalDivisionId || '');
+                        if ($.fn.select2) $('#ddlDivision').trigger('change.select2');
+
+                if (finalDivisionId) {
+                    loadRegions(finalDivisionId, function () {
+                                $('#ddlRegion').val(finalRegionId || '');
+                                if ($.fn.select2) $('#ddlRegion').trigger('change.select2');
+
+                                if (finalRegionId) {
+                                    loadAreaOffices(finalRegionId, function () {
+                                        setMulti('#ddlAreaOffice', selectedAreaOfficeIds.length ? selectedAreaOfficeIds : (finalAreaOfficeId ? [finalAreaOfficeId] : []));
+                                    });
+                                } else {
+                                    clearAreaOffice();
+                                }
+                            });
+                        } else {
+                            clearRegion();
+                            clearAreaOffice();
+                        }
+                    }
+
+                    if (divisionId) {
+                        bindOfficeCascade(divisionId, regionId, areaOfficeId);
+                    } else if (areaOfficeId) {
+                        // Fallback: derive Division/Region from AreaOfficeId in edit mode.
+                        $.get('@Url.Action("GetById", "AreaOffice")', { id: areaOfficeId }, function (aoRes) {
+                            if (aoRes && aoRes.success && aoRes.data) {
+                                const ao = aoRes.data;
+                                const fallbackDivisionId = ao.divisionalOfficeId || ao.DivisionalOfficeId || '';
+                                const fallbackRegionId = ao.regionalOfficeId || ao.RegionalOfficeId || '';
+                                bindOfficeCascade(fallbackDivisionId, regionId || fallbackRegionId, areaOfficeId);
+                            } else {
+                                clearRegion();
+                                clearAreaOffice();
+                            }
+                        }).fail(function () {
+                            clearRegion();
+                            clearAreaOffice();
+                        });
+                    } else {
+                        clearRegion();
+                        clearAreaOffice();
+                    }
+
+                    $('#chkIsActive').prop('checked', !!(u.isActive ?? u.IsActive));
+                    $('#chkIsAppUser').prop('checked', !!(u.isAppsUser ?? u.IsAppsUser));
+                    $('#chkIsSuperAdmin').prop('checked', !!(u.isSuperAdmin ?? u.IsSuperAdmin));
+                    $('#txtMobileImei1').val(u.imeI_One || u.IMEI_One || '');
+                    $('#txtMobileImei2').val(u.imeI_Two || u.IMEI_Two || '');
+                    toggleAppUserImeiFields();
+                });
+        }
+
+        function collectUserPayload() {
+            const id = parseInt($('#hdnUserId').val() || '0');
+            const name = ($('#txtUserName').val() || '').trim();
+            const hrUserId = ($('#txtHrUserId').val() || '').trim();
+            const mobile = normalizeBdMobile($('#txtMobile').val() || '');
+            const email = ($('#txtEmail').val() || '').trim();
+            const pwd = ($('#txtPassword').val() || '').trim();
+
+            const designationId = parseInt($('#ddlDesignation').val() || '0');
+            const userRoleId = parseInt($('#ddlUserRole').val() || '0');
+            const supervisorId = parseInt($('#ddlSupervisor').val() || '0');
+            const areaOfficeIds = getSelectedInts('#ddlAreaOffice');
+            const areaOfficeId = areaOfficeIds.length ? areaOfficeIds[0] : 0;
+            const areaOfficeIdsText = areaOfficeIds.join(',');
+            const programIds = getSelectedInts('#ddlProgram');
+            const programId = programIds.length ? programIds[0] : 0;
+
+            const isActive = $('#chkIsActive').is(':checked');
+            const isAppUser = $('#chkIsAppUser').is(':checked');
+            const isSuperAdmin = $('#chkIsSuperAdmin').is(':checked');
+            const imeiOne = ($('#txtMobileImei1').val() || '').trim();
+            const imeiTwo = ($('#txtMobileImei2').val() || '').trim();
+
+            if (!name) return { error: "User Name is required." };
+            if (!hrUserId) return { error: "User Id (HR) is required." };
+            if (!mobile) return { error: "Mobile No is required." };
+            if (!isValidBdMobile(mobile)) {
+                const digitCount = (mobile || '').length;
+                return { error: `Please enter a valid BD mobile number.\nFormat: 01XXXXXXXXX (11 digits).\nYou entered ${digitCount} digits.` };
+            }
+            if (designationId <= 0) return { error: "Designation is required." };
+            if (userRoleId <= 0) return { error: "User Role is required." };
+            if (!programIds.length) return { error: "Program is required." };
+
+            // Login Name must follow the current textbox value on create and edit.
+            const loginName = hrUserId;
+
+            return {
+                UserId: id,
+                UserName: name,
+                UserCode: hrUserId,           // maps to HR code
+                HrUserId: hrUserId,           // view-model only, present in DAO
+                LoginName: loginName,
+                MobileNo: mobile,
+                Email: email,
+                PasswordHash: pwd,                // plain ? BLL hashes if not empty
+                ProgramId: programId,
+                ProgramIds: programIds,
+                UserRoleId: userRoleId,
+                DesignationId: designationId,
+                SupervisorId: supervisorId > 0 ? supervisorId : null,
+                // Division/Region are only for UI cascades; DB stores AreaOfficeId.
+                AreaOfficeId: areaOfficeId > 0 ? areaOfficeId : null,
+                AreaOfficeIds: areaOfficeIdsText || null,
+                IsActive: isActive,
+                IsAppsUser: isAppUser,         // must match DAO property name
+                IsSuperAdmin: isSuperAdmin,
+                IMEI_One: isAppUser ? (imeiOne || null) : null,
+                IMEI_Two: isAppUser ? (imeiTwo || null) : null
+            };
+        }
+
+        function toggleAppUserImeiFields() {
+            const isAppUser = $('#chkIsAppUser').is(':checked');
+            const row = $('#appUserImeiRow');
+
+            if (isAppUser) {
+                row.removeClass('d-none');
+            } else {
+                row.addClass('d-none');
+                $('#txtMobileImei1').val('');
+                $('#txtMobileImei2').val('');
+            }
+        }
+
+        function saveUser() {
+            const payload = collectUserPayload();
+            if (payload.error) {
+                const errorHtml = escapeHtml(payload.error).replace(/\n/g, '<br/>');
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f97316',
+                    title: 'Validation error',
+                    html: errorHtml,
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: 'swal-ios-card',
+                        title: 'swal-ios-heading',
+                        confirmButton: 'btn btn-warning rounded-pill px-4'
+                    }
+                });
+                return;
+            }
+
+            const isUpdate = payload.UserId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate
+                    ? 'Do you want to update this user?'
+                    : 'Do you want to save this user?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving?',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: {
+                        popup: 'swal-ios-card',
+                        title: 'swal-ios-heading'
+                    }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "AuthUser")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'User saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href =
+                                    '@Url.Action("UserList", "AuthUser")';
+                            });
+                        } else {
+                            var extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml =
+                                    '<ul class="swal-ios-list mb-0">' +
+                                    res.errors.map(function (e) {
+                                        return '<li>' + e + '</li>';
+                                    }).join('') +
+                                    '</ul>';
+                            }
+
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: `
+                                    ${extraHtml || (res && res.message ? res.message : 'Unable to save.')}
+                                `,
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body',
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                },
+                                showClass: {
+                                    popup: 'swal2-show swal-ios-zoom-in'
+                                },
+                                hideClass: {
+                                    popup: 'swal2-hide swal-ios-zoom-out'
+                                }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                htmlContainer: 'swal-ios-body',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function normalizeBdMobile(val) {
+            let digits = (val || '').toString().replace(/\D/g, '');
+            if (digits.startsWith('8801')) digits = digits.substring(2);
+            if (digits.startsWith('01')) return digits.substring(0, 11);
+            return digits.substring(0, 11);
+        }
+
+        function isValidBdMobile(val) {
+            return /^01\d{9}$/.test((val || '').toString());
+        }
+    </script>
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

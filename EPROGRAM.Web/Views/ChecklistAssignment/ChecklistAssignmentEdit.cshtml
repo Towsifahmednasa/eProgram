@@ -1,0 +1,490 @@
+@{
+    ViewBag.Title = "Checklist Assignment Edit";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var setId = ViewBag.SetId as int? ?? 0;
+}
+
+@section Styles {
+    <style>
+        .epg-multi-ddl .dropdown-menu {
+            max-height: 220px;
+            overflow: auto;
+        }
+
+        .epg-multi-ddl .dropdown-toggle {
+            text-align: left;
+            background-color: #ffffff;
+        }
+
+        .form-switch-lg .form-check-input {
+            width: 3.2rem;
+            height: 1.6rem;
+            cursor: pointer;
+        }
+
+        .form-switch-lg .form-check-label {
+            margin-left: .5rem;
+        }
+    </style>
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+
+            <div class="card-header d-flex justify-content-between align-items-center bg-light-subtle border-bottom">
+                <div>
+                    <h5 class="mb-1">Checklist Assignment Edit</h5>
+                    <small class="text-muted">
+                        Update checklist assignment for selected program / program type(s).
+                    </small>
+                </div>
+
+                <a href="@Url.Action("ChecklistAssignmentList", "ChecklistAssignment")"
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="ri-arrow-left-line me-1"></i> Back to List
+                </a>
+            </div>
+
+            <div class="card-body">
+                <input type="hidden" id="hdnSetId" value="@setId" />
+
+                <div class="row g-3 align-items-start mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlChecklistSet">
+                            Checklist Set <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlChecklistSet" class="form-select select2" data-placeholder="-- Select Checklist --" disabled>
+                            <option value="">-- Select Checklist --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlProgram">
+                            For Program / Program Type(s) <span class="text-danger">*</span>
+                        </label>
+                        <div class="dropdown epg-multi-ddl"
+                             data-bs-auto-close="outside"
+                             data-target="#ddlProgram"
+                             data-placeholder="Select program(s)">
+                            <button class="form-control dropdown-toggle" type="button" data-bs-toggle="dropdown" aria-expanded="false">
+                                Select program(s)
+                            </button>
+                            <div class="dropdown-menu p-2 w-100"></div>
+                        </div>
+                        <select id="ddlProgram" class="d-none" multiple></select>
+                        <small class="text-muted">
+                            Select one or more program / program type(s).
+                        </small>
+                    </div>
+                </div>
+
+                <!-- Status Toggle -->
+                <div class="mb-3 d-flex align-items-center justify-content-between p-3 border rounded bg-light-subtle">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this checklist assignment.
+                            <span id="assignmentStatusBadge" class="ms-2"></span>
+                        </p>
+                    </div>
+
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkAssignmentActive" checked>
+                        <label class="form-check-label fw-semibold" for="chkAssignmentActive">Active</label>
+                    </div>
+                </div>
+
+                <div id="editMessage" class="mt-1 small text-muted"></div>
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-primary" id="btnUpdate">
+                        Update
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        const setId = @setId;
+
+        $(function () {
+            initSelect2();
+
+            loadInitData().then(function () {
+                if (setId > 0) {
+                    loadEditData(setId);
+                }
+            });
+
+            $('#chkAssignmentActive').on('change', function () {
+                renderStatusBadge();
+            });
+
+            $('#btnUpdate').on('click', saveUpdate);
+        });
+
+        function loadInitData() {
+            return $.get('@Url.Action("GetInitData", "ChecklistAssignment")')
+                .done(function (res) {
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        $('#editMessage').text(
+                            (res && (res.message ?? res.Message)) || 'Failed to load initial data.'
+                        );
+                        return;
+                    }
+
+                    const payload = res.data || res;
+
+                    const sets = payload.sets || payload.Sets ||
+                                 payload.checklists || payload.Checklists || [];
+
+                    const programs = payload.programs || payload.Programs ||
+                                     payload.programTypes || payload.ProgramTypes ||
+                                     payload.programList || payload.ProgramList || [];
+
+                    const ddlSet = $('#ddlChecklistSet').empty();
+                    ddlSet.append('<option value="">-- Select Checklist --</option>');
+
+                    sets.forEach(function (s) {
+                        const id = s.setId || s.SetId;
+                        const code = s.setCode || s.SetCode || '';
+                        const name = s.setName || s.SetName || '';
+
+                        if (!id) return;
+
+                        const parts = [];
+                        if (code) parts.push(code);
+                        if (name) parts.push(name);
+                        const txt = parts.join(' - ') || 'Unnamed checklist';
+
+                        ddlSet.append(
+                            `<option value="${id}">${escapeHtml(txt)}</option>`
+                        );
+                    });
+                    if ($.fn.select2) ddlSet.trigger('change.select2');
+
+                    const ddlProg = $('#ddlProgram').empty();
+
+                    if (!programs.length) {
+                        ddlProg.append('<option disabled>(No active program found)</option>');
+                        $('#editMessage').text(
+                            'No active program / program type found for assignment.'
+                        );
+                        initMultiDropdown('#ddlProgram');
+                        return;
+                    }
+
+                    programs.forEach(function (p) {
+                        const id =
+                            p.projectId || p.ProjectId ||
+                            p.programId || p.ProgramId ||
+                            p.programTypeId || p.ProgramTypeId;
+
+                        const shortName = p.shortName || p.ShortName || p.code || p.Code || '';
+                        const projName = p.projectName || p.ProjectName ||
+                                         p.programName || p.ProgramName ||
+                                         p.programTypeName || p.ProgramTypeName || '';
+
+                        if (!id) return;
+
+                        const parts = [];
+                        if (shortName) parts.push(shortName);
+                        if (projName) parts.push(projName);
+                        const txt = parts.join(' - ') || 'Unnamed program';
+
+                        ddlProg.append(
+                            `<option value="${id}">${escapeHtml(txt)}</option>`
+                        );
+                    });
+
+                    initMultiDropdown('#ddlProgram');
+                })
+                .fail(function () {
+                    $('#editMessage').text('Server error while loading initial data.');
+                });
+        }
+
+        function loadEditData(id) {
+            $('#editMessage').text('Loading assignment data...');
+
+            $.get('@Url.Action("GetEditData", "ChecklistAssignment")', { setId: id }, function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    $('#editMessage').text(
+                        (res && (res.message ?? res.Message)) || 'Failed to load assignment data.'
+                    );
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                const setId = data.setId || data.SetId || id || 0;
+                const programIds = normalizeProgramIds(data.programIds || data.ProgramIds || []);
+
+                ensureChecklistSetOption(setId, function () {
+                    $('#ddlChecklistSet').val(String(setId));
+                    if ($.fn.select2) $('#ddlChecklistSet').trigger('change.select2');
+                });
+
+                setMulti('#ddlProgram', programIds);
+
+                const isActive = (data.isActive !== undefined) ? data.isActive : (data.IsActive !== undefined ? data.IsActive : true);
+                $('#chkAssignmentActive').prop('checked', !!isActive);
+                renderStatusBadge();
+
+                $('#editMessage').text('');
+            }).fail(function () {
+                $('#editMessage').text('Server error while loading assignment data.');
+            });
+        }
+
+        function saveUpdate() {
+            const setId = parseInt($('#ddlChecklistSet').val() || '0', 10);
+            const programIds = ($('#ddlProgram').val() || [])
+                .map(x => parseInt(x, 10))
+                .filter(x => x > 0);
+
+            if (!setId) {
+                $('#editMessage').text('Please select a checklist set.');
+                return;
+            }
+            if (programIds.length === 0) {
+                $('#editMessage').text('Please select at least one program / program type.');
+                return;
+            }
+
+            $('#editMessage').text('');
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: 'Do you want to update this assignment?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Update',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({ title: 'Updating...', showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+                const isActive = $('#chkAssignmentActive').is(':checked');
+
+                $.ajax({
+                    url: '@Url.Action("SaveForSet", "ChecklistAssignment")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify({ setId: setId, programIds: programIds, isActive: isActive }),
+                    success: function (res) {
+                        Swal.close();
+
+                        const ok = res && (res.success ?? res.Success);
+                        if (!ok) {
+                            Swal.fire('Error',
+                                (res && (res.message ?? res.Message)) || 'Update failed.',
+                                'error');
+                            return;
+                        }
+
+                        Swal.fire({
+                            icon: 'success',
+                            title: 'Updated',
+                            text: res.message || 'Checklist assignment updated successfully.',
+                            showConfirmButton: false,
+                            timer: 1500,
+                            timerProgressBar: true
+                        }).then(() => {
+                            window.location.href = '@Url.Action("ChecklistAssignmentList", "ChecklistAssignment")';
+                        });
+                    },
+                    error: function () {
+                        Swal.close();
+                        Swal.fire('Error', 'Server error while updating.', 'error');
+                    }
+                });
+            });
+        }
+
+        function renderStatusBadge() {
+            const isActive = $('#chkAssignmentActive').is(':checked');
+            $('label[for="chkAssignmentActive"]').text(isActive ? 'Active' : 'Inactive');
+            const $badge = $('#assignmentStatusBadge').empty();
+            if (isActive) {
+                $badge.html('<span class="badge bg-success-subtle text-success ms-1">Active</span>');
+            } else {
+                $badge.html('<span class="badge bg-secondary-subtle text-secondary ms-1">Inactive</span>');
+            }
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('#ddlChecklistSet').select2({
+                placeholder: '-- Select Checklist --',
+                minimumResultsForSearch: 0,
+                width: '100%'
+            });
+        }
+
+        function ensureChecklistSetOption(setId, done) {
+            if (!setId) {
+                if (done) done();
+                return;
+            }
+
+            const ddl = $('#ddlChecklistSet');
+            const exists = ddl.find('option[value="' + setId + '"]').length > 0;
+            if (exists) {
+                if (done) done();
+                return;
+            }
+
+            $.get('@Url.Action("GetById", "ChecklistSet")', { id: setId }, function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    if (done) done();
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                const code = data.setCode || data.SetCode || '';
+                const name = data.setName || data.SetName || '';
+                const parts = [];
+                if (code) parts.push(code);
+                if (name) parts.push(name);
+                const text = parts.join(' - ') || ('Checklist Set #' + setId);
+
+                ddl.append(`<option value="${setId}">${escapeHtml(text)}</option>`);
+                if (done) done();
+            }).fail(function () {
+                if (done) done();
+            });
+        }
+
+        function initMultiDropdown(selectId) {
+            const $sel = $(selectId);
+            const $wrap = $('.epg-multi-ddl[data-target="' + selectId + '"]');
+            if (!$wrap.length) return;
+
+            const placeholder = $wrap.data('placeholder') || 'Select';
+            const $menu = $wrap.find('.dropdown-menu');
+            $menu.empty();
+
+            const options = $sel.find('option');
+            if (!options.length) {
+                $menu.append('<div class="text-muted small px-2">No options</div>');
+                syncMultiDropdown(selectId);
+                return;
+            }
+
+            options.each(function () {
+                const val = $(this).attr('value');
+                const label = $(this).text();
+                if (val === '') return;
+
+                const checked = $(this).is(':selected') ? 'checked' : '';
+                const row = `
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" value="${val}" ${checked} />
+                        <label class="form-check-label">${escapeHtml(label)}</label>
+                    </div>`;
+                $menu.append(row);
+            });
+
+            $wrap.data('placeholder', placeholder);
+            syncMultiDropdown(selectId);
+        }
+
+        function syncMultiDropdown(selectId) {
+            const $sel = $(selectId);
+            const $wrap = $('.epg-multi-ddl[data-target="' + selectId + '"]');
+            if (!$wrap.length) return;
+
+            const placeholder = $wrap.data('placeholder') || 'Select';
+            const $btn = $wrap.find('button');
+            const selected = [];
+
+            $sel.find('option:selected').each(function () {
+                const label = $(this).text();
+                if (label) selected.push(label);
+            });
+
+            if (!selected.length) {
+                $btn.text(placeholder);
+            } else if (selected.length <= 2) {
+                $btn.text(selected.join(', '));
+            } else {
+                $btn.text(selected.length + ' selected');
+            }
+
+            $wrap.find('input[type="checkbox"]').each(function () {
+                const val = $(this).val();
+                const isSelected = $sel.find('option[value="' + val + '"]').is(':selected');
+                $(this).prop('checked', isSelected);
+            });
+        }
+
+        function setMulti(selector, ids) {
+            const $sel = $(selector);
+            $sel.find('option').prop('selected', false);
+
+            if (ids && ids.length) {
+                ids.forEach(function (id) {
+                    $sel.find('option[value="' + id + '"]').prop('selected', true);
+                });
+            }
+
+            syncMultiDropdown(selector);
+        }
+
+        $(document).on('change', '.epg-multi-ddl input[type="checkbox"]', function () {
+            const $wrap = $(this).closest('.epg-multi-ddl');
+            const target = $wrap.data('target');
+            const $sel = $(target);
+
+            $sel.find('option').prop('selected', false);
+            $wrap.find('input[type="checkbox"]:checked').each(function () {
+                const val = $(this).val();
+                $sel.find('option[value="' + val + '"]').prop('selected', true);
+            });
+
+            syncMultiDropdown(target);
+        });
+
+        function normalizeProgramIds(ids) {
+            if (!ids) return [];
+            if (Array.isArray(ids)) {
+                return ids.map(x => parseInt(x, 10)).filter(x => x > 0);
+            }
+            if (typeof ids === 'string') {
+                return ids.split(',')
+                    .map(x => parseInt(x.trim(), 10))
+                    .filter(x => x > 0);
+            }
+            return [];
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}

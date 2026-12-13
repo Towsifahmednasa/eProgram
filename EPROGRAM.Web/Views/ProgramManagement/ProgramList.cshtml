@@ -1,0 +1,587 @@
+﻿@{
+    ViewBag.Title = "Program / Project List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-outline-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New button -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by code, name, short name or donor..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("ProgramEntry", "ProgramManagement")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Program
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblProgram">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">SL</th>
+                            <th style="width:120px;">Code</th>
+                            <th>Program / Project Name</th>
+                            <th style="width:120px;">Short Name</th>
+                            <th style="width:200px;">Donor</th>
+                            <th style="width:110px;">Status</th>
+                            <th style="width:190px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Paging info -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalProgramCount">0</span> programs
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="programPager">
+                        <!-- filled by jQuery -->
+                    </ul>
+                </nav>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal fade" id="programDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-folder-3-line me-1"></i> Program / Project Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+                                    <div class="modal-body">
+
+                <div class="mb-3">
+                    <label class="text-muted small d-block mb-1">Program Name</label>
+                    <div class="fw-semibold fs-6" id="lblDetProjectName">-</div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Short Name</label>
+                        <div id="lblDetShortName">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Starting Month</label>
+                        <div id="lblDetStartMonth">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Status</label>
+                        <div id="lblDetStatus">-</div>
+                    </div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Donor</label>
+                        <div id="lblDetDonor">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">Donor Coordinator / Focal Person</label>
+                        <div id="lblDetDonorCoord">-</div>
+                    </div>
+                    <div class="col-md-4">
+                        <label class="text-muted small d-block mb-1">SMC Coordinator / Focal Person</label>
+                        <div id="lblDetSmcCoord">-</div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-top">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block mb-1">Working With Other Groups</label>
+                            <ul class="list-unstyled mb-0" id="lblDetProviderGroups"></ul>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block mb-1">Provider Group Description</label>
+                            <ul class="list-unstyled mb-0" id="lblDetProviderGroupDescriptions"></ul>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block mb-1">Project Key Indicators</label>
+                            <ul class="list-unstyled mb-0" id="lblDetKeyIndicators"></ul>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="text-muted small d-block mb-1">Document Type</label>
+                            <ul class="list-unstyled mb-0" id="lblDetDocumentTypes"></ul>
+                        </div>
+                    </div>
+                </div>
+
+            
+                <div class="pt-2 border-top mt-3" id="contractInfoSection">
+                    <label class="text-muted small d-block mb-2">Contract Period Info</label>
+                    <div class="table-responsive d-none" id="contractInfoTableWrap">
+                        <table class="table table-sm mb-0" id="tblDetContractInfo">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 90px;">Status</th>
+                                    <th style="width: 130px;">From</th>
+                                    <th style="width: 130px;">To</th>
+                                    <th class="text-end">Funding</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="small text-muted" id="contractInfoEmpty">No contract info.</div>
+                </div></div><div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allPrograms = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let masterData = null;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadMasters();
+            loadPrograms();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $(document).on('click', '#programPager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    renderTable();
+                }
+            });
+
+            initTooltips();
+        });
+
+        // ----------------- Helpers -----------------
+
+        function loadMasters() {
+            return $.get('@Url.Action("GetMasters", "ProgramManagement")', function (res) {
+                if (!res || !res.success) {
+                    masterData = null;
+                    return;
+                }
+                masterData = res;
+            });
+        }
+
+        function getNamesByIds(ids, items, idKey, nameKey) {
+            if (!ids || !ids.length || !items) return [];
+            const map = {};
+            items.forEach(function (x) {
+                const id = x[idKey] ?? x.Id ?? x.id;
+                const name = x[nameKey] ?? x.Name ?? x.name;
+                if (id != null) map[String(id)] = name;
+            });
+            return ids.map(x => map[String(x)]).filter(x => x);
+        }
+
+        function renderList(selector, values) {
+            const $ul = $(selector);
+            $ul.empty();
+
+            if (!values || !values.length) {
+                $ul.append('<li class="text-muted">-</li>');
+                return;
+            }
+
+            values.forEach(function (v) {
+                $ul.append('<li>' + escapeHtml(v) + '</li>');
+            });
+        }
+
+        function getMonthName(m) {
+            if (!m) return '';
+            const names = ['', 'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'];
+            return names[parseInt(m, 10)] || '';
+        }
+
+        function formatDate10(val) {
+            if (!val) return '';
+            const s = val.toString();
+            return s.length >= 10 ? s.substring(0, 10) : s;
+        }
+        function formatAmount(val) {
+            if (val === null || val === undefined || val === '') return '-';
+            const num = Number(val);
+            if (Number.isNaN(num)) return String(val);
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function renderContractPeriods(periods) {
+            const $tableWrap = $('#contractInfoTableWrap');
+            const $empty = $('#contractInfoEmpty');
+            const $tbody = $('#tblDetContractInfo tbody');
+            $tbody.empty();
+
+            if (!periods || !periods.length) {
+                $tableWrap.addClass('d-none');
+                $empty.removeClass('d-none');
+                return;
+            }
+
+            $tableWrap.removeClass('d-none');
+            $empty.addClass('d-none');
+
+            periods.forEach(function (x) {
+                const status = x.periodStatus || x.PeriodStatus || '';
+                const from = x.contactPeriodFrom || x.ContactPeriodFrom;
+                const to = x.contactPeriodTo || x.ContactPeriodTo;
+                const funding = x.projectFundingAmount ?? x.ProjectFundingAmount;
+
+                const row = `
+                    <tr>
+                        <td>${escapeHtml(status || '-')}</td>
+                        <td>${escapeHtml(formatDate10(from) || '-')}</td>
+                        <td>${escapeHtml(formatDate10(to) || '-')}</td>
+                        <td class="text-end">${escapeHtml(formatAmount(funding))}</td>
+                    </tr>`;
+                $tbody.append(row);
+            });
+        }
+
+        // ----------------- Data load -----------------
+
+        function loadPrograms() {
+            $.get('@Url.Action("GetAll", "ProgramManagement")',
+                { onlyActive: false },
+                function (res) {
+                    if (!res || !res.success) {
+                        allPrograms = [];
+                        currentPage = 1;
+                        renderTable();
+                        return;
+                    }
+
+                    allPrograms = res.data || [];
+                    currentPage = 1;
+                    renderTable();
+                }
+            ).fail(function (xhr) {
+                console.log("GetAll failed:", xhr);
+                allPrograms = [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+                function getFilteredData() {
+            if (!currentFilter) return allPrograms;
+
+            return allPrograms.filter(x => {
+                const code = (x.programCode || x.ProgramCode || x.projectCode || x.ProjectCode || '').toLowerCase();
+                const name = (x.programName || x.ProgramName || x.projectName || x.ProjectName || '').toLowerCase();
+                const shortName = (x.programShortName || x.ProgramShortName || x.shortName || x.ShortName || '').toLowerCase();
+                const donorName = (x.donorName || x.DonorName || '').toLowerCase();
+
+                return code.includes(currentFilter)
+                    || name.includes(currentFilter)
+                    || shortName.includes(currentFilter)
+                    || donorName.includes(currentFilter);
+            });
+        }
+
+
+        // ----------------- Table render -----------------
+
+        function renderTable() {
+            const tbody = $('#tblProgram tbody');
+            tbody.empty();
+
+            const data = getFilteredData();
+            const total = data.length;
+            $('#totalProgramCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#programPager').empty();
+                tbody.append('<tr><td colspan="7" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+                $.each(pageItems, function (i, row) {
+        const id = row.programId || row.ProgramId || row.projectId || row.ProjectId;
+
+        const code = row.programCode || row.ProgramCode || row.projectCode || row.ProjectCode || '';
+        const name = row.programName || row.ProgramName || row.projectName || row.ProjectName || '';
+        const shortName = row.programShortName || row.ProgramShortName || row.shortName || row.ShortName || '';
+        const donorName = row.donorName || row.DonorName || '';
+
+        const isActive = !!(row.isActive ?? row.IsActive);
+
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(code)}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${escapeHtml(shortName)}</td>
+                        <td>${escapeHtml(donorName)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${(canView === true || canView === 'true') ? `
+                            <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="viewProgram(${id})"
+                                    data-bs-toggle="tooltip"
+                                    title="View details">
+                                <i class="ri-eye-line"></i>
+                            </button>` : ''}
+
+                            ${(canEdit === true || canEdit === 'true') ? `
+                            <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="editProgram(${id})"
+                                    data-bs-toggle="tooltip"
+                                    title="Edit this program">
+                                <i class="ri-edit-line"></i>
+                            </button>` : ''}
+
+                            ${(canEdit === true || canEdit === 'true') ? (isActive ? `
+                            <button class="btn btn-sm btn-outline-danger epg-action-btn"
+                                    type="button"
+                                    onclick="deleteProgram(${id})"
+                                    data-bs-toggle="tooltip"
+                                    title="Inactivate this program">
+                                <i class="ri-delete-bin-6-line"></i>
+                            </button>` : `
+                            <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                    type="button"
+                                    disabled
+                                    data-bs-toggle="tooltip"
+                                    title="Program is already inactive">
+                                <i class="ri-delete-bin-6-line"></i>
+                            </button>`) : ''}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+            initTooltips();
+        }
+
+        function renderPager(totalPages) {
+            const $pager = $('#programPager');
+            $pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = (currentPage === 1) ? ' disabled' : '';
+            $pager.append(`
+                <li class="page-item${prevDisabled}">
+                    <a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a>
+                </li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = (p === currentPage) ? ' active' : '';
+                $pager.append(`
+                    <li class="page-item${active}">
+                        <a class="page-link" href="#" data-page="${p}">${p}</a>
+                    </li>`);
+            }
+
+            const nextDisabled = (currentPage === totalPages) ? ' disabled' : '';
+            $pager.append(`
+                <li class="page-item${nextDisabled}">
+                    <a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a>
+                </li>`);
+        }
+
+        // ----------------- Actions -----------------
+
+        function editProgram(id) {
+            window.location.href = '@Url.Action("ProgramEntry", "ProgramManagement")' + '?id=' + id;
+        }
+
+        function viewProgram(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetByIdWithMappings", "ProgramManagement")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire('Error', (res && res.message) || 'Failed to load program details.', 'error');
+                        return;
+                    }                    const p = res.data;
+
+                    const name = p.projectName || p.ProjectName || '';
+                    const shortName = p.shortName || p.ShortName || '';
+                    const donorName = p.donorName || p.DonorName || '';
+                    const startMonthId = p.startingMonthId ?? p.StartingMonthId;
+                    const isActive = !!(p.isActive ?? p.IsActive);
+
+                    const donorCoord = p.donorCoordinator || p.DonorCoordinator || '';
+                    const smcDisplay = p.smcCoordinatorName || p.SMCCoordinatorName || '';
+
+                    $('#lblDetProjectName').text(name || '-');
+                    $('#lblDetShortName').text(shortName || '-');
+
+                    $('#lblDetStatus').html(
+                        isActive
+                            ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                            : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>'
+                    );
+
+                    $('#lblDetDonor').text(donorName || '-');
+                    $('#lblDetDonorCoord').text(donorCoord || '-');
+                    $('#lblDetSmcCoord').text(smcDisplay || '-');
+                    $('#lblDetStartMonth').text(getMonthName(startMonthId) || '-');
+
+                    const pgIds = p.providerGroupIds || p.ProviderGroupIds || [];
+                    const pgdIds = p.providerGroupDescriptionIds || p.ProviderGroupDescriptionIds || [];
+                    const kpiIds = p.projectKeyIndicatorIds || p.ProjectKeyIndicatorIds || [];
+                    const docIds = p.documentTypeIds || p.DocumentTypeIds || [];
+
+                    const pgNames = masterData
+                        ? getNamesByIds(pgIds, masterData.providerGroups, 'Id', 'Name')
+                        : pgIds.map(String);
+                    const pgdNames = masterData
+                        ? getNamesByIds(pgdIds, masterData.providerGroupDescriptions, 'Id', 'Name')
+                        : pgdIds.map(String);
+                    const kpiNames = masterData
+                        ? getNamesByIds(kpiIds, masterData.keyIndicators, 'Id', 'Name')
+                        : kpiIds.map(String);
+                    const docNames = masterData
+                        ? getNamesByIds(docIds, masterData.documentTypes, 'Id', 'Name')
+                        : docIds.map(String);
+
+                    renderList('#lblDetProviderGroups', pgNames);
+                    renderList('#lblDetProviderGroupDescriptions', pgdNames);
+                    renderList('#lblDetKeyIndicators', kpiNames);
+                    renderList('#lblDetDocumentTypes', docNames);
+
+                    const periods = p.programPeriods || p.ProgramPeriods || [];
+                    renderContractPeriods(periods);
+
+                    const modalEl = document.getElementById('programDetailModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                });
+        }
+
+        function deleteProgram(id) {
+            if (!id) return;
+
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Inactivate this program?',
+                text: 'This will inactivate the program from the list.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Inactivate',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                $.post('@Url.Action("SoftDelete", "ProgramManagement")',
+                    { id: id },
+                    function (res) {
+                        if (res && res.success) {
+                            Swal.fire('Inactivated', res.message || 'Program inactivated successfully.', 'success')
+                                .then(() => loadPrograms());
+                        } else {
+                            Swal.fire('Error', (res && res.message) || 'Inactivation failed.', 'error');
+                        }
+                    }).fail(function () {
+                        Swal.fire('Error', 'Server error. Please try again later.', 'error');
+                    });
+            });
+        }
+
+        // ----------------- Common -----------------
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const list = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            list.forEach(el => new bootstrap.Tooltip(el));
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+    </script>
+}
+
+

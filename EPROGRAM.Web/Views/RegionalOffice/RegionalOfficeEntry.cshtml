@@ -1,0 +1,631 @@
+﻿@{
+    ViewBag.Title = "Regional Office Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.RegionalOfficeId as int?;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Regional Office</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue ? "Update existing regional office." : "Create a new regional office.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("RegionalOfficeList", "RegionalOffice")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnRegionalOfficeId" value="@editId.GetValueOrDefault()" />
+
+                <!-- Divisional Office -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <label for="ddlDivisionalOffice" class="form-label fw-semibold mb-0">
+                            Divisional Office <span class="text-danger">*</span>
+                        </label>
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button"
+                                    class="btn btn-mini-refresh"
+                                    id="btnRefreshDivisionalOffice"
+                                    title="Refresh divisional offices"
+                                    aria-label="Refresh divisional offices">
+                                <i class="ri-refresh-line"></i>
+                            </button>
+                            <button type="button"
+                                    class="btn btn-link btn-sm text-decoration-none"
+                                    id="btnAddDivisionalOffice">
+                                <i class="ri-add-line"></i> Add Division
+                            </button>
+                        </div>
+                    </div>
+
+                    <select id="ddlDivisionalOffice" class="form-select rounded-3 select2">
+                        <option value="">-- Select Divisional Office --</option>
+                    </select>
+
+                    <small class="text-muted">
+                        Parent divisional office under which this regional office will be mapped.
+                        <span id="divisionalBadges" class="ms-2"></span>
+                    </small>
+                </div>
+
+                <!-- Regional Office Name -->
+                <div class="mb-3">
+                    <label for="txtRegionalOfficeName" class="form-label fw-semibold">
+                        Regional Office Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="txtRegionalOfficeName"
+                           placeholder="e.g. Dhaka North Regional Office" />
+                    <small class="text-muted">
+                        This name will appear in reports and dropdowns.
+                    </small>
+                </div>
+
+                <!-- Status + linkage badges -->
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this regional office.
+                            <span id="linkBadges" class="ms-2"></span>
+                        </p>
+                    </div>
+
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-4"></small>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button"
+                            id="btnReset"
+                            class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+
+                    <button type="button"
+                            id="btnSave"
+                            class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <style>
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .4rem + 2px);
+            padding: .2rem .45rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: calc(1.5em + .4rem);
+            padding-left: 0;
+            padding-right: 2.25rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: calc(1.5em + .4rem + 2px);
+            right: .5rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute;
+            right: 1.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .btn-soft-secondary {
+            background: linear-gradient(#ffffff, #f8fafc);
+        }
+
+        .btn-mini-refresh {
+            width: 26px;
+            height: 26px;
+            border-radius: 999px;
+            padding: 0;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            border: 1px solid #e2e8f0;
+            background: #f8fafc;
+            color: #4f46e5;
+            transition: transform .15s ease, box-shadow .15s ease;
+        }
+
+        .btn-mini-refresh:hover {
+            transform: rotate(20deg);
+            box-shadow: 0 4px 10px rgba(79, 70, 229, 0.18);
+        }
+
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+
+        .swal-ios-body {
+            font-size: .95rem;
+        }
+
+        .swal-ios-list {
+            padding-left: 1.1rem;
+            text-align: left;
+        }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        // ===== GLOBAL STATE =====
+        let hasChildArea = false;       // ANY Area exists (active/inactive) - optional from API
+        let hasActiveChild = false;     // Active Area exists - needed to block inactivation
+        let originalIsActive = true;    // DB status (edit mode)
+        let parentIsActive = true;      // Parent divisional status (edit mode)
+        let selectedParentIsActive = true; // dropdown selection status (new/edit)
+
+        $(function () {
+
+            // select2
+            if ($.fn.select2) {
+                $('#ddlDivisionalOffice').select2({
+                    width: '100%',
+                    placeholder: '-- Select Divisional Office --',
+                    allowClear: true
+                });
+
+                $('#ddlDivisionalOffice')
+                    .on('select2:clear', function () {
+                        $(this).val('').trigger('change');
+                    })
+                    .on('select2:unselecting', function () {
+                        $(this).data('select2-clearing', true);
+                    })
+                    .on('select2:opening', function (e) {
+                        if ($(this).data('select2-clearing')) {
+                            $(this).removeData('select2-clearing');
+                            e.preventDefault();
+                        }
+                    });
+            }
+
+            const id = parseInt($('#hdnRegionalOfficeId').val() || '0', 10);
+
+            // when divisional changes: update selectedParentIsActive + guard
+            $('#ddlDivisionalOffice').on('change', function () {
+                const isParentActive = $(this).find(':selected').data('active');
+                selectedParentIsActive = (typeof isParentActive === 'undefined') ? true : (isParentActive == 1 || isParentActive === true);
+
+                renderDivisionalBadges();
+
+                // if user tries to keep regional ACTIVE while parent inactive
+                const isActiveNow = $('#chkIsActive').is(':checked');
+                if (!selectedParentIsActive && isActiveNow) {
+                    showParentInactiveError();
+                    $('#chkIsActive').prop('checked', false); // force inactive
+                }
+
+                renderLinkBadges();
+            });
+
+            // Active -> Inactive guard (edit mode + active child exists)
+            $('#chkIsActive').on('change', function () {
+                const nowChecked = $(this).is(':checked');
+
+                // If parent inactive, do not allow regional active
+                if (!selectedParentIsActive && nowChecked) {
+                    showParentInactiveError();
+                    $(this).prop('checked', false);
+                    return;
+                }
+
+                // edit mode + originally Active + trying to inactivate + active child exists => BLOCK
+                if (id > 0 && originalIsActive && !nowChecked && hasActiveChild) {
+                    showChildExistsError();
+                    $(this).prop('checked', true); // revert
+                    return;
+                }
+
+                renderLinkBadges();
+            });
+
+            // load parent list first
+            loadDivisionalOffices(function () {
+                if (id > 0) {
+                    $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                    loadRegional(id);
+                } else {
+                    renderDivisionalBadges();
+                    renderLinkBadges();
+                }
+            });
+
+            $('#btnSave').on('click', saveRegional);
+            $('#btnReset').on('click', resetForm);
+
+            $('#btnAddDivisionalOffice').on('click', function () {
+                window.open('@Url.Action("DivisionalOfficeEntry", "DivisionalOffice")', '_blank');
+            });
+
+            $('#btnRefreshDivisionalOffice').on('click', function () {
+                const current = $('#ddlDivisionalOffice').val();
+                loadDivisionalOffices(function () {
+                    if (current) $('#ddlDivisionalOffice').val(current);
+                    if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+                });
+            });
+        });
+
+        function loadDivisionalOffices(callback) {
+            $.get('@Url.Action("GetDivisionalDropdown", "RegionalOffice")', function (res) {
+                if (!res || !res.success) {
+                    $('#entryMessage').text(res?.message || 'Failed to load divisional offices.');
+                    if (callback) callback();
+                    return;
+                }
+
+                const ddl = $('#ddlDivisionalOffice');
+                ddl.empty();
+                ddl.append('<option value="">-- Select Divisional Office --</option>');
+
+                (res.data || []).forEach(function (item) {
+                    const isActive = !!(item.isActive ?? item.IsActive);
+                    const divId = (item.divisionalOfficeId ?? item.DivisionalOfficeId);
+                    const name = (item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '');
+
+                    const tag = isActive ? '' : ' (Inactive)';
+                    ddl.append(`<option value="${divId}" data-active="${isActive ? 1 : 0}">${escapeHtml(name)}${tag}</option>`);
+                });
+
+                if ($.fn.select2) {
+                    ddl.trigger('change.select2');
+                }
+
+                if (callback) callback();
+            }).fail(function () {
+                $('#entryMessage').text('Server error while loading divisional offices.');
+                if (callback) callback();
+            });
+        }
+
+        function loadRegional(id) {
+            $.get('@Url.Action("GetById", "RegionalOffice")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    $('#entryMessage').text(res?.message || 'Failed to load data.');
+                    return;
+                }
+
+                const d = res.data;
+
+                // set values
+                $('#ddlDivisionalOffice').val(d.divisionalOfficeId).trigger('change');
+                $('#txtRegionalOfficeName').val(d.regionalOfficeName);
+                $('#chkIsActive').prop('checked', !!d.isActive);
+
+                // state
+                originalIsActive = !!d.isActive;
+
+                // child flags
+                hasActiveChild = !!(d.hasActiveArea ?? d.HasActiveArea ?? d.hasActiveChild ?? d.HasActiveChild ?? false);
+                hasChildArea = !!(d.hasChildArea ?? d.HasChildArea ?? false); // optional
+
+                // parent status
+                parentIsActive = !!(d.divisionalIsActive ?? d.DivisionalIsActive ?? true);
+
+                // align dropdown state
+                selectedParentIsActive = parentIsActive;
+
+                renderDivisionalBadges();
+                renderLinkBadges();
+
+                if (!parentIsActive) {
+                    $('#entryMessage').html(
+                        '<span class="text-warning">' +
+                        'Parent divisional office is inactive. You cannot save this regional office as Active.' +
+                        '</span>'
+                    );
+                    // ensure inactive if parent inactive
+                    $('#chkIsActive').prop('checked', false);
+                    renderLinkBadges();
+                } else {
+                    $('#entryMessage').text('');
+                }
+            }).fail(function () {
+                $('#entryMessage').text('Server error while loading regional office.');
+            });
+        }
+
+        function renderDivisionalBadges() {
+            const $b = $('#divisionalBadges').empty();
+            const divId = $('#ddlDivisionalOffice').val();
+
+            if (!divId) return;
+
+            if (!selectedParentIsActive) {
+                $b.append('<span class="badge bg-warning-subtle text-warning ms-1">Parent inactive</span>');
+            } else {
+                $b.append('<span class="badge bg-success-subtle text-success ms-1">Parent active</span>');
+            }
+        }
+
+        function renderLinkBadges() {
+            const $badges = $('#linkBadges').empty();
+            const $help = $('#statusHelp');
+            $help.text('');
+
+            const isActiveNow = $('#chkIsActive').is(':checked');
+
+            if (!selectedParentIsActive) {
+                $badges.append('<span class="badge bg-warning-subtle text-warning ms-1">Parent inactive</span>');
+                $help.text('Parent divisional office is inactive. This regional office must remain inactive.');
+                return;
+            }
+
+            if (hasActiveChild) {
+                $badges.append('<span class="badge bg-danger-subtle text-danger ms-1">Active area offices linked</span>');
+                $help.text('Active area offices linked.');
+                return;
+            }
+
+            if (hasChildArea) {
+                $badges.append('<span class="badge bg-secondary-subtle text-secondary ms-1">Area offices linked</span>');
+                $help.text(isActiveNow
+                    ? 'This regional office has area offices under it.'
+                    : 'This regional office has area offices under it. (All active-area restriction cleared)');
+                return;
+            }
+
+            $badges.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No area offices linked</span>');
+            $help.text('No area offices linked.');
+        }
+
+        function showChildExistsError() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation blocked',
+                text: 'Cannot inactivate this regional office while active area offices exist under it.',
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function showParentInactiveError() {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f59e0b',
+                title: 'Parent is inactive',
+                text: 'Selected divisional office is inactive. Please select an active divisional office, or keep this regional office inactive.',
+                confirmButtonText: 'OK',
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-warning rounded-pill px-4'
+                }
+            });
+        }
+
+        function saveRegional() {
+            $('#entryMessage').text('');
+
+            const id = parseInt($('#hdnRegionalOfficeId').val() || '0', 10);
+            const divisionalId = $('#ddlDivisionalOffice').val();
+            const name = ($('#txtRegionalOfficeName').val() || '').trim();
+            const isActive = $('#chkIsActive').is(':checked');
+
+            if (!divisionalId) {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f97316',
+                    title: 'Divisional required',
+                    text: 'Please select a divisional office.',
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: 'swal-ios-card',
+                        title: 'swal-ios-heading',
+                        confirmButton: 'btn btn-warning rounded-pill px-4'
+                    }
+                }).then(() => $('#ddlDivisionalOffice').focus());
+                return;
+            }
+
+            if (!name) {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f97316',
+                    title: 'Name required',
+                    text: 'Regional Office Name is required.',
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    customClass: {
+                        popup: 'swal-ios-card',
+                        title: 'swal-ios-heading',
+                        confirmButton: 'btn btn-warning rounded-pill px-4'
+                    }
+                }).then(() => $('#txtRegionalOfficeName').focus());
+                return;
+            }
+
+            // edit guard: Active -> Inactive while active child exists
+            if (id > 0 && originalIsActive && !isActive && hasActiveChild) {
+                showChildExistsError();
+                return;
+            }
+
+            // parent inactive => cannot save active
+            if (!selectedParentIsActive && isActive) {
+                showParentInactiveError();
+                return;
+            }
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: id > 0 ? 'Do you want to update this regional office?' : 'Do you want to save this regional office?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "RegionalOffice")',
+                    type: 'POST',
+                    data: {
+                        regionalOfficeId: id,
+                        divisionalOfficeId: parseInt(divisionalId, 10),
+                        regionalOfficeName: name,
+                        isActive: isActive
+                    },
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: id > 0 ? 'Updated' : 'Saved',
+                                text: res.message || 'Regional office saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("RegionalOfficeList", "RegionalOffice")';
+                            });
+                        } else {
+                            const mainMsg = (res && res.message) ? res.message : 'Unable to save. Please try again.';
+                            let extraHtml = '';
+
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml = '<ul class="swal-ios-list mb-0">'
+                                    + res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('')
+                                    + '</ul>';
+                            }
+
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: `<p class="mb-2">${escapeHtml(mainMsg)}</p>${extraHtml || ''}`,
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body',
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                htmlContainer: 'swal-ios-body',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        function resetForm() {
+            const id = parseInt($('#hdnRegionalOfficeId').val() || '0', 10);
+
+            if (id > 0) {
+                loadRegional(id);
+                return;
+            }
+
+            $('#ddlDivisionalOffice').val('').trigger('change');
+            $('#txtRegionalOfficeName').val('');
+            $('#chkIsActive').prop('checked', true);
+            $('#entryMessage').text('');
+
+            hasChildArea = false;
+            hasActiveChild = false;
+            originalIsActive = true;
+            parentIsActive = true;
+            selectedParentIsActive = true;
+
+            renderDivisionalBadges();
+            renderLinkBadges();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}

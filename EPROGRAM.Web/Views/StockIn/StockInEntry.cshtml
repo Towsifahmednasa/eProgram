@@ -1,0 +1,884 @@
+@{
+    ViewBag.Title = "Stock In Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.StockMasterId as int?;
+}
+
+@section Styles {
+    <link href="~/assets/libs/select2/select2.min.css" rel="stylesheet" />
+    <style>
+        .form-control:focus, .form-select:focus {
+            border-color: rgba(79,70,229,.35);
+            box-shadow: 0 0 0 .2rem rgba(79,70,229,.15);
+        }
+
+        .select2-container .select2-selection--single {
+            height: 2.375rem;
+            padding: .375rem .75rem;
+            border: 1px solid #dee2e6;
+            border-radius: .5rem;
+        }
+
+        .select2-container .select2-selection__rendered {
+            line-height: 1.6rem;
+            padding-left: 0;
+        }
+
+        .select2-container .select2-selection__arrow {
+            height: 2.25rem;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: rgba(79,70,229,.35);
+            box-shadow: 0 0 0 .2rem rgba(79,70,229,.15);
+        }
+    </style>
+}
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Title + Back -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Stock In</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing stock in." : "Create a new stock in.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("StockInList", "StockIn")" class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+                <input type="hidden" id="hdnStockMasterId" value="@editId.GetValueOrDefault()" />
+
+                <!-- Allocation Type (Only active for new entry) -->
+                @if (!editId.HasValue || editId.Value <= 0)
+                {
+                    <div class="mb-4 p-3 bg-light rounded-3 border" id="allocationTypeContainer">
+                        <label class="form-label fw-semibold d-block mb-2 text-dark">
+                            <i class="ri-git-merge-line me-1 text-primary"></i> Allocation Type <span class="text-danger">*</span>
+                        </label>
+                        <div class="d-flex align-items-center gap-4">
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="radAllocationType" id="radAreaWise" value="AreaWise" checked>
+                                <label class="form-check-label fw-medium" for="radAreaWise">
+                                    1. Area Wise Allocation
+                                </label>
+                            </div>
+                            <div class="form-check form-check-inline">
+                                <input class="form-check-input" type="radio" name="radAllocationType" id="radProductWise" value="ProductWise">
+                                <label class="form-check-label fw-medium" for="radProductWise">
+                                    2. Product Wise Allocation
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                }
+
+                <!-- MODE 1: Area Office Dropdown (for Area Wise Allocation) -->
+                <div class="mb-3" id="secAreaWise">
+                    <label class="form-label fw-semibold" for="ddlAreaOffice">
+                        Area Office <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlAreaOffice" class="form-select rounded-3 select2" data-placeholder="-- Select Area Office --">
+                        <option value="">-- Select Area Office --</option>
+                    </select>
+                    <small class="text-muted">Select the Area Office receiving stock.</small>
+                </div>
+
+                <!-- MODE 2: Product Dropdown (for Product Wise Allocation) -->
+                <div class="mb-3" id="secProductWise" style="display: none;">
+                    <label class="form-label fw-semibold" for="ddlProductSingle">
+                        Product <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlProductSingle" class="form-select rounded-3 select2" data-placeholder="-- Select Product --">
+                        <option value="">-- Select Product --</option>
+                    </select>
+                    <div class="d-flex gap-4 mt-2 p-2 rounded-2 bg-light border small text-muted" id="productSingleInfo" style="display:none !important;">
+                        <div><strong class="text-dark">SAP Code:</strong> <span id="lblProductSingleSap">-</span></div>
+                        <div><strong class="text-dark">UOM:</strong> <span id="lblProductSingleUom">-</span></div>
+                    </div>
+                </div>
+
+                <!-- Challan No & Challan Date (Common) -->
+                <div class="row g-3 mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtChallanNo">
+                            Challan No <span class="text-danger">*</span>
+                        </label>
+                        <input id="txtChallanNo" type="text" class="form-control rounded-3" placeholder="Enter Challan No..." />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtChallanDate">
+                            Challan Date <span class="text-danger">*</span>
+                        </label>
+                        <input id="txtChallanDate" type="date" class="form-control rounded-3" />
+                        <small class="text-muted">Use YYYY-MM-DD format.</small>
+                    </div>
+                </div>
+
+                <!-- Remarks (Common) -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtRemarks">Remarks</label>
+                    <input id="txtRemarks" type="text" class="form-control rounded-3" placeholder="Remarks..." />
+                </div>
+
+                <!-- MODE 1 Grid: Multiple Products for Area Wise Allocation -->
+                <div id="secAreaWiseItems">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">Stock Items</h6>
+                        <button type="button" id="btnAddRow" class="btn btn-sm btn-soft-primary">
+                            <i class="ri-add-line me-1"></i> Add Row
+                        </button>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border mb-3">
+                        <table class="table table-sm align-middle mb-0" id="tblStockDetails">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:60px;">SL</th>
+                                    <th>Product Name</th>
+                                    <th style="width:180px;">SAP Code</th>
+                                    <th style="width:150px;">UOM</th>
+                                    <th style="width:150px;">Qty</th>
+                                    <th style="width:90px;" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyStockDetails"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- MODE 2 Grid: Multiple Area Offices for Product Wise Allocation -->
+                <div id="secProductWiseItems" style="display: none;">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0">Area Office Wise Allocation</h6>
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="badge bg-soft-primary text-primary border fs-12">
+                                Total Qty: <strong id="lblProductWiseTotalQty">0.00</strong>
+                            </span>
+                            <button type="button" id="btnAddProductWiseRow" class="btn btn-sm btn-soft-primary">
+                                <i class="ri-add-line me-1"></i> Add Row
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border mb-3">
+                        <table class="table table-sm align-middle mb-0" id="tblProductWiseDetails">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:60px;" class="text-center">SL</th>
+                                    <th>Area Office <span class="text-danger">*</span></th>
+                                    <th style="width:200px;" class="text-end">Quantity <span class="text-danger">*</span></th>
+                                    <th style="width:90px;" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyProductWiseDetails"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" id="btnReset" class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" id="btnSave" class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let productDDL = [];
+        let areaOfficeList = [];
+
+        $(function () {
+            initSelect2();
+            const id = parseInt($('#hdnStockMasterId').val() || '0');
+
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                $('#allocationTypeContainer').hide();
+            }
+
+            // Radio toggle between Area Wise and Product Wise
+            $('input[name="radAllocationType"]').on('change', function () {
+                const type = $(this).val();
+                if (type === 'ProductWise') {
+                    $('#secAreaWise').slideUp(150);
+                    $('#secAreaWiseItems').slideUp(150);
+                    $('#secProductWise').slideDown(150);
+                    $('#secProductWiseItems').slideDown(150);
+                } else {
+                    $('#secProductWise').slideUp(150);
+                    $('#secProductWiseItems').slideUp(150);
+                    $('#secAreaWise').slideDown(150);
+                    $('#secAreaWiseItems').slideDown(150);
+                }
+            });
+
+            // Single Product dropdown change event
+            $('#ddlProductSingle').on('change', function () {
+                const pid = parseInt($(this).val() || '0');
+                const p = (productDDL || []).find(x => parseInt(x.productId ?? x.ProductId) === pid);
+                if (p) {
+                    $('#lblProductSingleSap').text(p.sapProductCode ?? p.SAPProductCode ?? p.asapProductCode ?? p.AsapProductCode ?? '-');
+                    $('#lblProductSingleUom').text(p.uom ?? p.UOM ?? '-');
+                    $('#productSingleInfo').css('display', 'flex');
+                } else {
+                    $('#lblProductSingleSap').text('-');
+                    $('#lblProductSingleUom').text('-');
+                    $('#productSingleInfo').css('display', 'none');
+                }
+            });
+
+            if (!id) resetForm();
+
+            loadAreaOffices(function () {
+                loadProducts(function () {
+                    if (id > 0) loadStock(id); else resetForm();
+                    ensureRow();
+                });
+            });
+
+            $('#btnAddRow').on('click', addRow);
+            $('#btnAddProductWiseRow').on('click', function () { addProductWiseRow(); });
+            $('#btnReset').on('click', function () {
+                const sid = parseInt($('#hdnStockMasterId').val() || '0');
+                if (sid > 0) loadStock(sid); else resetForm();
+            });
+            $('#btnSave').on('click', saveStock);
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('#ddlAreaOffice').select2({
+                width: '100%',
+                placeholder: '-- Select Area Office --',
+                allowClear: true
+            });
+
+            $('#ddlProductSingle').select2({
+                width: '100%',
+                placeholder: '-- Select Product --',
+                allowClear: true
+            });
+
+            initRowSelect2();
+            initProductWiseSelect2();
+        }
+
+        function initRowSelect2() {
+            if (!$.fn.select2) return;
+
+            $('#tbodyStockDetails .ddl-product').each(function () {
+                const $ddl = $(this);
+                if ($ddl.data('select2')) return;
+                $ddl.select2({
+                    width: '100%',
+                    placeholder: '-- Select Product --',
+                    allowClear: true
+                });
+            });
+        }
+
+        function initProductWiseSelect2() {
+            if (!$.fn.select2) return;
+
+            $('#tbodyProductWiseDetails .ddl-pw-area').each(function () {
+                const $ddl = $(this);
+                if ($ddl.data('select2')) return;
+                $ddl.select2({
+                    width: '100%',
+                    placeholder: '-- Select Area Office --',
+                    allowClear: true
+                });
+            });
+        }
+
+        function ensureRow() {
+            if (!$('#tbodyStockDetails tr').length) {
+                addRow();
+            }
+        }
+
+        function ensureProductWiseRow() {
+            if (!$('#tbodyProductWiseDetails tr').length) {
+                addProductWiseRow();
+            }
+        }
+
+        function loadAreaOffices(cb) {
+            $.get('@Url.Action("GetAreaOfficeDDL", "StockIn")', function (res) {
+                const ddl = $('#ddlAreaOffice');
+                ddl.empty().append('<option value="">-- Select Area Office --</option>');
+
+                if (res && res.success) {
+                    areaOfficeList = res.data || [];
+                    areaOfficeList.forEach(x => {
+                        ddl.append(`<option value="${x.areaOfficeId ?? x.AreaOfficeId}">${x.areaOfficeName ?? x.AreaOfficeName}</option>`);
+                    });
+                    ensureProductWiseRow();
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load area office.');
+                    areaOfficeList = [];
+                }
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (cb) cb();
+            });
+        }
+
+        function buildAreaOfficeOptions(selectedId) {
+            let html = '';
+            (areaOfficeList || []).forEach(function (ao) {
+                const id = (ao.areaOfficeId ?? ao.AreaOfficeId);
+                const name = (ao.areaOfficeName ?? ao.AreaOfficeName ?? '');
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                html += `<option value="${id}" ${sel}>${escapeHtml(name)}</option>`;
+            });
+            return html;
+        }
+
+        function addProductWiseRow(areaId = '', qty = '') {
+            const tbody = $('#tbodyProductWiseDetails');
+            const sl = tbody.find('tr').length + 1;
+            const options = buildAreaOfficeOptions(areaId);
+
+            tbody.append(`
+                <tr>
+                    <td class="pw-sl-col text-center align-middle text-muted">${sl}</td>
+                    <td>
+                        <select class="form-select form-select-sm ddl-pw-area">
+                            <option value="">-- Select Area Office --</option>
+                            ${options}
+                        </select>
+                    </td>
+                    <td class="text-end">
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end pw-qty" value="${qty}" placeholder="0.00" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeProductWiseRow(this)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+            hookProductWiseRowEvents();
+            initProductWiseSelect2();
+            renumberProductWiseRows();
+        }
+
+        function hookProductWiseRowEvents() {
+            $('#tbodyProductWiseDetails .pw-qty').off('input').on('input', updateProductWiseTotal);
+
+            $('#tbodyProductWiseDetails .ddl-pw-area').off('change').on('change', function () {
+                const currentDdl = $(this);
+                const selectedId = parseInt(currentDdl.val() || '0');
+                if (selectedId > 0) {
+                    let duplicateCount = 0;
+                    $('#tbodyProductWiseDetails .ddl-pw-area').each(function () {
+                        if (parseInt($(this).val() || '0') === selectedId) {
+                            duplicateCount++;
+                        }
+                    });
+                    if (duplicateCount > 1) {
+                        Swal.fire({
+                            icon: 'warning',
+                            iconColor: '#f97316',
+                            title: 'Duplicate Area Office',
+                            text: 'This Area Office has already been selected in another row.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-warning rounded-pill px-4' }
+                        });
+                        currentDdl.val('').trigger('change.select2');
+                    }
+                }
+            });
+        }
+
+        function removeProductWiseRow(btn) {
+            $(btn).closest('tr').remove();
+            if ($('#tbodyProductWiseDetails tr').length === 0) {
+                addProductWiseRow();
+            }
+            renumberProductWiseRows();
+            updateProductWiseTotal();
+        }
+
+        function renumberProductWiseRows() {
+            $('#tbodyProductWiseDetails tr').each(function (i, tr) {
+                $(tr).find('.pw-sl-col').text(i + 1);
+            });
+        }
+
+        function updateProductWiseTotal() {
+            let total = 0;
+            $('#tbodyProductWiseDetails .pw-qty').each(function () {
+                const val = parseFloat($(this).val() || '0');
+                if (!isNaN(val) && val > 0) total += val;
+            });
+            $('#lblProductWiseTotalQty').text(total.toFixed(2));
+        }
+
+        function loadProducts(cb) {
+            $.get('@Url.Action("GetProductDDL", "StockIn")', function (res) {
+                if (!res || !res.success) {
+                    $('#entryMessage').text(res?.message || 'Failed to load products.');
+                    productDDL = [];
+                    if (cb) cb();
+                    return;
+                }
+                productDDL = res.data || [];
+
+                // populate Single Product dropdown
+                const ddlSingle = $('#ddlProductSingle');
+                ddlSingle.empty().append('<option value="">-- Select Product --</option>');
+                productDDL.forEach(function (p) {
+                    const id = (p.productId ?? p.ProductId);
+                    const name = (p.productName ?? p.ProductName ?? '');
+                    ddlSingle.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                });
+                if ($.fn.select2) ddlSingle.trigger('change.select2');
+
+                if (cb) cb();
+                ensureRow();
+                ensureProductWiseRow();
+            });
+        }
+
+        function resetForm() {
+            $('#radAreaWise').prop('checked', true).trigger('change');
+            $('#ddlAreaOffice').val('').trigger('change');
+            $('#ddlProductSingle').val('').trigger('change');
+            $('#txtChallanNo').val('');
+            $('#txtChallanDate').val(toDateLocal(new Date())); // today (yyyy-MM-dd)
+            $('#txtRemarks').val('');
+            $('#tbodyStockDetails').empty();
+            $('#tbodyProductWiseDetails').empty();
+            $('#lblProductWiseTotalQty').text('0.00');
+            addRow();
+            addProductWiseRow();
+        }
+
+        function loadStock(id) {
+            $.get('@Url.Action("GetByIdWithDetails", "StockIn")', { id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    $('#entryMessage').text(res?.message || 'Failed to load stock.');
+                    return;
+                }
+                const m = res.data;
+
+                $('#hdnStockMasterId').val(m.stockMasterId ?? m.StockMasterId);
+                $('#ddlAreaOffice').val(m.areaOfficeId ?? m.AreaOfficeId).trigger('change');
+
+                $('#txtChallanNo').val(m.challanNo ?? m.ChallanNo ?? '');
+
+                const dt = (m.challanDate ?? m.ChallanDate ?? m.stockInDate ?? m.StockInDate);
+                $('#txtChallanDate').val(dt ? toDateLocal(dt) : '');
+
+                $('#txtRemarks').val(m.remarks ?? m.Remarks ?? '');
+
+                $('#tbodyStockDetails').empty();
+                const details = m.details || m.Details || [];
+                if (!details.length) addRow(); else details.forEach(d => addRow(d));
+                initRowSelect2();
+                ensureRow();
+            });
+        }
+
+        function addRow(detail) {
+            const tbody = $('#tbodyStockDetails');
+            const sl = tbody.find('tr').length + 1;
+
+            const detailId = detail ? (detail.stockDetailId ?? detail.StockDetailId ?? 0) : 0;
+            const productId = detail ? (detail.productId ?? detail.ProductId ?? '') : '';
+            let sapCode     = detail ? (detail.sapProductCode ?? detail.SAPProductCode ?? detail.asapProductCode ?? detail.AsapProductCode ?? '') : '';
+            let uomText     = detail ? (detail.uom ?? detail.UOM ?? '') : '';
+            let uomId       = detail ? (detail.uomId ?? detail.UOMId ?? '') : '';
+            const qty       = detail ? (detail.qty ?? detail.Qty ?? '') : '';
+
+            if (productId) {
+                const matched = (productDDL || []).find(x => parseInt(x.productId ?? x.ProductId) === parseInt(productId));
+                if (matched) {
+                    if (!sapCode) sapCode = matched.sapProductCode ?? matched.SAPProductCode ?? matched.asapProductCode ?? matched.AsapProductCode ?? '';
+                    if (!uomText) uomText = matched.uom ?? matched.UOM ?? '';
+                    if (!uomId) uomId = matched.uomId ?? matched.UOMId ?? '';
+                }
+            }
+
+            const options = buildProductOptions(productId);
+
+            tbody.append(`
+                <tr>
+                    <td class="sl-col">${sl}</td>
+                    <td>
+                        <input type="hidden" class="detail-id" value="${detailId}" />
+                        <select class="form-select form-select-sm ddl-product">
+                            <option value="">-- Select Product --</option>
+                            ${options}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm sap-code" value="${escapeHtml(sapCode)}" placeholder="SAP Code" readonly />
+                    </td>
+                    <td>
+                        <input type="hidden" class="uom-id" value="${uomId}" />
+                        <input type="text" class="form-control form-control-sm uom-text" value="${escapeHtml(uomText)}" readonly />
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm qty" value="${qty}" placeholder="Qty" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeRow(this)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+            hookRowEvents();
+            initRowSelect2();
+            renumberRows();
+        }
+
+        function hookRowEvents() {
+            $('#tbodyStockDetails .ddl-product').off('change').on('change', function () {
+                const pid = parseInt($(this).val() || '0');
+                const $tr = $(this).closest('tr');
+
+                const p = (productDDL || []).find(x => parseInt(x.productId ?? x.ProductId) === pid);
+                if (!p) {
+                    $tr.find('.sap-code').val('');
+                    $tr.find('.uom-id').val('');
+                    $tr.find('.uom-text').val('');
+                    return;
+                }
+                $tr.find('.sap-code').val(p.sapProductCode ?? p.SAPProductCode ?? p.asapProductCode ?? p.AsapProductCode ?? '');
+                $tr.find('.uom-id').val(p.uomId ?? p.UOMId ?? '');
+                $tr.find('.uom-text').val(p.uom ?? p.UOM ?? '');
+            });
+        }
+
+        function removeRow(btn) {
+            $(btn).closest('tr').remove();
+            if ($('#tbodyStockDetails tr').length === 0) addRow();
+            renumberRows();
+        }
+
+        function renumberRows() {
+            $('#tbodyStockDetails tr').each(function (i, tr) {
+                $(tr).find('.sl-col').text(i + 1);
+            });
+        }
+
+        function buildProductOptions(selectedId) {
+            let html = '';
+            (productDDL || []).forEach(function (p) {
+                const id = (p.productId ?? p.ProductId);
+                const name = (p.productName ?? p.ProductName ?? '');
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                html += `<option value="${id}" ${sel}>${escapeHtml(name)}</option>`;
+            });
+            return html;
+        }
+
+        function collectAreaWisePayload() {
+            const masterId = parseInt($('#hdnStockMasterId').val() || '0');
+            const areaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            const challanNoVal = ($('#txtChallanNo').val() || '').trim();
+            const challanDateVal = $('#txtChallanDate').val(); // yyyy-MM-dd
+            const remarks = ($('#txtRemarks').val() || '').trim();
+
+            if (!areaOfficeId) return { error: "Area Office is required." };
+            if (!challanNoVal) return { error: "Challan No is required." };
+            if (!challanDateVal) return { error: "Challan Date is required." };
+
+            const details = [];
+            let hasAny = false;
+            $('#tbodyStockDetails tr').each(function () {
+                const $tr = $(this);
+                const productId = parseInt($tr.find('.ddl-product').val() || '0');
+                const qty = parseFloat($tr.find('.qty').val() || '0');
+                if (productId > 0 && qty > 0) {
+                    hasAny = true;
+                    details.push({
+                        StockDetailId: parseInt($tr.find('.detail-id').val() || '0'),
+                        ProductId: productId,
+                        Qty: qty
+                    });
+                }
+            });
+            if (!hasAny) return { error: "Please add at least one product with Qty." };
+
+            return {
+                StockMasterId: masterId,
+                AreaOfficeId: areaOfficeId,
+                ChallanNo: challanNoVal,
+                ChallanDate: challanDateVal,
+                StockInDate: challanDateVal,
+                Remarks: remarks,
+                Details: details
+            };
+        }
+
+        function collectProductWisePayload() {
+            const productId = parseInt($('#ddlProductSingle').val() || '0');
+            const challanNoVal = ($('#txtChallanNo').val() || '').trim();
+            const challanDateVal = $('#txtChallanDate').val(); // yyyy-MM-dd
+            const remarks = ($('#txtRemarks').val() || '').trim();
+
+            if (!productId) return { error: "Please select a Product." };
+            if (!challanNoVal) return { error: "Challan No is required." };
+            if (!challanDateVal) return { error: "Challan Date is required." };
+
+            const allocations = [];
+            const selectedAreaIds = new Set();
+            let hasDuplicate = false;
+            let hasMissingArea = false;
+
+            $('#tbodyProductWiseDetails tr').each(function () {
+                const $tr = $(this);
+                const areaId = parseInt($tr.find('.ddl-pw-area').val() || '0');
+                const qty = parseFloat($tr.find('.pw-qty').val() || '0');
+
+                if (areaId > 0 && qty > 0) {
+                    if (selectedAreaIds.has(areaId)) {
+                        hasDuplicate = true;
+                    }
+                    selectedAreaIds.add(areaId);
+                    allocations.push({
+                        AreaOfficeId: areaId,
+                        Qty: qty
+                    });
+                } else if (qty > 0 && areaId <= 0) {
+                    hasMissingArea = true;
+                }
+            });
+
+            if (hasMissingArea) {
+                return { error: "Please select an Area Office for every row with quantity." };
+            }
+            if (hasDuplicate) {
+                return { error: "Duplicate Area Office selected. Each Area Office can only be added once." };
+            }
+            if (!allocations.length) {
+                return { error: "Please add at least one Area Office with Quantity greater than 0." };
+            }
+
+            return {
+                ProductId: productId,
+                ChallanNo: challanNoVal,
+                ChallanDate: challanDateVal,
+                StockInDate: challanDateVal,
+                Remarks: remarks,
+                Allocations: allocations
+            };
+        }
+
+        function saveStock() {
+            const allocType = $('input[name="radAllocationType"]:checked').val() || 'AreaWise';
+
+            if (allocType === 'ProductWise') {
+                saveProductWiseStock();
+            } else {
+                saveAreaWiseStock();
+            }
+        }
+
+        function saveAreaWiseStock() {
+            const payload = collectAreaWisePayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'warning', iconColor: '#f97316',
+                    title: 'Validation error', text: payload.error,
+                    confirmButtonText: 'OK', buttonsStyling: false,
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-warning rounded-pill px-4' }
+                });
+                return;
+            }
+
+            const isUpdate = (payload.StockMasterId || 0) > 0;
+
+            Swal.fire({
+                icon: 'question', iconColor: '#4f46e5',
+                title: isUpdate ? 'Do you want to update this stock in?' : 'Do you want to save this stock in?',
+                showCancelButton: true, confirmButtonText: 'Yes, Save', cancelButtonText: 'Cancel',
+                reverseButtons: true, buttonsStyling: false,
+                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2', cancelButton: 'btn btn-light rounded-pill px-4' }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving...', allowEscapeKey: false, allowOutsideClick: false,
+                    showConfirmButton: false, didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithDetails", "StockIn")',
+                    type: 'POST', contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(() => {
+                                window.location.href = '@Url.Action("StockInList", "StockIn")';
+                            });
+                        } else {
+                            let extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml = '<ul class="swal-ios-list mb-0">' + res.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+                            }
+                            Swal.fire({
+                                icon: 'error', iconColor: '#f97373',
+                                title: 'Operation failed !!', html: `${extraHtml || (res?.message || 'Unable to save.')}`,
+                                confirmButtonText: 'Close', buttonsStyling: false,
+                                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error', iconColor: '#f97373',
+                            title: 'Server error', text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close', buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                });
+            });
+        }
+
+        function saveProductWiseStock() {
+            const payload = collectProductWisePayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'warning', iconColor: '#f97316',
+                    title: 'Validation error', text: payload.error,
+                    confirmButtonText: 'OK', buttonsStyling: false,
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-warning rounded-pill px-4' }
+                });
+                return;
+            }
+
+            Swal.fire({
+                icon: 'question', iconColor: '#4f46e5',
+                title: 'Do you want to save this product wise allocation?',
+                text: `Allocating stock across ${payload.Allocations.length} Area Office(s).`,
+                showCancelButton: true, confirmButtonText: 'Yes, Save', cancelButtonText: 'Cancel',
+                reverseButtons: true, buttonsStyling: false,
+                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2', cancelButton: 'btn btn-light rounded-pill px-4' }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving allocation...', allowEscapeKey: false, allowOutsideClick: false,
+                    showConfirmButton: false, didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("SaveProductWiseAllocation", "StockIn")',
+                    type: 'POST', contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: 'Saved',
+                                text: res.message || 'Product wise allocation saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(() => {
+                                window.location.href = '@Url.Action("StockInList", "StockIn")';
+                            });
+                        } else {
+                            let extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml = '<ul class="swal-ios-list mb-0">' + res.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+                            }
+                            Swal.fire({
+                                icon: 'error', iconColor: '#f97373',
+                                title: 'Operation failed !!', html: `${extraHtml || (res?.message || 'Unable to save.')}`,
+                                confirmButtonText: 'Close', buttonsStyling: false,
+                                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error', iconColor: '#f97373',
+                            title: 'Server error', text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close', buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                });
+            });
+        }
+
+        // yyyy-MM-dd (accepts "YYYY-MM-DD..." or Date/ISO)
+        function toDateLocal(dt) {
+            if (typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dt)) return dt.substring(0, 10);
+            const d = new Date(dt); if (isNaN(d.getTime())) return '';
+            const pad = n => (n < 10 ? '0' + n : n);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/&/g,"&amp;").replace(/"/g,"&quot;").replace(/'/g,"&#39;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+        }
+    </script>
+}
+
+
+
+
+
+
+
+

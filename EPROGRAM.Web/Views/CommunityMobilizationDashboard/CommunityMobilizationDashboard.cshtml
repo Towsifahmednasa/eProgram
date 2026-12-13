@@ -1,0 +1,758 @@
+@{
+    ViewBag.Title = "Community Mobilization Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --cmd-bg: #eef4fb;
+        --cmd-shell: linear-gradient(180deg, #f7fbff 0%, #edf4ff 100%);
+        --cmd-card: rgba(255,255,255,.96);
+        --cmd-text: #13233f;
+        --cmd-muted: #64748b;
+        --cmd-line: #d9e5f2;
+        --cmd-shadow: 0 16px 36px rgba(15, 23, 42, .08);
+        --cmd-radius: 22px;
+        --cmd-hero: linear-gradient(135deg, #111827, #1d4ed8 58%, #0f766e);
+        --cmd-purple: #7c3aed;
+        --cmd-purple-soft: #f1eaff;
+        --cmd-blue: #2563eb;
+        --cmd-blue-soft: #e7f0ff;
+        --cmd-green: #0f766e;
+        --cmd-green-soft: #dbf7f2;
+        --cmd-orange: #f59e0b;
+        --cmd-orange-soft: #fff3da;
+        --cmd-red: #dc2626;
+        --cmd-red-soft: #fee2e2;
+        --cmd-pink: #ec4899;
+        --cmd-indigo: #4f46e5;
+    }
+
+    .cmd-page {
+        background: var(--cmd-shell);
+        border: 1px solid #dbe6f2;
+        border-radius: 28px;
+        padding: 22px;
+        box-shadow: var(--cmd-shadow);
+    }
+
+    .cmd-topbar {
+        background: radial-gradient(circle at top right, rgba(96,165,250,.24), transparent 28%), var(--cmd-hero);
+        color: #fff;
+        border-radius: 26px;
+        padding: 26px;
+        box-shadow: 0 18px 40px rgba(15, 23, 42, .18);
+        margin-bottom: 22px;
+    }
+
+    .cmd-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 18px;
+        flex-wrap: wrap;
+    }
+
+    .cmd-title {
+        margin: 0 0 8px;
+        color: #fff;
+        font-family: "Poppins","Segoe UI",Tahoma,sans-serif;
+        font-size: 31px;
+        font-weight: 700;
+        letter-spacing: -.02em;
+    }
+
+    .cmd-sub {
+        margin: 0;
+        max-width: 880px;
+        color: rgba(255,255,255,.92);
+        line-height: 1.6;
+        font-size: 14px;
+    }
+
+    .cmd-hero-pill {
+        display: inline-flex;
+        align-items: center;
+        padding: 10px 16px;
+        border-radius: 999px;
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.16);
+        font-size: 12px;
+        font-weight: 700;
+        backdrop-filter: blur(8px);
+    }
+
+    .cmd-filters {
+        margin-top: 18px;
+        display: grid;
+        grid-template-columns: repeat(6, minmax(0,1fr));
+        gap: 12px;
+    }
+
+    .cmd-filter {
+        background: rgba(255,255,255,.12);
+        border: 1px solid rgba(255,255,255,.16);
+        border-radius: 14px;
+        padding: 11px 12px;
+        backdrop-filter: blur(8px);
+    }
+
+    .cmd-filter label {
+        display: block;
+        font-size: 12px;
+        font-weight: 700;
+        margin-bottom: 7px;
+        opacity: .92;
+    }
+
+    .cmd-filter select,
+    .cmd-filter input {
+        width: 100%;
+        border: none;
+        outline: none;
+        border-radius: 10px;
+        padding: 10px 12px;
+        color: #111827;
+        font-size: 13px;
+        background: rgba(255,255,255,.97);
+    }
+
+    .cmd-section-title {
+        margin: 26px 0 14px;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+
+    .cmd-section-title h2 {
+        margin: 0;
+        font-size: 23px;
+        color: var(--cmd-text);
+        font-weight: 700;
+    }
+
+    .cmd-badge {
+        display: inline-flex;
+        align-items: center;
+        padding: 8px 14px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+    }
+
+    .cmd-badge.overview { background: var(--cmd-purple-soft); color: var(--cmd-purple); }
+    .cmd-badge.coverage { background: var(--cmd-green-soft); color: var(--cmd-green); }
+    .cmd-badge.program { background: var(--cmd-blue-soft); color: var(--cmd-blue); }
+    .cmd-badge.sales { background: #ffe8f5; color: var(--cmd-pink); }
+    .cmd-badge.session { background: var(--cmd-orange-soft); color: #b45309; }
+    .cmd-badge.material { background: var(--cmd-red-soft); color: var(--cmd-red); }
+
+    .cmd-kpi-grid,
+    .cmd-grid-2,
+    .cmd-grid-3 {
+        display: grid;
+        gap: 16px;
+    }
+
+    .cmd-kpi-grid { grid-template-columns: repeat(6, minmax(0,1fr)); }
+    .cmd-grid-2 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    .cmd-grid-3 { grid-template-columns: repeat(3, minmax(0,1fr)); }
+
+    .cmd-card {
+        background: var(--cmd-card);
+        border: 1px solid var(--cmd-line);
+        border-radius: var(--cmd-radius);
+        box-shadow: var(--cmd-shadow);
+        padding: 18px;
+        position: relative;
+        overflow: hidden;
+    }
+
+    .cmd-card::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: linear-gradient(180deg, rgba(255,255,255,.56), transparent 40%);
+        pointer-events: none;
+    }
+
+    .cmd-card > * { position: relative; z-index: 1; }
+
+    .cmd-kpi {
+        min-height: 132px;
+    }
+
+    .cmd-kpi::after {
+        content: "";
+        position: absolute;
+        width: 120px;
+        height: 120px;
+        right: -32px;
+        bottom: -40px;
+        border-radius: 50%;
+        opacity: .12;
+    }
+
+    .cmd-kpi.purple::after { background: var(--cmd-purple); }
+    .cmd-kpi.blue::after { background: var(--cmd-blue); }
+    .cmd-kpi.green::after { background: var(--cmd-green); }
+    .cmd-kpi.orange::after { background: var(--cmd-orange); }
+    .cmd-kpi.red::after { background: var(--cmd-red); }
+    .cmd-kpi.pink::after { background: var(--cmd-pink); }
+
+    .cmd-kpi-label {
+        font-size: 13px;
+        color: var(--cmd-muted);
+        margin-bottom: 10px;
+        font-weight: 600;
+    }
+
+    .cmd-kpi-value {
+        font-size: 29px;
+        font-weight: 800;
+        color: #0f172a;
+        margin-bottom: 6px;
+        letter-spacing: -.02em;
+    }
+
+    .cmd-kpi-note {
+        font-size: 12px;
+        color: #16a34a;
+        font-weight: 600;
+    }
+
+    .cmd-card h3 {
+        margin: 0 0 6px;
+        font-size: 17px;
+        color: var(--cmd-text);
+    }
+
+    .cmd-card .sub {
+        color: var(--cmd-muted);
+        font-size: 12px;
+        line-height: 1.55;
+        margin-bottom: 12px;
+    }
+
+    .cmd-chart {
+        position: relative;
+        height: 320px;
+    }
+
+    .cmd-chart.small {
+        height: 250px;
+    }
+
+    .cmd-table-wrap {
+        overflow-x: auto;
+        margin-top: 10px;
+    }
+
+    .cmd-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 13px;
+    }
+
+    .cmd-table th,
+    .cmd-table td {
+        padding: 11px 9px;
+        border-bottom: 1px solid var(--cmd-line);
+        text-align: left;
+        white-space: nowrap;
+    }
+
+    .cmd-table th {
+        background: #f8fbff;
+        color: #475569;
+        font-weight: 700;
+    }
+
+    .cmd-pills {
+        display: inline-block;
+        padding: 5px 10px;
+        border-radius: 999px;
+        font-size: 12px;
+        font-weight: 700;
+        background: var(--cmd-blue-soft);
+        color: #0f5ec7;
+    }
+
+    .cmd-legend-list {
+        list-style: none;
+        margin: 0;
+        padding: 0;
+    }
+
+    .cmd-legend-list li {
+        display: flex;
+        justify-content: space-between;
+        gap: 14px;
+        padding: 10px 0;
+        border-bottom: 1px dashed var(--cmd-line);
+        font-size: 13px;
+    }
+
+    .cmd-legend-list li:last-child {
+        border-bottom: none;
+    }
+
+    .cmd-footer-note {
+        margin-top: 14px;
+        font-size: 12px;
+        color: var(--cmd-muted);
+    }
+
+    @@media (max-width: 1400px) {
+        .cmd-kpi-grid { grid-template-columns: repeat(3, minmax(0,1fr)); }
+        .cmd-grid-3 { grid-template-columns: repeat(2, minmax(0,1fr)); }
+    }
+
+    @@media (max-width: 900px) {
+        .cmd-filters,
+        .cmd-kpi-grid,
+        .cmd-grid-3,
+        .cmd-grid-2 {
+            grid-template-columns: 1fr;
+        }
+
+        .cmd-title { font-size: 26px; }
+        .cmd-chart,
+        .cmd-chart.small { height: 260px; }
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="cmd-page">
+            <div class="cmd-topbar">
+                <div class="cmd-head">
+                    <div>
+                        <h1 class="cmd-title">Community Mobilization Dashboard</h1>
+                        <p class="cmd-sub">Management view for coverage, staff, meetings, sessions, referrals, sales and product receive performance in a more colorful professional dashboard layout.</p>
+                    </div>
+                    <div class="cmd-hero-pill">Integrated Performance View</div>
+                </div>
+
+                <div class="cmd-filters">
+                    <div class="cmd-filter"><label>Partner</label><select><option>All Partner</option><option>Partner A</option><option>Partner B</option></select></div>
+                    <div class="cmd-filter"><label>Division</label><select><option>All Division</option><option>Dhaka</option><option>Chattogram</option></select></div>
+                    <div class="cmd-filter"><label>District</label><select><option>All District</option><option>Gazipur</option><option>Cumilla</option></select></div>
+                    <div class="cmd-filter"><label>Upazila</label><select><option>All Upazila</option></select></div>
+                    <div class="cmd-filter"><label>Product</label><select><option>All Product</option><option>FullCare</option><option>Forbon</option><option>MoniBiscuit</option></select></div>
+                    <div class="cmd-filter"><label>Month</label><input type="month" value="2026-04" /></div>
+                </div>
+            </div>
+
+            <section>
+                <div class="cmd-section-title">
+                    <h2>Executive Summary</h2>
+                </div>
+
+                <div class="cmd-kpi-grid">
+                    <div class="cmd-card cmd-kpi purple"><div class="cmd-kpi-label">Total GSM</div><div class="cmd-kpi-value">1,285</div><div class="cmd-kpi-note">+5.2% vs last period</div></div>
+                    <div class="cmd-card cmd-kpi blue"><div class="cmd-kpi-label">Total Staff</div><div class="cmd-kpi-value">326</div><div class="cmd-kpi-note">+2.8% vs last period</div></div>
+                    <div class="cmd-card cmd-kpi green"><div class="cmd-kpi-label">Total PW Meetings</div><div class="cmd-kpi-value">540</div><div class="cmd-kpi-note">+11.1% vs last period</div></div>
+                    <div class="cmd-card cmd-kpi orange"><div class="cmd-kpi-label">Total Referrals</div><div class="cmd-kpi-value">2,960</div><div class="cmd-kpi-note">+6.9% vs last period</div></div>
+                    <div class="cmd-card cmd-kpi pink"><div class="cmd-kpi-label">Adolescent Sessions</div><div class="cmd-kpi-value">412</div><div class="cmd-kpi-note">+7.0% vs last period</div></div>
+                    <div class="cmd-card cmd-kpi red"><div class="cmd-kpi-label">Participants Reached</div><div class="cmd-kpi-value">18,540</div><div class="cmd-kpi-note">+9.4% vs last period</div></div>
+                </div>
+
+                <div class="cmd-grid-2" style="margin-top:16px;">
+                    <div class="cmd-card">
+                        <h3>Monthly Performance Trend</h3>
+                        <p class="sub">Combined trend of meetings, sessions, referrals and sales</p>
+                        <div class="cmd-chart"><canvas id="monthlyTrendChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Target Achievement</h3>
+                        <p class="sub">Overall program indicator progress</p>
+                        <div class="cmd-chart small"><canvas id="achievementChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="cmd-section-title">
+                    <h2>Coverage & Resources</h2>
+                </div>
+
+                <div class="cmd-grid-3">
+                    <div class="cmd-card">
+                        <h3>Working Area Coverage</h3>
+                        <p class="sub">Upazila vs Urban coverage by partner</p>
+                        <div class="cmd-chart small"><canvas id="workingAreaChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Total GSM by Area Type</h3>
+                        <p class="sub">Distribution of GSM in Upazila and Urban areas</p>
+                        <div class="cmd-chart small"><canvas id="gsmDonutChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Staff by Gender</h3>
+                        <p class="sub">Male and Female staff distribution</p>
+                        <div class="cmd-chart small"><canvas id="staffGenderChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="cmd-grid-2" style="margin-top:16px;">
+                    <div class="cmd-card">
+                        <h3>Staff by Designation</h3>
+                        <p class="sub">Designation-wise staff count by partner</p>
+                        <div class="cmd-chart"><canvas id="designationChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Staff Summary</h3>
+                        <p class="sub">Funding source and team composition overview</p>
+                        <div class="cmd-table-wrap">
+                            <table class="cmd-table">
+                                <thead>
+                                    <tr><th>Partner</th><th>Total Staff</th><th>Male</th><th>Female</th><th>Funding Source</th></tr>
+                                </thead>
+                                <tbody>
+                                    <tr><td>Partner A</td><td>102</td><td>56</td><td>46</td><td><span class="cmd-pills">Donor Funded</span></td></tr>
+                                    <tr><td>Partner B</td><td>88</td><td>41</td><td>47</td><td><span class="cmd-pills">Mixed</span></td></tr>
+                                    <tr><td>Partner C</td><td>76</td><td>35</td><td>41</td><td><span class="cmd-pills">National</span></td></tr>
+                                    <tr><td>Partner D</td><td>60</td><td>28</td><td>32</td><td><span class="cmd-pills">Donor Funded</span></td></tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="cmd-section-title">
+                    <h2>Program Performance</h2>
+                </div>
+
+                <div class="cmd-grid-3">
+                    <div class="cmd-card">
+                        <h3>Target vs Achievement</h3>
+                        <p class="sub">Indicator level performance comparison</p>
+                        <div class="cmd-chart small"><canvas id="targetAchievementChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Referral by Category</h3>
+                        <p class="sub">LARC, PM and TB referrals</p>
+                        <div class="cmd-chart small"><canvas id="referralCategoryChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Referral by Partner</h3>
+                        <p class="sub">Partner contribution to referral generation</p>
+                        <div class="cmd-chart small"><canvas id="referralPartnerChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="cmd-section-title">
+                    <h2>Sales Performance</h2>
+                </div>
+
+                <div class="cmd-grid-2">
+                    <div class="cmd-card">
+                        <h3>Monthly Sales Trend</h3>
+                        <p class="sub">Period-wise sales by month</p>
+                        <div class="cmd-chart"><canvas id="salesTrendChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Product-wise Sales</h3>
+                        <p class="sub">Top products based on total sales</p>
+                        <div class="cmd-chart"><canvas id="productSalesChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="cmd-grid-3" style="margin-top:16px;">
+                    <div class="cmd-card">
+                        <h3>Partner-wise Sales</h3>
+                        <p class="sub">Sales contribution by PNGO/partner</p>
+                        <div class="cmd-chart small"><canvas id="partnerSalesChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Upazila-wise Sales Ranking</h3>
+                        <p class="sub">Top performing upazilas</p>
+                        <div class="cmd-chart small"><canvas id="upazilaSalesChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Annual Sales Progress</h3>
+                        <p class="sub">Cumulative yearly sales progression</p>
+                        <div class="cmd-chart small"><canvas id="annualSalesChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="cmd-section-title">
+                    <h2>Meetings & Sessions</h2>
+                </div>
+
+                <div class="cmd-grid-2">
+                    <div class="cmd-card">
+                        <h3>PW Meeting Trend</h3>
+                        <p class="sub">Spot-wise and month-wise meeting performance</p>
+                        <div class="cmd-chart"><canvas id="pwMeetingChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Adolescent Session Participation</h3>
+                        <p class="sub">Boys vs Girls participation by month</p>
+                        <div class="cmd-chart"><canvas id="adolescentChart"></canvas></div>
+                    </div>
+                </div>
+
+                <div class="cmd-grid-2" style="margin-top:16px;">
+                    <div class="cmd-card">
+                        <h3>School Coverage</h3>
+                        <p class="sub">School-wise session coverage</p>
+                        <div class="cmd-chart small"><canvas id="schoolCoverageChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Campaign Performance</h3>
+                        <p class="sub">Shastha Seba / MoniBiscuit activity summary</p>
+                        <div class="cmd-chart small"><canvas id="campaignChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+
+            <section>
+                <div class="cmd-section-title">
+                    <h2>Product Receive & Materials</h2>
+                </div>
+
+                <div class="cmd-grid-3">
+                    <div class="cmd-card">
+                        <h3>Requisition vs Received</h3>
+                        <p class="sub">Product receive gap analysis</p>
+                        <div class="cmd-chart small"><canvas id="receiveGapChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>Product Receive by Item</h3>
+                        <p class="sub">Receive quantity for key products</p>
+                        <div class="cmd-chart small"><canvas id="receiveProductChart"></canvas></div>
+                    </div>
+                    <div class="cmd-card">
+                        <h3>GSM Receive Coverage</h3>
+                        <p class="sub">GSM-wise program product receive support</p>
+                        <div class="cmd-chart small"><canvas id="gsmReceiveChart"></canvas></div>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    const cmdColors = {
+        purple: '#7c3aed',
+        blue: '#2563eb',
+        green: '#0f766e',
+        lightGreen: '#22c55e',
+        orange: '#f59e0b',
+        red: '#dc2626',
+        pink: '#ec4899',
+        indigo: '#4f46e5',
+        cyan: '#06b6d4',
+        slate: '#64748b'
+    };
+
+    const cmdLegend = {
+        position: 'bottom',
+        labels: {
+            usePointStyle: true,
+            boxWidth: 8,
+            padding: 16,
+            color: '#334155'
+        }
+    };
+
+    const cmdAxis = {
+        grid: { color: 'rgba(148,163,184,.16)' },
+        ticks: { color: '#64748b' }
+    };
+
+    const cmdCommon = {
+        responsive: true,
+        maintainAspectRatio: false,
+        plugins: { legend: cmdLegend }
+    };
+
+    new Chart(document.getElementById('monthlyTrendChart'), {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [
+                { label: 'Meetings', data: [45, 58, 62, 70, 76, 82], borderColor: cmdColors.blue, backgroundColor: 'rgba(37,99,235,.1)', borderWidth: 3, tension: .35, fill: true },
+                { label: 'Sessions', data: [30, 38, 44, 49, 54, 60], borderColor: cmdColors.pink, backgroundColor: 'rgba(236,72,153,.08)', borderWidth: 3, tension: .35, fill: true },
+                { label: 'Referrals', data: [180, 210, 235, 260, 280, 310], borderColor: cmdColors.green, backgroundColor: 'rgba(15,118,110,.08)', borderWidth: 3, tension: .35, fill: true },
+                { label: 'Sales', data: [8200, 9100, 9800, 10300, 11150, 12450], borderColor: cmdColors.orange, borderWidth: 3, tension: .35, yAxisID: 'y1' }
+            ]
+        },
+        options: {
+            ...cmdCommon,
+            scales: {
+                y: cmdAxis,
+                y1: { position: 'right', grid: { display: false }, ticks: { color: '#64748b' } },
+                x: { ticks: { color: '#64748b' } }
+            }
+        }
+    });
+
+    new Chart(document.getElementById('achievementChart'), {
+        type: 'doughnut',
+        data: { labels: ['Achieved', 'Remaining'], datasets: [{ data: [82, 18], backgroundColor: [cmdColors.purple, '#e5e7eb'], borderWidth: 0 }] },
+        options: { ...cmdCommon, cutout: '72%' }
+    });
+
+    new Chart(document.getElementById('workingAreaChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Partner A', 'Partner B', 'Partner C', 'Partner D'],
+            datasets: [
+                { label: 'Upazila', data: [42, 38, 35, 29], backgroundColor: cmdColors.green, borderRadius: 10 },
+                { label: 'Urban', data: [16, 13, 15, 10], backgroundColor: cmdColors.blue, borderRadius: 10 }
+            ]
+        },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('gsmDonutChart'), {
+        type: 'doughnut',
+        data: { labels: ['Upazila GSM', 'Urban GSM'], datasets: [{ data: [930, 355], backgroundColor: [cmdColors.purple, cmdColors.orange], borderWidth: 0 }] },
+        options: cmdCommon
+    });
+
+    new Chart(document.getElementById('staffGenderChart'), {
+        type: 'pie',
+        data: { labels: ['Male', 'Female'], datasets: [{ data: [160, 166], backgroundColor: [cmdColors.blue, cmdColors.pink], borderWidth: 0 }] },
+        options: cmdCommon
+    });
+
+    new Chart(document.getElementById('designationChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Coordinator', 'Supervisor', 'Field Staff', 'Support'],
+            datasets: [
+                { label: 'Partner A', data: [12, 18, 58, 14], backgroundColor: cmdColors.blue, borderRadius: 10 },
+                { label: 'Partner B', data: [10, 15, 50, 13], backgroundColor: cmdColors.green, borderRadius: 10 },
+                { label: 'Partner C', data: [8, 14, 42, 12], backgroundColor: cmdColors.orange, borderRadius: 10 }
+            ]
+        },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('targetAchievementChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Coverage', 'Meetings', 'Sessions', 'Referrals', 'Sales'],
+            datasets: [
+                { label: 'Target', data: [100, 120, 90, 300, 150], backgroundColor: '#c7d2fe', borderRadius: 10 },
+                { label: 'Achievement', data: [88, 102, 84, 260, 132], backgroundColor: cmdColors.indigo, borderRadius: 10 }
+            ]
+        },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('referralCategoryChart'), {
+        type: 'bar',
+        data: { labels: ['LARC', 'PM', 'TB'], datasets: [{ label: 'Referrals', data: [1180, 920, 860], backgroundColor: [cmdColors.blue, cmdColors.purple, cmdColors.orange], borderRadius: 10 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('referralPartnerChart'), {
+        type: 'doughnut',
+        data: { labels: ['Partner A', 'Partner B', 'Partner C', 'Partner D'], datasets: [{ data: [860, 740, 710, 650], backgroundColor: [cmdColors.blue, cmdColors.green, cmdColors.orange, cmdColors.pink], borderWidth: 0 }] },
+        options: cmdCommon
+    });
+
+    new Chart(document.getElementById('salesTrendChart'), {
+        type: 'line',
+        data: { labels: ['May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct'], datasets: [{ label: 'Monthly Sales', data: [8200, 9100, 9800, 10300, 11150, 12450], borderColor: cmdColors.pink, backgroundColor: 'rgba(236,72,153,.09)', borderWidth: 3, tension: .35, fill: true }] },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('productSalesChart'), {
+        type: 'bar',
+        data: { labels: ['FullCare', 'Forbon', 'MoniBiscuit', 'SDK', 'ZINC', 'Vermicid'], datasets: [{ label: 'Sales', data: [3200, 2850, 2100, 1900, 1750, 1400], backgroundColor: [cmdColors.green, cmdColors.blue, cmdColors.orange, cmdColors.purple, cmdColors.pink, cmdColors.cyan], borderRadius: 10 }] },
+        options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: cmdAxis, y: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('partnerSalesChart'), {
+        type: 'bar',
+        data: { labels: ['Partner A', 'Partner B', 'Partner C', 'Partner D'], datasets: [{ label: 'Sales', data: [3450, 3120, 2870, 3010], backgroundColor: cmdColors.blue, borderRadius: 10 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('upazilaSalesChart'), {
+        type: 'bar',
+        data: { labels: ['Kaliganj', 'Belabo', 'Daudkandi', 'Trishal', 'Sadar'], datasets: [{ label: 'Sales', data: [580, 540, 500, 470, 430], backgroundColor: '#fb7185', borderRadius: 10 }] },
+        options: { responsive: true, maintainAspectRatio: false, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: cmdAxis, y: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('annualSalesChart'), {
+        type: 'line',
+        data: { labels: ['Q1', 'Q2', 'Q3', 'Q4'], datasets: [{ label: 'Cumulative Sales', data: [28000, 64000, 104000, 145600], borderColor: cmdColors.green, backgroundColor: 'rgba(34,197,94,.09)', borderWidth: 3, tension: .35, fill: true }] },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('pwMeetingChart'), {
+        type: 'bar',
+        data: { labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'], datasets: [{ label: 'PW Meetings', data: [62, 71, 76, 84, 92, 108], backgroundColor: cmdColors.orange, borderRadius: 10 }] },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('adolescentChart'), {
+        type: 'line',
+        data: {
+            labels: ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun'],
+            datasets: [
+                { label: 'Boys', data: [610, 690, 730, 790, 820, 860], borderColor: cmdColors.blue, backgroundColor: 'rgba(37,99,235,.08)', borderWidth: 3, tension: .35, fill: true },
+                { label: 'Girls', data: [720, 810, 860, 910, 970, 1040], borderColor: cmdColors.pink, backgroundColor: 'rgba(236,72,153,.08)', borderWidth: 3, tension: .35, fill: true }
+            ]
+        },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('schoolCoverageChart'), {
+        type: 'bar',
+        data: { labels: ['Cluster 1', 'Cluster 2', 'Cluster 3', 'Cluster 4'], datasets: [{ label: 'Schools Covered', data: [32, 41, 36, 39], backgroundColor: cmdColors.green, borderRadius: 10 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('campaignChart'), {
+        type: 'bar',
+        data: {
+            labels: ['Shastha Seba', 'MoniBiscuit', 'Nutrition Drive', 'Referral Camp'],
+            datasets: [
+                { label: 'Campaigns', data: [18, 24, 11, 9], backgroundColor: [cmdColors.purple, cmdColors.orange, cmdColors.cyan, cmdColors.red], borderRadius: 10 }
+            ]
+        },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('receiveGapChart'), {
+        type: 'bar',
+        data: {
+            labels: ['FullCare', 'Forbon', 'MoniBiscuit', 'SDK', 'ZINC'],
+            datasets: [
+                { label: 'Requisition', data: [21000, 18500, 12400, 9800, 7600], backgroundColor: '#c7d2fe', borderRadius: 10 },
+                { label: 'Received', data: [17600, 16100, 10600, 8210, 6400], backgroundColor: cmdColors.indigo, borderRadius: 10 }
+            ]
+        },
+        options: { ...cmdCommon, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('receiveProductChart'), {
+        type: 'bar',
+        data: { labels: ['FullCare', 'Forbon', 'MoniBiscuit', 'SDK', 'ZINC'], datasets: [{ label: 'Received Qty', data: [17600, 16100, 10600, 8210, 6400], backgroundColor: [cmdColors.green, cmdColors.blue, cmdColors.orange, cmdColors.purple, cmdColors.pink], borderRadius: 10 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: cmdAxis, x: { ticks: { color: '#64748b' } } } }
+    });
+
+    new Chart(document.getElementById('gsmReceiveChart'), {
+        type: 'doughnut',
+        data: { labels: ['Covered GSM', 'Pending GSM'], datasets: [{ data: [78, 22], backgroundColor: [cmdColors.green, '#e5e7eb'], borderWidth: 0 }] },
+        options: cmdCommon
+    });
+</script>

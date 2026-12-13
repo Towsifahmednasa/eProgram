@@ -1,0 +1,1698 @@
+@{
+    ViewBag.Title = "PO Wise Visit Summary";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@{
+    bool canView = ViewBag.CanView is bool b1 && b1;
+}
+
+<link href="~/assets/libs/select2/select2.min.css" rel="stylesheet" />
+
+<style>
+    .pvs-card {
+        border-radius: 14px;
+        border: 1px solid #dfe7f4;
+        background: linear-gradient(180deg, #ffffff 0%, #f5f9ff 100%);
+        box-shadow: 0 10px 20px rgba(15, 23, 42, .08);
+    }
+
+    .pvs-title {
+        margin: 0;
+        color: #18325b;
+        font-weight: 700;
+        letter-spacing: .2px;
+    }
+
+    .pvs-subtitle {
+        color: #6f7f9b;
+        font-size: .84rem;
+    }
+
+    .pvs-filter-head {
+        margin-bottom: .45rem !important;
+    }
+
+    .pvs-action-bar {
+        min-height: calc(1.5em + .5rem + 2px);
+    }
+
+    .pvs-action-bar .btn {
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        white-space: nowrap;
+    }
+
+    .pvs-report-heading {
+        margin-bottom: .75rem !important;
+    }
+
+    .pvs-table-wrap {
+        border: 1px solid #dbe5f2;
+        border-radius: 12px;
+        overflow: auto;
+        background: #fff;
+        min-height: 120px;
+        position: relative;
+    }
+
+    .pvs-table {
+        min-width: 1350px;
+        margin-bottom: 0;
+    }
+
+    .pvs-table thead tr:first-child th {
+        background: linear-gradient(135deg, #2f6eb6 0%, #4f98d7 100%);
+        color: #fff;
+        font-size: .78rem;
+        text-transform: uppercase;
+        letter-spacing: .25px;
+        border: 1px solid rgba(255, 255, 255, .25);
+        vertical-align: middle;
+    }
+
+    .pvs-table thead tr:last-child th {
+        background: #eaf2ff;
+        color: #23436f;
+        font-size: .79rem;
+        border: 1px solid #d3e0f4;
+        vertical-align: middle;
+    }
+
+    .pvs-table tbody td {
+        border: 1px solid #e5edf9;
+        color: #2d3f60;
+        font-size: .88rem;
+    }
+
+    .pvs-table tbody tr:nth-child(even) td {
+        background: #f7faff;
+    }
+
+    .pvs-table tbody tr:hover td {
+        background: #edf4ff;
+    }
+
+    .pvs-empty {
+        text-align: center;
+        padding: 18px;
+        color: #7a8aa6;
+    }
+
+    .pvs-link {
+        border: 0;
+        background: transparent;
+        color: #175aa6;
+        font-weight: 700;
+        text-decoration: underline;
+        padding: 0;
+        cursor: pointer;
+    }
+
+    .pvs-link:hover {
+        color: #0b3d78;
+    }
+
+    .pvs-modal .modal-content {
+        border: 1px solid #d8e2f2;
+        border-radius: 12px;
+    }
+
+    .pvs-modal .modal-header {
+        background: linear-gradient(135deg, #2f6eb6 0%, #4f98d7 100%);
+        color: #fff;
+        border-bottom: 0;
+        display: flex;
+        align-items: center;
+        gap: 16px;
+    }
+
+    .pvs-modal .modal-title {
+        font-size: .95rem;
+        font-weight: 700;
+        min-width: 0;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    .pvs-popup-actions {
+        flex: 0 0 auto;
+        margin-left: auto;
+    }
+
+    .pvs-popup-wrap {
+        border: 1px solid #dbe5f2;
+        border-radius: 10px;
+        overflow: auto;
+    }
+
+    .pvs-popup-table {
+        min-width: 1450px;
+        margin-bottom: 0;
+    }
+
+    .pvs-popup-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #ebf2ff;
+        color: #1e3f6b;
+        border: 1px solid #d6e3f7;
+        font-size: .78rem;
+    }
+
+    .pvs-popup-table tbody td {
+        border: 1px solid #e3ebf8;
+        color: #2d3f60;
+        font-size: .84rem;
+        white-space: nowrap;
+    }
+
+    .pvs-popup-summary {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        margin-bottom: 10px;
+    }
+
+    .pvs-popup-search {
+        flex: 1 1 auto;
+        min-width: 220px;
+    }
+
+    .pvs-popup-search .input-group-text {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-right: 0;
+    }
+
+    .pvs-popup-search .form-control {
+        border: 1px solid #e5e7eb;
+        border-left: 0;
+    }
+
+    .pvs-popup-total {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        border: 1px solid #d6e3f7;
+        border-radius: 6px;
+        background: #f3f7ff;
+        color: #18325b;
+        font-size: .86rem;
+        font-weight: 700;
+        padding: 6px 10px;
+        flex: 0 0 auto;
+    }
+
+    .pvs-col-tools .dropdown-menu {
+        width: 320px;
+    }
+
+    .pvs-col-tools-list {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .pvs-col-tools-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .pvs-col-tools-item:last-child {
+        border-bottom: 0;
+    }
+
+    .pvs-col-tools-handle {
+        cursor: move;
+        color: #6b7280;
+    }
+
+    .pvs-summary-loader {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        background: linear-gradient(180deg, rgba(248, 251, 255, .98), rgba(255, 255, 255, .98));
+    }
+
+    .pvs-summary-loader.show {
+        display: flex;
+    }
+
+    .pvs-summary-spinner {
+        width: 48px;
+        height: 48px;
+        display: inline-block;
+        position: relative;
+        border-radius: 50%;
+        border-top: 4px solid #5b6ecf;
+        border-right: 4px solid transparent;
+        animation: pvsSummaryRotation 1s linear infinite;
+    }
+
+    .pvs-summary-spinner::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border-left: 4px solid #ff5b1f;
+        border-bottom: 4px solid transparent;
+        animation: pvsSummaryRotation .5s linear infinite reverse;
+    }
+
+    .pvs-summary-loader-text {
+        color: #5b6b88;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+
+    @@keyframes pvsSummaryRotation {
+        to { transform: rotate(360deg); }
+    }
+
+    .pvs-list-search .input-group-text {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-right: 0;
+    }
+
+    .pvs-list-search .form-control {
+        border: 1px solid #e5e7eb;
+        border-left: 0;
+    }
+
+    .date-match-select2 {
+        box-sizing: border-box;
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+        font-size: .875rem;
+        line-height: 1.5;
+        width: 100%;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem);
+        padding-left: 0;
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem + 2px);
+        right: .5rem;
+    }
+
+    .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        color: #6c757d;
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card pvs-card">
+            <div class="card-body">
+                <div class="row g-2 align-items-end pvs-filter-head">
+                    <div class="col-lg-4 col-md-6">
+                        <label class="form-label mb-1">Report Type</label>
+                        <select id="ddlReportType" class="form-select form-select-sm">
+                            <option value="@Url.Action("ChecklistResponseReportList", "ChecklistResponseReport")">Checklist Response Report</option>
+                            <option value="@Url.Action("POWiseQASummaryList", "POWiseQASummary")">PO Wise QA Summary</option>
+                            <option value="@Url.Action("POWiseVisitSummaryReport", "POWiseVisitSummary")" selected>PO Wise Visit Summary</option>
+                        </select>
+                    </div>
+                    <div class="col-lg-8 col-md-6 d-flex align-items-end justify-content-md-end gap-2 flex-wrap pvs-action-bar">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button class="btn btn-primary btn-sm" type="button" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <div class="dropdown pvs-col-tools" data-bs-auto-close="outside">
+                            <button class="btn btn-outline-primary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                                    data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools" data-bs-auto-close="outside">
+                                <div class="small text-muted px-2 mb-2">Show/Hide Columns</div>
+                                <div id="columnToolsList" class="pvs-col-tools-list"></div>
+                                <div class="d-flex justify-content-end gap-2 pt-2">
+                                    <button type="button" class="btn btn-sm btn-light" id="btnColumnUncheckAll">Uncheck All</button>
+                                    <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pvs-report-heading">
+                    <h5 class="pvs-title">PO Wise Visit Summary Report</h5>
+                    <div class="pvs-subtitle">Program-wise provider visit matrix by PO</div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 filter-compact" data-placeholder="All programs">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">User</label>
+                                <select id="ddlUser" class="form-select form-select-sm select2 filter-compact" data-placeholder="All users">
+                                    <option value="">All users</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">From Date</label>
+                                <input type="date" id="fromDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">To Date</label>
+                                <input type="date" id="toDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Division</label>
+                                <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions">
+                                    <option value="">All divisions</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts">
+                                    <option value="">All districts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlGeoThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas">
+                                    <option value="">All thanas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-2 align-items-center mb-2 pvs-list-search">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by PO Code / PO Name / Program..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pvs-table-wrap">
+                    <table class="table table-sm align-middle pvs-table" id="tblVisitSummary">
+                        <thead>
+                            <tr>
+                                <th rowspan="2" data-col-id="sl" style="min-width: 50px;">SL</th>
+                                <th rowspan="2" data-col-id="poCode" style="min-width: 70px;">PO Code</th>
+                                <th rowspan="2" data-col-id="poName" style="min-width: 160px;">PO Name</th>
+                                <th colspan="5" data-program-group="BSP" class="text-center">BSP</th>
+                                <th colspan="5" data-program-group="GSP" class="text-center">GSP</th>
+                                <th colspan="5" data-program-group="PSP" class="text-center">PSP</th>
+                                <th colspan="5" data-program-group="RSP" class="text-center">RSP</th>
+                                <th colspan="5" data-program-group="MMS" class="text-center">MMS</th>
+                                <th colspan="5" data-program-group="VSP" class="text-center">VSP</th>
+                            </tr>
+                            <tr>
+                                <th data-col-id="BSP_TotalProvider" data-program="BSP">Total Provider</th>
+                                <th data-col-id="BSP_ProviderVisited" data-program="BSP">Provider Visited</th>
+                                <th data-col-id="BSP_TotalVisit" data-program="BSP">Total Visit</th>
+                                <th data-col-id="BSP_RepeatedVisit" data-program="BSP">Repeated Visit</th>
+                                <th data-col-id="BSP_NonVisited" data-program="BSP">Non Visited</th>
+
+                                <th data-col-id="GSP_TotalProvider" data-program="GSP">Total Provider</th>
+                                <th data-col-id="GSP_ProviderVisited" data-program="GSP">Provider Visited</th>
+                                <th data-col-id="GSP_TotalVisit" data-program="GSP">Total Visit</th>
+                                <th data-col-id="GSP_RepeatedVisit" data-program="GSP">Repeated Visit</th>
+                                <th data-col-id="GSP_NonVisited" data-program="GSP">Non Visited</th>
+
+                                <th data-col-id="PSP_TotalProvider" data-program="PSP">Total Provider</th>
+                                <th data-col-id="PSP_ProviderVisited" data-program="PSP">Provider Visited</th>
+                                <th data-col-id="PSP_TotalVisit" data-program="PSP">Total Visit</th>
+                                <th data-col-id="PSP_RepeatedVisit" data-program="PSP">Repeated Visit</th>
+                                <th data-col-id="PSP_NonVisited" data-program="PSP">Non Visited</th>
+
+                                <th data-col-id="RSP_TotalProvider" data-program="RSP">Total Provider</th>
+                                <th data-col-id="RSP_ProviderVisited" data-program="RSP">Provider Visited</th>
+                                <th data-col-id="RSP_TotalVisit" data-program="RSP">Total Visit</th>
+                                <th data-col-id="RSP_RepeatedVisit" data-program="RSP">Repeated Visit</th>
+                                <th data-col-id="RSP_NonVisited" data-program="RSP">Non Visited</th>
+
+                                <th data-col-id="MMS_TotalProvider" data-program="MMS">Total Provider</th>
+                                <th data-col-id="MMS_ProviderVisited" data-program="MMS">Provider Visited</th>
+                                <th data-col-id="MMS_TotalVisit" data-program="MMS">Total Visit</th>
+                                <th data-col-id="MMS_RepeatedVisit" data-program="MMS">Repeated Visit</th>
+                                <th data-col-id="MMS_NonVisited" data-program="MMS">Non Visited</th>
+
+                                <th data-col-id="VSP_TotalProvider" data-program="VSP">Total Provider</th>
+                                <th data-col-id="VSP_ProviderVisited" data-program="VSP">Provider Visited</th>
+                                <th data-col-id="VSP_TotalVisit" data-program="VSP">Total Visit</th>
+                                <th data-col-id="VSP_RepeatedVisit" data-program="VSP">Repeated Visit</th>
+                                <th data-col-id="VSP_NonVisited" data-program="VSP">Non Visited</th>
+                            </tr>
+                        </thead>
+                        <tbody id="pvsBody"></tbody>
+                    </table>
+                    <div class="pvs-summary-loader" id="pvsSummaryLoader">
+                        <span class="pvs-summary-spinner"></span>
+                        <div class="pvs-summary-loader-text">Loading PO wise visit summary...</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade pvs-modal" id="providerPopupModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h6 class="modal-title flex-grow-1" id="providerPopupTitle">Provider List</h6>
+                <div class="d-flex align-items-center gap-2 pvs-popup-actions">
+                    <button class="btn btn-success btn-sm" type="button" id="btnPopupExportExcel">
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                    <div class="dropdown pvs-col-tools" data-bs-auto-close="outside">
+                        <button class="btn btn-outline-light btn-sm dropdown-toggle" type="button" id="btnPopupColumnTools"
+                                data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                            <i class="ri-layout-column-line me-1"></i> Columns
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnPopupColumnTools" data-bs-auto-close="outside">
+                            <div class="small text-muted px-2 mb-2">Show/Hide + Drag to reorder</div>
+                            <div id="popupColumnToolsList" class="pvs-col-tools-list"></div>
+                            <div class="d-flex justify-content-end pt-2">
+                                <button type="button" class="btn btn-sm btn-light" id="btnPopupColumnReset">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="pvs-popup-summary">
+                    <div class="input-group pvs-popup-search">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtPopupSearch"
+                               class="form-control border-0"
+                               placeholder="Search by Provider / Program / Mobile / Location..." />
+                    </div>
+                    <div class="pvs-popup-total">
+                        <span>Total</span>
+                        <span id="providerPopupTotal">0</span>
+                    </div>
+                </div>
+                <div class="pvs-popup-wrap">
+                    <table class="table table-sm table-hover pvs-popup-table">
+                        <thead>
+                            <tr>
+                                <th data-col-id="sl">SL</th>
+                                <th data-col-id="submissionId">Submission Id</th>
+                                <th data-col-id="providerCode">Provider Code</th>
+                                <th data-col-id="providerName">Provider Name</th>
+                                <th data-col-id="programShortName">Program</th>
+                                <th data-col-id="setName">Set Name</th>
+                                <th data-col-id="userName">User Name</th>
+                                <th data-col-id="mobileNo">Mobile</th>
+                                <th data-col-id="presentAddress">Address</th>
+                                <th data-col-id="division">Division</th>
+                                <th data-col-id="district">District</th>
+                                <th data-col-id="upazila">Upazila</th>
+                                <th data-col-id="unionName">Union/Pourashava/City Corporation</th>
+                                <th data-col-id="wardOrMarket">Ward/Market</th>
+                                <th data-col-id="remarks">Remarks</th>
+                                <th data-col-id="submittedAt">Submitted At</th>
+                                <th data-col-id="areaOfficeName">Area Office</th>
+                                <th data-col-id="regionalOfficeName">Regional Office</th>
+                                <th data-col-id="divisionalOfficeName">Divisional Office</th>
+                            </tr>
+                        </thead>
+                        <tbody id="providerPopupBody">
+                            <tr><td colspan="19" class="pvs-empty">No data.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script>
+        const canView = @(canView ? "true" : "false");
+        let providerPopupModal = null;
+        let popupRowsAllCache = [];
+        let popupRowsCache = [];
+        let currentPopupSearch = '';
+        let popupColumnOrder = [];
+        let popupColumnDefaultOrder = [];
+        let popupColumnHidden = new Set();
+        let currentPopupType = '';
+        let geoThanaLookup = [];
+        let summaryRowsCache = [];
+        let currentSearch = '';
+        let summaryLoadingTimer = null;
+        let summaryColumnOrder = [];
+        let summaryColumnDefaultOrder = [];
+        let summaryColumnHidden = new Set();
+        let permittedFilters = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+        const summaryColumnMeta = [
+            { id: 'sl', label: 'SL' },
+            { id: 'poCode', label: 'PO Code' },
+            { id: 'poName', label: 'PO Name' },
+            { id: 'BSP_TotalProvider', label: 'BSP - Total Provider' },
+            { id: 'BSP_ProviderVisited', label: 'BSP - Provider Visited' },
+            { id: 'BSP_TotalVisit', label: 'BSP - Total Visit' },
+            { id: 'BSP_RepeatedVisit', label: 'BSP - Repeated Visit' },
+            { id: 'BSP_NonVisited', label: 'BSP - Non Visited' },
+            { id: 'GSP_TotalProvider', label: 'GSP - Total Provider' },
+            { id: 'GSP_ProviderVisited', label: 'GSP - Provider Visited' },
+            { id: 'GSP_TotalVisit', label: 'GSP - Total Visit' },
+            { id: 'GSP_RepeatedVisit', label: 'GSP - Repeated Visit' },
+            { id: 'GSP_NonVisited', label: 'GSP - Non Visited' },
+            { id: 'PSP_TotalProvider', label: 'PSP - Total Provider' },
+            { id: 'PSP_ProviderVisited', label: 'PSP - Provider Visited' },
+            { id: 'PSP_TotalVisit', label: 'PSP - Total Visit' },
+            { id: 'PSP_RepeatedVisit', label: 'PSP - Repeated Visit' },
+            { id: 'PSP_NonVisited', label: 'PSP - Non Visited' },
+            { id: 'RSP_TotalProvider', label: 'RSP - Total Provider' },
+            { id: 'RSP_ProviderVisited', label: 'RSP - Provider Visited' },
+            { id: 'RSP_TotalVisit', label: 'RSP - Total Visit' },
+            { id: 'RSP_RepeatedVisit', label: 'RSP - Repeated Visit' },
+            { id: 'RSP_NonVisited', label: 'RSP - Non Visited' },
+            { id: 'MMS_TotalProvider', label: 'MMS - Total Provider' },
+            { id: 'MMS_ProviderVisited', label: 'MMS - Provider Visited' },
+            { id: 'MMS_TotalVisit', label: 'MMS - Total Visit' },
+            { id: 'MMS_RepeatedVisit', label: 'MMS - Repeated Visit' },
+            { id: 'MMS_NonVisited', label: 'MMS - Non Visited' },
+            { id: 'VSP_TotalProvider', label: 'VSP - Total Provider' },
+            { id: 'VSP_ProviderVisited', label: 'VSP - Provider Visited' },
+            { id: 'VSP_TotalVisit', label: 'VSP - Total Visit' },
+            { id: 'VSP_RepeatedVisit', label: 'VSP - Repeated Visit' },
+            { id: 'VSP_NonVisited', label: 'VSP - Non Visited' }
+        ];
+
+        $(function () {
+            initReportTypeSelector();
+            providerPopupModal = new bootstrap.Modal(document.getElementById('providerPopupModal'));
+            initSelect2();
+            hookFilterEvents();
+            initSummaryColumnTools();
+            initPopupColumnTools();
+            $('#btnExportExcel').on('click', function () {
+                exportSummaryVisibleToCsv('POWiseVisitSummaryReport.csv');
+            });
+            $('#btnPopupExportExcel').on('click', function () {
+                exportPopupVisibleToCsv('POWiseVisitSummary_ProviderList.csv');
+            });
+            $('#txtPopupSearch').on('keyup', function () {
+                currentPopupSearch = ($(this).val() || '').trim().toLowerCase();
+                applyPopupSearch();
+            });
+            $.when(loadPermittedDropdowns()).always(function () {
+                $.when(loadUsers()).always(loadData);
+            });
+        });
+
+        function initReportTypeSelector() {
+            const currentPath = window.location.pathname.toLowerCase();
+            $('#ddlReportType option').each(function () {
+                const optVal = $(this).val();
+                if (optVal) {
+                    const optPath = new URL(optVal, window.location.origin).pathname.toLowerCase();
+                    if (currentPath === optPath) {
+                        $('#ddlReportType').val(optVal);
+                    }
+                }
+            });
+
+            $('#ddlReportType').on('change', function () {
+                const target = String($(this).val() || '').trim();
+                if (!target) return;
+                const targetPath = new URL(target, window.location.origin).pathname.toLowerCase();
+                if (targetPath === window.location.pathname.toLowerCase()) return;
+                window.location.href = target;
+            });
+        }
+
+        function hookFilterEvents() {
+            $('#btnFilter').on('click', function () {
+                loadData();
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                $.when(loadUsers()).always(loadData);
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                currentSearch = ($(this).val() || '').trim().toLowerCase();
+                applySummarySearch();
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                loadRegionalOffices();
+                loadAreaOffices();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadUsers();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                loadAreaOffices();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadUsers();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadUsers();
+            });
+
+            $('#ddlProgram').on('change', function () {
+                loadUsers();
+            });
+
+            $('#ddlGeoDivision').on('change', function () {
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+            });
+
+            $('#ddlGeoDistrict').on('change', function () {
+                loadThanasForDistrict();
+            });
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+
+        function resetFilters() {
+            $('#txtSearch').val('');
+            currentSearch = '';
+            $('#ddlProgram').val('');
+            $('#ddlUser').val('');
+            $('#fromDate').val('');
+            $('#toDate').val('');
+            $('#ddlDivisionalOffice').val('');
+            $('#ddlRegionalOffice').val('');
+            $('#ddlAreaOffice').val('');
+            $('#ddlGeoDivision').val('');
+            $('#ddlGeoDistrict').val('');
+            $('#ddlGeoThana').val('');
+            loadRegionalOffices();
+            loadAreaOffices();
+            loadDistrictsForDivision();
+            loadThanasForDistrict();
+
+            if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+            if ($.fn.select2) $('#ddlUser').trigger('change.select2');
+            if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDivision').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDistrict').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoThana').trigger('change.select2');
+        }
+
+        function buildFilterPayload() {
+            return {
+                fromDate: $('#fromDate').val() || null,
+                toDate: $('#toDate').val() || null,
+                programId: $('#ddlProgram').val() || null,
+                userId: $('#ddlUser').val() || null,
+                divisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                regionalOfficeId: $('#ddlRegionalOffice').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null,
+                divisionId: $('#ddlGeoDivision').val() || null,
+                districtId: $('#ddlGeoDistrict').val() || null,
+                thanaId: $('#ddlGeoThana').val() || null
+            };
+        }
+
+        function loadUsers() {
+            const $ddl = $('#ddlUser');
+            $ddl.empty().append('<option value="">All users</option>');
+
+            return $.get('@Url.Action("GetProgramWiseUsers", "POWiseVisitSummary")', {
+                programId: $('#ddlProgram').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null
+            }, function (res) {
+                if (res && res.success) {
+                    const list = res.data || [];
+                    list.forEach(function (u) {
+                        const id = u.userId ?? u.UserId;
+                        const name = u.userName || u.UserName || u.loginName || u.LoginName || 'User';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        function loadPermittedDropdowns() {
+            return $.get('@Url.Action("GetPermittedDropdowns", "POWiseVisitSummary")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+
+                permittedFilters = normalizePermittedFilters(res.data || res.Data || {});
+                populatePrograms();
+                populateDivisionalOffices();
+                loadRegionalOffices();
+                loadAreaOffices();
+                populateGeoDivisions();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+            });
+        }
+
+        function normalizePermittedFilters(data) {
+            return {
+                programs: data.programs || data.Programs || [],
+                divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                areaOffices: data.areaOffices || data.AreaOffices || [],
+                divisions: data.divisions || data.Divisions || [],
+                districts: data.districts || data.Districts || [],
+                thanas: data.thanas || data.Thanas || []
+            };
+        }
+
+        function populatePrograms() {
+            const $ddl = $('#ddlProgram');
+            $ddl.empty().append('<option value="">All programs</option>');
+            (permittedFilters.programs || []).forEach(function (p) {
+                const id = p.programId || p.ProgramId || '';
+                const name = p.programName || p.ProgramName || '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function populateDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+            (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadRegionalOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const currentValue = $('#ddlRegionalOffice').val();
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+            (permittedFilters.regionalOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+        }
+
+        function loadAreaOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt($('#ddlRegionalOffice').val());
+            const currentValue = $('#ddlAreaOffice').val();
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+            (permittedFilters.areaOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const regionalId = item.regionalOfficeId ?? item.RegionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                if (selectedRegionalId && Number(regionalId) !== selectedRegionalId) return;
+                const id = item.areaOfficeId ?? item.AreaOfficeId;
+                const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+        }
+
+        function populateGeoDivisions() {
+            const $ddl = $('#ddlGeoDivision');
+            $ddl.empty().append('<option value="">All divisions</option>');
+            (permittedFilters.divisions || []).forEach(function (item) {
+                const id = item.divisionId ?? item.DivisionId;
+                const name = item.divisionName ?? item.DivisionName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadDistrictsForDivision() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoDistrict').val();
+            const $ddl = $('#ddlGeoDistrict');
+            const added = new Set();
+            $ddl.empty().append('<option value="">All districts</option>');
+            (permittedFilters.districts || []).forEach(function (item) {
+                const divisionId = item.divisionId ?? item.DivisionId;
+                const areaOfficeId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = item.districtId ?? item.DistrictId;
+                const name = item.districtName ?? item.DistrictName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+        }
+
+        function loadThanasForDistrict() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedDistrictId = toInt($('#ddlGeoDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoThana').val();
+            const $ddl = $('#ddlGeoThana');
+            const added = new Set();
+            $ddl.empty().append('<option value="">All thanas</option>');
+            geoThanaLookup = [];
+            (permittedFilters.thanas || []).forEach(function (item) {
+                const divisionId = item.divisionId ?? item.DivisionId;
+                const districtId = item.districtId ?? item.DistrictId;
+                const areaOfficeId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedDistrictId && Number(districtId) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = item.thanaId ?? item.ThanaId;
+                const name = item.thanaName ?? item.ThanaName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                geoThanaLookup.push(item);
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+        }
+
+        function keepValueIfExists(ddl, currentValue) {
+            if (currentValue && ddl.find('option[value="' + currentValue + '"]').length) {
+                ddl.val(currentValue);
+            } else {
+                ddl.val('');
+            }
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function toInt(input) {
+            const parsed = parseInt(input, 10);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function loadData() {
+            if (!canView) {
+                hideSummaryLoading();
+                summaryRowsCache = [];
+                $('#pvsBody').html(`<tr><td colspan="${getSummaryVisibleColumnCount()}" class="pvs-empty">You do not have view permission.</td></tr>`);
+                return;
+            }
+
+            showSummaryLoadingDelayed();
+
+            $.get('@Url.Action("GetVisitSummary", "POWiseVisitSummary")', buildFilterPayload(), function (res) {
+                if (!(res && res.success)) {
+                    summaryRowsCache = [];
+                    $('#pvsBody').html(`<tr><td colspan="${getSummaryVisibleColumnCount()}" class="pvs-empty">${escapeHtml(res?.message || 'Failed to load data.')}</td></tr>`);
+                    return;
+                }
+
+                summaryRowsCache = Array.isArray(res.data) ? res.data : [];
+                applySummarySearch();
+            }).fail(function () {
+                summaryRowsCache = [];
+                $('#pvsBody').html(`<tr><td colspan="${getSummaryVisibleColumnCount()}" class="pvs-empty">Server error while loading data.</td></tr>`);
+            }).always(hideSummaryLoading);
+        }
+
+        function showSummaryLoadingDelayed() {
+            hideSummaryLoading();
+            summaryLoadingTimer = window.setTimeout(function () {
+                summaryLoadingTimer = null;
+                $('#pvsSummaryLoader').addClass('show');
+            }, 1000);
+        }
+
+        function hideSummaryLoading() {
+            if (summaryLoadingTimer) {
+                window.clearTimeout(summaryLoadingTimer);
+                summaryLoadingTimer = null;
+            }
+            $('#pvsSummaryLoader').removeClass('show');
+        }
+
+        function applySummarySearch() {
+            const rows = summaryRowsCache || [];
+            if (!currentSearch) {
+                renderRows(rows);
+                return;
+            }
+
+            const filteredRows = rows.filter(function (row) {
+                return getSummarySearchText(row).includes(currentSearch);
+            });
+
+            renderRows(filteredRows, rows.length > 0);
+        }
+
+        function getSummarySearchText(row) {
+            const parts = [
+                getVal(row, 'POCode'),
+                getVal(row, 'POName')
+            ];
+
+            ['BSP', 'GSP', 'PSP', 'RSP', 'MMS', 'VSP'].forEach(function (program) {
+                const hasValue =
+                    Number(getVal(row, program + '_TotalProvider') || 0) > 0 ||
+                    Number(getVal(row, program + '_ProviderVisited') || 0) > 0 ||
+                    Number(getVal(row, program + '_TotalVisit') || 0) > 0 ||
+                    Number(getVal(row, program + '_RepeatedVisit') || 0) > 0 ||
+                    Number(getVal(row, program + '_NonVisited') || 0) > 0;
+
+                if (hasValue) parts.push(program);
+            });
+
+            return parts.join(' ').toLowerCase();
+        }
+
+        function renderRows(rows, isSearchResult) {
+            if (!rows.length) {
+                const msg = isSearchResult ? 'No matching records found.' : 'No records found.';
+                $('#pvsBody').html(`<tr><td colspan="${getSummaryVisibleColumnCount()}" class="pvs-empty">${msg}</td></tr>`);
+                return;
+            }
+
+            const html = rows.map(function (r, index) {
+                const poCode = String(getVal(r, 'POCode') || '');
+
+                return `<tr>
+                    <td data-col-id="sl">${index + 1}</td>
+                    <td data-col-id="poCode">${escapeHtml(getVal(r, 'POCode'))}</td>
+                    <td data-col-id="poName">${escapeHtml(getVal(r, 'POName'))}</td>
+
+                    <td data-col-id="BSP_TotalProvider">${buildPopupLink('provider', 'BSP', poCode, Number(getVal(r, 'BSP_TotalProvider') || 0))}</td>
+                    <td data-col-id="BSP_ProviderVisited">${buildPopupLink('providervisited', 'BSP', poCode, Number(getVal(r, 'BSP_ProviderVisited') || 0))}</td>
+                    <td data-col-id="BSP_TotalVisit">${buildPopupLink('visit', 'BSP', poCode, Number(getVal(r, 'BSP_TotalVisit') || 0))}</td>
+                    <td data-col-id="BSP_RepeatedVisit">${buildPopupLink('repeatedvisit', 'BSP', poCode, Number(getVal(r, 'BSP_RepeatedVisit') || 0))}</td>
+                    <td data-col-id="BSP_NonVisited">${buildPopupLink('nonvisited', 'BSP', poCode, Number(getVal(r, 'BSP_NonVisited') || 0))}</td>
+
+                    <td data-col-id="GSP_TotalProvider">${buildPopupLink('provider', 'GSP', poCode, Number(getVal(r, 'GSP_TotalProvider') || 0))}</td>
+                    <td data-col-id="GSP_ProviderVisited">${buildPopupLink('providervisited', 'GSP', poCode, Number(getVal(r, 'GSP_ProviderVisited') || 0))}</td>
+                    <td data-col-id="GSP_TotalVisit">${buildPopupLink('visit', 'GSP', poCode, Number(getVal(r, 'GSP_TotalVisit') || 0))}</td>
+                    <td data-col-id="GSP_RepeatedVisit">${buildPopupLink('repeatedvisit', 'GSP', poCode, Number(getVal(r, 'GSP_RepeatedVisit') || 0))}</td>
+                    <td data-col-id="GSP_NonVisited">${buildPopupLink('nonvisited', 'GSP', poCode, Number(getVal(r, 'GSP_NonVisited') || 0))}</td>
+
+                    <td data-col-id="PSP_TotalProvider">${buildPopupLink('provider', 'PSP', poCode, Number(getVal(r, 'PSP_TotalProvider') || 0))}</td>
+                    <td data-col-id="PSP_ProviderVisited">${buildPopupLink('providervisited', 'PSP', poCode, Number(getVal(r, 'PSP_ProviderVisited') || 0))}</td>
+                    <td data-col-id="PSP_TotalVisit">${buildPopupLink('visit', 'PSP', poCode, Number(getVal(r, 'PSP_TotalVisit') || 0))}</td>
+                    <td data-col-id="PSP_RepeatedVisit">${buildPopupLink('repeatedvisit', 'PSP', poCode, Number(getVal(r, 'PSP_RepeatedVisit') || 0))}</td>
+                    <td data-col-id="PSP_NonVisited">${buildPopupLink('nonvisited', 'PSP', poCode, Number(getVal(r, 'PSP_NonVisited') || 0))}</td>
+
+                    <td data-col-id="RSP_TotalProvider">${buildPopupLink('provider', 'RSP', poCode, Number(getVal(r, 'RSP_TotalProvider') || 0))}</td>
+                    <td data-col-id="RSP_ProviderVisited">${buildPopupLink('providervisited', 'RSP', poCode, Number(getVal(r, 'RSP_ProviderVisited') || 0))}</td>
+                    <td data-col-id="RSP_TotalVisit">${buildPopupLink('visit', 'RSP', poCode, Number(getVal(r, 'RSP_TotalVisit') || 0))}</td>
+                    <td data-col-id="RSP_RepeatedVisit">${buildPopupLink('repeatedvisit', 'RSP', poCode, Number(getVal(r, 'RSP_RepeatedVisit') || 0))}</td>
+                    <td data-col-id="RSP_NonVisited">${buildPopupLink('nonvisited', 'RSP', poCode, Number(getVal(r, 'RSP_NonVisited') || 0))}</td>
+
+                    <td data-col-id="MMS_TotalProvider">${buildPopupLink('provider', 'MMS', poCode, Number(getVal(r, 'MMS_TotalProvider') || 0))}</td>
+                    <td data-col-id="MMS_ProviderVisited">${buildPopupLink('providervisited', 'MMS', poCode, Number(getVal(r, 'MMS_ProviderVisited') || 0))}</td>
+                    <td data-col-id="MMS_TotalVisit">${buildPopupLink('visit', 'MMS', poCode, Number(getVal(r, 'MMS_TotalVisit') || 0))}</td>
+                    <td data-col-id="MMS_RepeatedVisit">${buildPopupLink('repeatedvisit', 'MMS', poCode, Number(getVal(r, 'MMS_RepeatedVisit') || 0))}</td>
+                    <td data-col-id="MMS_NonVisited">${buildPopupLink('nonvisited', 'MMS', poCode, Number(getVal(r, 'MMS_NonVisited') || 0))}</td>
+
+                    <td data-col-id="VSP_TotalProvider">${buildPopupLink('provider', 'VSP', poCode, Number(getVal(r, 'VSP_TotalProvider') || 0))}</td>
+                    <td data-col-id="VSP_ProviderVisited">${buildPopupLink('providervisited', 'VSP', poCode, Number(getVal(r, 'VSP_ProviderVisited') || 0))}</td>
+                    <td data-col-id="VSP_TotalVisit">${buildPopupLink('visit', 'VSP', poCode, Number(getVal(r, 'VSP_TotalVisit') || 0))}</td>
+                    <td data-col-id="VSP_RepeatedVisit">${buildPopupLink('repeatedvisit', 'VSP', poCode, Number(getVal(r, 'VSP_RepeatedVisit') || 0))}</td>
+                    <td data-col-id="VSP_NonVisited">${buildPopupLink('nonvisited', 'VSP', poCode, Number(getVal(r, 'VSP_NonVisited') || 0))}</td>
+                </tr>`;
+            }).join('');
+
+            $('#pvsBody').html(html);
+            applySummaryHiddenColumns();
+
+            $('#pvsBody .pvs-link').off('click').on('click', function () {
+                const programShortName = String($(this).data('program') || '').trim().toUpperCase();
+                const poCode = String($(this).data('pocode') || '').trim();
+                const popupType = String($(this).data('type') || '').trim().toLowerCase();
+                if (!programShortName || !poCode || !popupType) return;
+
+                if (popupType === 'provider') {
+                    openProviderPopup(programShortName, poCode);
+                } else if (popupType === 'providervisited') {
+                    openProviderVisitedPopup(programShortName, poCode);
+                } else if (popupType === 'visit') {
+                    openVisitPopup(programShortName, poCode);
+                } else if (popupType === 'repeatedvisit') {
+                    openRepeatedVisitPopup(programShortName, poCode);
+                } else if (popupType === 'nonvisited') {
+                    openNonVisitedPopup(programShortName, poCode);
+                }
+            });
+        }
+
+        function buildPopupLink(popupType, programShortName, poCode, value) {
+            if (!value || value <= 0) return fmt(value);
+            return `<button type="button" class="pvs-link" data-type="${escapeHtml(popupType)}" data-program="${escapeHtml(programShortName)}" data-pocode="${escapeHtml(poCode)}">${escapeHtml(numberFmt(value))}</button>`;
+        }
+
+        function initSummaryColumnTools() {
+            summaryColumnDefaultOrder = summaryColumnMeta.map(function (c) { return c.id; });
+            summaryColumnOrder = summaryColumnDefaultOrder.slice();
+            summaryColumnHidden = new Set();
+            buildSummaryColumnToolsList();
+            bindSummaryColumnToolsEvents();
+            applySummaryHiddenColumns();
+        }
+
+        function buildSummaryColumnToolsList() {
+            const $list = $('#columnToolsList');
+            $list.empty();
+
+            summaryColumnOrder.forEach(function (colId) {
+                const meta = summaryColumnMeta.find(function (c) { return c.id === colId; });
+                if (!meta) return;
+                const checked = !summaryColumnHidden.has(colId);
+                $list.append(`
+                    <div class="pvs-col-tools-item" data-col-id="${escapeHtml(colId)}">
+                        <div class="form-check m-0">
+                            <input class="form-check-input pvs-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                        </div>
+                        <div class="small">${escapeHtml(meta.label)}</div>
+                    </div>
+                `);
+            });
+        }
+
+        function bindSummaryColumnToolsEvents() {
+            $('#columnToolsList').on('change', '.pvs-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) summaryColumnHidden.delete(colId);
+                else summaryColumnHidden.add(colId);
+                applySummaryHiddenColumns();
+            });
+
+            $('#btnColumnReset').on('click', function () {
+                summaryColumnOrder = summaryColumnDefaultOrder.slice();
+                summaryColumnHidden = new Set();
+                applySummaryHiddenColumns();
+                buildSummaryColumnToolsList();
+            });
+
+            $('#btnColumnUncheckAll').on('click', function () {
+                summaryColumnHidden = new Set(summaryColumnDefaultOrder);
+                applySummaryHiddenColumns();
+                buildSummaryColumnToolsList();
+            });
+        }
+
+        function applySummaryHiddenColumns() {
+            summaryColumnDefaultOrder.forEach(function (colId) {
+                const show = !summaryColumnHidden.has(colId);
+                $('#tblVisitSummary thead th[data-col-id="' + colId + '"]').toggle(show);
+                $('#tblVisitSummary tbody td[data-col-id="' + colId + '"]').toggle(show);
+            });
+
+            ['BSP', 'GSP', 'PSP', 'RSP', 'MMS', 'VSP'].forEach(function (program) {
+                const visibleChildCount = summaryColumnDefaultOrder.filter(function (colId) {
+                    return colId.startsWith(program + '_') && !summaryColumnHidden.has(colId);
+                }).length;
+                const $groupHeader = $('#tblVisitSummary thead th[data-program-group="' + program + '"]');
+                $groupHeader.toggle(visibleChildCount > 0);
+                $groupHeader.attr('colspan', visibleChildCount);
+            });
+        }
+
+        function getSummaryVisibleColumnCount() {
+            return summaryColumnDefaultOrder.filter(function (colId) {
+                return !summaryColumnHidden.has(colId);
+            }).length || 1;
+        }
+
+        function getCurrentSummaryRows() {
+            const rows = summaryRowsCache || [];
+            if (!currentSearch) return rows.slice();
+            return rows.filter(function (row) {
+                return getSummarySearchText(row).includes(currentSearch);
+            });
+        }
+
+        function exportSummaryVisibleToCsv(fileName) {
+            const visibleColumns = summaryColumnMeta.filter(function (col) {
+                return !summaryColumnHidden.has(col.id);
+            });
+            if (!visibleColumns.length) return;
+
+            const lines = [];
+            lines.push(visibleColumns.map(function (col) { return csvEscape(col.label); }).join(','));
+
+            getCurrentSummaryRows().forEach(function (row, rowIndex) {
+                const values = visibleColumns.map(function (col) {
+                    return csvEscape(getSummaryExportValue(row, col.id, rowIndex));
+                });
+                lines.push(values.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'POWiseVisitSummaryReport.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function getSummaryExportValue(row, colId, rowIndex) {
+            if (colId === 'sl') return rowIndex + 1;
+            if (colId === 'poCode') return getVal(row, 'POCode');
+            if (colId === 'poName') return getVal(row, 'POName');
+            return getVal(row, colId);
+        }
+
+        function openProviderPopup(programShortName, poCode) {
+            currentPopupType = 'provider';
+            $('#providerPopupTitle').text(`Provider List - ${programShortName} (${poCode})`);
+            $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">Loading...</td></tr>`);
+            resetPopupSearch();
+            setPopupTotal(0);
+            applyPopupHiddenColumns();
+            providerPopupModal.show();
+
+            $.get('@Url.Action("GetProviderPopupList", "POWiseVisitSummary")', Object.assign(buildFilterPayload(), {
+                programShortName: programShortName,
+                poCode: poCode
+            }), function (res) {
+                if (!(res && res.success)) {
+                    popupRowsAllCache = [];
+                    popupRowsCache = [];
+                    setPopupTotal(0);
+                    $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">${escapeHtml(res?.message || 'Failed to load provider list.')}</td></tr>`);
+                    return;
+                }
+
+                const rows = Array.isArray(res.data) ? res.data : [];
+                renderPopupRows(rows);
+            }).fail(function () {
+                popupRowsAllCache = [];
+                popupRowsCache = [];
+                setPopupTotal(0);
+                $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">Server error while loading provider list.</td></tr>`);
+            });
+        }
+
+        function openProviderVisitedPopup(programShortName, poCode) {
+            currentPopupType = 'providervisited';
+            $('#providerPopupTitle').text(`Provider Visited List - ${programShortName} (${poCode})`);
+            $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">Loading...</td></tr>`);
+            resetPopupSearch();
+            setPopupTotal(0);
+            applyPopupHiddenColumns();
+            providerPopupModal.show();
+
+            $.get('@Url.Action("GetProviderVisitedPopupList", "POWiseVisitSummary")', Object.assign(buildFilterPayload(), {
+                programShortName: programShortName,
+                poCode: poCode
+            }), function (res) {
+                if (!(res && res.success)) {
+                    popupRowsAllCache = [];
+                    popupRowsCache = [];
+                    setPopupTotal(0);
+                    $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">${escapeHtml(res?.message || 'Failed to load provider visited list.')}</td></tr>`);
+                    return;
+                }
+
+                const rows = Array.isArray(res.data) ? res.data : [];
+                renderPopupRows(rows);
+            }).fail(function () {
+                popupRowsAllCache = [];
+                popupRowsCache = [];
+                setPopupTotal(0);
+                $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">Server error while loading provider visited list.</td></tr>`);
+            });
+        }
+
+        function openVisitPopup(programShortName, poCode) {
+            openPopupByUrl(
+                `Visit List - ${programShortName} (${poCode})`,
+                '@Url.Action("GetVisitPopupList", "POWiseVisitSummary")',
+                programShortName,
+                poCode,
+                'Failed to load visit list.',
+                'Server error while loading visit list.');
+        }
+
+        function openRepeatedVisitPopup(programShortName, poCode) {
+            openPopupByUrl(
+                `Repeated Visit List - ${programShortName} (${poCode})`,
+                '@Url.Action("GetRepeatedVisitPopupList", "POWiseVisitSummary")',
+                programShortName,
+                poCode,
+                'Failed to load repeated visit list.',
+                'Server error while loading repeated visit list.');
+        }
+
+        function openNonVisitedPopup(programShortName, poCode) {
+            openPopupByUrl(
+                `Non Visited Provider List - ${programShortName} (${poCode})`,
+                '@Url.Action("GetNonVisitedPopupList", "POWiseVisitSummary")',
+                programShortName,
+                poCode,
+                'Failed to load non visited provider list.',
+                'Server error while loading non visited provider list.');
+        }
+
+        function openPopupByUrl(title, url, programShortName, poCode, failedMessage, serverErrorMessage) {
+            currentPopupType = title.toLowerCase().includes('repeated')
+                ? 'repeatedvisit'
+                : title.toLowerCase().includes('non visited')
+                    ? 'nonvisited'
+                    : 'visit';
+            $('#providerPopupTitle').text(title);
+            $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">Loading...</td></tr>`);
+            resetPopupSearch();
+            setPopupTotal(0);
+            applyPopupHiddenColumns();
+            providerPopupModal.show();
+
+            $.get(url, Object.assign(buildFilterPayload(), {
+                programShortName: programShortName,
+                poCode: poCode
+            }), function (res) {
+                if (!(res && res.success)) {
+                    popupRowsAllCache = [];
+                    popupRowsCache = [];
+                    setPopupTotal(0);
+                    $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">${escapeHtml(res?.message || failedMessage)}</td></tr>`);
+                    return;
+                }
+
+                const rows = Array.isArray(res.data) ? res.data : [];
+                renderPopupRows(rows);
+            }).fail(function () {
+                popupRowsAllCache = [];
+                popupRowsCache = [];
+                setPopupTotal(0);
+                $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">${escapeHtml(serverErrorMessage)}</td></tr>`);
+            });
+        }
+
+        function resetPopupSearch() {
+            currentPopupSearch = '';
+            $('#txtPopupSearch').val('');
+        }
+
+        function setPopupTotal(total) {
+            $('#providerPopupTotal').text(numberFmt(total || 0));
+        }
+
+        function renderPopupRows(rows) {
+            popupRowsAllCache = Array.isArray(rows) ? rows.slice() : [];
+            applyPopupSearch();
+        }
+
+        function applyPopupSearch() {
+            const sourceRows = popupRowsAllCache || [];
+            popupRowsCache = currentPopupSearch
+                ? sourceRows.filter(function (row) {
+                    return getPopupSearchText(row).includes(currentPopupSearch);
+                })
+                : sourceRows.slice();
+
+            renderPopupRowsTable(popupRowsCache, sourceRows.length > 0 && !!currentPopupSearch);
+        }
+
+        function getPopupSearchText(row) {
+            return [
+                getVal(row, 'SubmissionId'),
+                getVal(row, 'ProviderCode'),
+                getVal(row, 'ProviderName'),
+                getVal(row, 'ProgramShortName'),
+                getVal(row, 'SetName'),
+                getVal(row, 'UserName'),
+                getVal(row, 'MobileNo'),
+                getVal(row, 'PresentAddress'),
+                getVal(row, 'Division'),
+                getVal(row, 'District'),
+                getVal(row, 'Upazila'),
+                getVal(row, 'UnionName'),
+                getVal(row, 'WardOrMarket'),
+                getVal(row, 'Remarks'),
+                getVal(row, 'AreaOfficeName'),
+                getVal(row, 'RegionalOfficeName'),
+                getVal(row, 'DivisionalOfficeName')
+            ].join(' ').toLowerCase();
+        }
+
+        function renderPopupRowsTable(rows, isSearchResult) {
+            setPopupTotal(popupRowsCache.length);
+            if (!rows.length) {
+                const msg = isSearchResult ? 'No matching records found.' : 'No records found.';
+                $('#providerPopupBody').html(`<tr><td colspan="${getPopupVisibleColumnCount()}" class="pvs-empty">${msg}</td></tr>`);
+                return;
+            }
+
+            const html = rows.map(function (r, i) {
+                return `<tr>
+                    <td data-col-id="sl">${i + 1}</td>
+                    <td data-col-id="submissionId">${escapeHtml(getVal(r, 'SubmissionId'))}</td>
+                    <td data-col-id="providerCode">${escapeHtml(getVal(r, 'ProviderCode'))}</td>
+                    <td data-col-id="providerName">${escapeHtml(getVal(r, 'ProviderName'))}</td>
+                    <td data-col-id="programShortName">${escapeHtml(getVal(r, 'ProgramShortName'))}</td>
+                    <td data-col-id="setName">${escapeHtml(getVal(r, 'SetName'))}</td>
+                    <td data-col-id="userName">${escapeHtml(getVal(r, 'UserName'))}</td>
+                    <td data-col-id="mobileNo">${escapeHtml(getVal(r, 'MobileNo'))}</td>
+                    <td data-col-id="presentAddress">${escapeHtml(getVal(r, 'PresentAddress'))}</td>
+                    <td data-col-id="division">${escapeHtml(getVal(r, 'Division'))}</td>
+                    <td data-col-id="district">${escapeHtml(getVal(r, 'District'))}</td>
+                    <td data-col-id="upazila">${escapeHtml(getVal(r, 'Upazila'))}</td>
+                    <td data-col-id="unionName">${escapeHtml(getVal(r, 'UnionName'))}</td>
+                    <td data-col-id="wardOrMarket">${escapeHtml(getVal(r, 'WardOrMarket'))}</td>
+                    <td data-col-id="remarks">${escapeHtml(getVal(r, 'Remarks'))}</td>
+                    <td data-col-id="submittedAt">${escapeHtml(formatDateTime(getVal(r, 'SubmittedAt')))}</td>
+                    <td data-col-id="areaOfficeName">${escapeHtml(getVal(r, 'AreaOfficeName'))}</td>
+                    <td data-col-id="regionalOfficeName">${escapeHtml(getVal(r, 'RegionalOfficeName'))}</td>
+                    <td data-col-id="divisionalOfficeName">${escapeHtml(getVal(r, 'DivisionalOfficeName'))}</td>
+                </tr>`;
+            }).join('');
+
+            $('#providerPopupBody').html(html);
+            applyPopupColumnOrder(popupColumnOrder);
+            applyPopupHiddenColumns();
+        }
+
+        function initPopupColumnTools() {
+            const $headerCells = $('#providerPopupModal thead th[data-col-id]');
+            popupColumnDefaultOrder = $headerCells.map(function () { return $(this).data('col-id'); }).get();
+            popupColumnOrder = popupColumnDefaultOrder.slice();
+            popupColumnHidden = new Set();
+
+            buildPopupColumnToolsList();
+            bindPopupColumnToolsEvents();
+            initPopupColumnListSortable();
+        }
+
+        function buildPopupColumnToolsList() {
+            const $list = $('#popupColumnToolsList');
+            $list.empty();
+
+            popupColumnOrder.forEach(function (colId) {
+                const $th = $('#providerPopupModal thead th[data-col-id="' + colId + '"]');
+                if (!$th.length) return;
+                const title = $th.clone().children().remove().end().text().trim() || colId;
+                const checked = !popupColumnHidden.has(colId);
+                $list.append(`
+                    <div class="pvs-col-tools-item" data-col-id="${colId}">
+                        <i class="ri-draggable pvs-col-tools-handle"></i>
+                        <div class="form-check m-0">
+                            <input class="form-check-input pvs-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                        </div>
+                        <div class="small">${escapeHtml(title)}</div>
+                    </div>
+                `);
+            });
+        }
+
+        function bindPopupColumnToolsEvents() {
+            $('#popupColumnToolsList').on('change', '.pvs-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) popupColumnHidden.delete(colId);
+                else popupColumnHidden.add(colId);
+                applyPopupHiddenColumns();
+            });
+
+            $('#btnPopupColumnReset').on('click', function () {
+                popupColumnOrder = popupColumnDefaultOrder.slice();
+                popupColumnHidden = new Set();
+                applyPopupColumnOrder(popupColumnOrder);
+                applyPopupHiddenColumns();
+                buildPopupColumnToolsList();
+            });
+        }
+
+        function initPopupColumnListSortable() {
+            const list = document.getElementById('popupColumnToolsList');
+            if (!list || typeof Sortable === 'undefined') return;
+
+            Sortable.create(list, {
+                animation: 150,
+                handle: '.pvs-col-tools-handle',
+                draggable: '.pvs-col-tools-item',
+                onEnd: function () {
+                    popupColumnOrder = $('#popupColumnToolsList .pvs-col-tools-item').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyPopupColumnOrder(popupColumnOrder);
+                }
+            });
+        }
+
+        function applyPopupColumnOrder(order) {
+            if (!order || !order.length) return;
+            const $table = $('#providerPopupModal .pvs-popup-table');
+            const $headerRow = $table.find('thead tr');
+
+            order.forEach(function (colId) {
+                $headerRow.append($headerRow.find('th[data-col-id="' + colId + '"]'));
+            });
+
+            $table.find('tbody tr').each(function () {
+                const $row = $(this);
+                order.forEach(function (colId) {
+                    $row.append($row.find('td[data-col-id="' + colId + '"]'));
+                });
+            });
+        }
+
+        function applyPopupHiddenColumns() {
+            const allCols = $('#providerPopupModal thead th[data-col-id]').map(function () {
+                return $(this).data('col-id');
+            }).get();
+            const forceHiddenCols = getPopupForceHiddenColumns();
+
+            allCols.forEach(function (colId) {
+                const show = !popupColumnHidden.has(colId) && !forceHiddenCols.has(colId);
+                $('#providerPopupModal thead th[data-col-id="' + colId + '"]').toggle(show);
+                $('#providerPopupModal tbody td[data-col-id="' + colId + '"]').toggle(show);
+            });
+        }
+
+        function getPopupForceHiddenColumns() {
+            return currentPopupType === 'provider' || currentPopupType === 'nonvisited'
+                ? new Set(['submissionId', 'setName'])
+                : new Set();
+        }
+
+        function getPopupVisibleColumnCount() {
+            const forceHiddenCols = getPopupForceHiddenColumns();
+            return popupColumnDefaultOrder.filter(function (colId) {
+                return !popupColumnHidden.has(colId) && !forceHiddenCols.has(colId);
+            }).length || 1;
+        }
+
+        function exportPopupVisibleToCsv(fileName) {
+            const $table = $('#providerPopupModal .pvs-popup-table');
+            const visibleHeaders = $table.find('thead th[data-col-id]:visible');
+            if (!visibleHeaders.length) return;
+
+            const colIds = [];
+            const headers = [];
+            visibleHeaders.each(function () {
+                colIds.push($(this).data('col-id'));
+                headers.push($(this).clone().children().remove().end().text().trim());
+            });
+
+            const lines = [];
+            lines.push(headers.map(csvEscape).join(','));
+
+            (popupRowsCache || []).forEach(function (r, idx) {
+                const rowCells = colIds.map(function (colId) {
+                    return csvEscape(getPopupExportValue(r, colId, idx));
+                });
+                lines.push(rowCells.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'POWiseVisitSummary_ProviderList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function getPopupExportValue(r, colId, idx) {
+            switch (colId) {
+                case 'sl': return idx + 1;
+                case 'submissionId': return getVal(r, 'SubmissionId');
+                case 'providerCode': return getVal(r, 'ProviderCode');
+                case 'providerName': return getVal(r, 'ProviderName');
+                case 'programShortName': return getVal(r, 'ProgramShortName');
+                case 'setName': return getVal(r, 'SetName');
+                case 'userName': return getVal(r, 'UserName');
+                case 'mobileNo': return getVal(r, 'MobileNo');
+                case 'presentAddress': return getVal(r, 'PresentAddress');
+                case 'division': return getVal(r, 'Division');
+                case 'district': return getVal(r, 'District');
+                case 'upazila': return getVal(r, 'Upazila');
+                case 'unionName': return getVal(r, 'UnionName');
+                case 'wardOrMarket': return getVal(r, 'WardOrMarket');
+                case 'remarks': return getVal(r, 'Remarks');
+                case 'submittedAt': return formatDateTime(getVal(r, 'SubmittedAt'));
+                case 'areaOfficeName': return getVal(r, 'AreaOfficeName');
+                case 'regionalOfficeName': return getVal(r, 'RegionalOfficeName');
+                case 'divisionalOfficeName': return getVal(r, 'DivisionalOfficeName');
+                default: return '';
+            }
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+
+        function getVal(row, key) {
+            if (!row || !key) return '';
+            if (row[key] !== undefined && row[key] !== null) return row[key];
+            const hit = Object.keys(row).find(function (k) {
+                return String(k).toLowerCase() === String(key).toLowerCase();
+            });
+            return hit ? row[hit] : '';
+        }
+
+        function fmt(value) {
+            const n = Number(value || 0);
+            if (!isFinite(n)) return '0';
+            return escapeHtml(n.toLocaleString());
+        }
+
+        function numberFmt(value) {
+            const n = Number(value || 0);
+            if (!isFinite(n)) return '0';
+            return n.toLocaleString();
+        }
+
+        function formatDateTime(value) {
+            if (!value) return '';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return '';
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            const hh = String(d.getHours()).padStart(2, '0');
+            const mi = String(d.getMinutes()).padStart(2, '0');
+            return `${dd}-${mm}-${yyyy} ${hh}:${mi}`;
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, '&amp;')
+                .replace(/\"/g, '&quot;')
+                .replace(/'/g, '&#39;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;');
+        }
+    </script>
+}
+

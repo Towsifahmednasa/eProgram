@@ -1,0 +1,590 @@
+@{
+    ViewBag.Title = "Provider Wise Revenue List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .pwr-table-wrap {
+        max-height: 520px;
+        min-height: 320px;
+        overflow: auto;
+        position: relative;
+    }
+
+    .pwr-table-wrap table {
+        min-width: 1500px;
+    }
+
+    .pwr-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        white-space: nowrap;
+    }
+
+    .pwr-table-wrap td {
+        white-space: nowrap;
+    }
+
+    .pwr-money {
+        text-align: right;
+        font-variant-numeric: tabular-nums;
+    }
+
+    .pwr-search-summary {
+        display: flex;
+        align-items: stretch;
+        gap: 10px;
+        margin-bottom: 0;
+    }
+
+    .pwr-search-box {
+        flex: 1 1 auto;
+        min-width: 260px;
+    }
+
+    .pwr-summary-list {
+        display: grid;
+        grid-template-columns: repeat(3, max-content);
+        gap: 8px;
+        flex: 0 0 auto;
+    }
+
+    .pwr-summary-card {
+        min-width: 0;
+        padding: 10px 16px;
+        border: 1px solid #dfe4ea;
+        border-radius: 6px;
+        background: #fff;
+        text-align: right;
+    }
+
+    .pwr-summary-label {
+        display: block;
+        color: #6c757d;
+        font-size: .8rem;
+        font-weight: 600;
+        line-height: 1.2;
+        white-space: nowrap;
+    }
+
+    .pwr-summary-value {
+        display: block;
+        margin-top: 3px;
+        color: #4054b2;
+        font-size: 1.1rem;
+        font-weight: 700;
+        font-variant-numeric: tabular-nums;
+        white-space: nowrap;
+    }
+
+    .pwr-summary-card.total .pwr-summary-value {
+        color: #198754;
+    }
+
+    @@media (max-width: 991.98px) {
+        .pwr-search-summary {
+            flex-direction: column;
+        }
+
+        .pwr-summary-list {
+            flex-basis: auto;
+            width: 100%;
+        }
+    }
+
+    @@media (max-width: 575.98px) {
+        .pwr-summary-list {
+            grid-template-columns: 1fr;
+        }
+    }
+
+    .pwr-column-menu {
+        width: 280px;
+        max-height: 360px;
+        overflow-y: auto;
+    }
+
+    .pwr-loader-overlay {
+        position: absolute;
+        inset: 0;
+        z-index: 10;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        background: linear-gradient(180deg, rgba(248, 251, 255, .98), rgba(255, 255, 255, .98));
+    }
+
+    .pwr-loader-overlay.show {
+        display: flex;
+    }
+
+    .pwr-loader {
+        width: 48px;
+        height: 48px;
+        display: inline-block;
+        position: relative;
+        border-radius: 50%;
+        border-top: 4px solid #5b6ecf;
+        border-right: 4px solid transparent;
+        animation: pwrRotation 1s linear infinite;
+    }
+
+    .pwr-loader::after {
+        content: '';
+        position: absolute;
+        inset: 0;
+        border-radius: 50%;
+        border-left: 4px solid #ff5b1f;
+        border-bottom: 4px solid transparent;
+        animation: pwrRotation .5s linear infinite reverse;
+    }
+
+    .pwr-loader-text {
+        color: #5b6b88;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+
+    @@keyframes pwrRotation {
+        to { transform: rotate(360deg); }
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3 gap-2">
+                    <h5 class="mb-0">Provider Wise Revenue List</h5>
+                    <div class="d-flex gap-2">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button class="btn btn-primary btn-sm" type="button" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExport">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2 pwr-column-menu" id="columnMenu"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">Divisional Office</label>
+                            <select id="ddlDivisionalOffice" class="form-select form-select-sm">
+                                <option value="">All divisional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">Regional Office</label>
+                            <select id="ddlRegionalOffice" class="form-select form-select-sm" disabled>
+                                <option value="">All regional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">Area Office</label>
+                            <select id="ddlAreaOffice" class="form-select form-select-sm" disabled>
+                                <option value="">All area offices</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">Program</label>
+                            <select id="ddlProgram" class="form-select form-select-sm">
+                                <option value="">All programs</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">User</label>
+                            <select id="ddlUser" class="form-select form-select-sm">
+                                <option value="">All users</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">From Date</label>
+                            <input type="date" id="fromDate" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-lg-3 col-md-6">
+                            <label class="form-label mb-1">To Date</label>
+                            <input type="date" id="toDate" class="form-control form-control-sm" />
+                        </div>
+                        <div class="col-lg-3 d-none d-lg-block"></div>
+                    </div>
+                </div>
+
+                <div class="pwr-search-summary">
+                    <div class="input-group pwr-search-box">
+                        <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                        <input type="text" id="txtSearch" class="form-control border-0"
+                               placeholder="Search by provider, phone, program or office..." />
+                    </div>
+                    <div class="pwr-summary-list">
+                        <div class="pwr-summary-card">
+                            <span class="pwr-summary-label">Total e-Pharma</span>
+                            <span class="pwr-summary-value" id="lblEPharmaTotal">0.00</span>
+                        </div>
+                        <div class="pwr-summary-card">
+                            <span class="pwr-summary-label">Total e-Sales</span>
+                            <span class="pwr-summary-value" id="lblESalesTotal">0.00</span>
+                        </div>
+                        <div class="pwr-summary-card total">
+                            <span class="pwr-summary-label">Grand Total</span>
+                            <span class="pwr-summary-value" id="lblGrandTotal">0.00</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border pwr-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 epg-heat-table" id="tblRevenue">
+                        <thead class="table-light">
+                            <tr>
+                                <th data-col="sl">SL</th>
+                                <th data-col="providerCode">Providr Code</th>
+                                <th data-col="providerName">Providr Name</th>
+                                <th data-col="phone">Phone</th>
+                                <th data-col="programName">Program</th>
+                                <th data-col="divisionalOfficeName">Divisional Office</th>
+                                <th data-col="regionalOfficeName">Regional Office</th>
+                                <th data-col="areaOfficeName">Area office</th>
+                                <th data-col="ePharmaRevenue" class="text-end">e-Pharma</th>
+                                <th data-col="eSalesRevenue" class="text-end">e-Sales</th>
+                                <th data-col="totalRevenue" class="text-end">Total</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="11" class="text-center text-muted py-5"></td></tr>
+                        </tbody>
+                    </table>
+                    <div class="pwr-loader-overlay show" id="revenueTableLoader">
+                        <span class="pwr-loader"></span>
+                        <div class="pwr-loader-text">Loading provider wise revenue...</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 providers</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button class="btn btn-outline-primary btn-sm" id="btnPrev" type="button">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="text-muted small" id="lblPageInfo">Page 0 of 0</span>
+                        <button class="btn btn-outline-primary btn-sm" id="btnNext" type="button">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script>
+        let allRows = [];
+        let filteredRows = [];
+        let page = 1;
+        let pageSize = 10;
+
+        $(function () {
+            bindEvents();
+            buildColumnMenu();
+            $.when(loadPrograms(), loadUsers(), loadDivisionalOffices()).always(loadList);
+        });
+
+        function bindEvents() {
+            $('#btnFilter').on('click', function () { page = 1; loadList(); });
+            $('#btnReset').on('click', resetFilters);
+            $('#txtSearch').on('input', function () { page = 1; applySearch(); });
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                page = 1;
+                render();
+            });
+            $('#btnPrev').on('click', function () {
+                if (page > 1) { page--; render(); }
+            });
+            $('#btnNext').on('click', function () {
+                if (page < totalPages()) { page++; render(); }
+            });
+            $('#btnExport').on('click', exportCsv);
+            $('#ddlProgram').on('change', function () {
+                loadUsers();
+            });
+            $('#ddlDivisionalOffice').on('change', loadRegionalOffices);
+            $('#ddlRegionalOffice').on('change', loadAreaOffices);
+            $('#ddlAreaOffice').on('change', loadUsers);
+        }
+
+        function loadList() {
+            const payload = {
+                userId: $('#ddlUser').val() || null,
+                programId: $('#ddlProgram').val() || null,
+                divisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                regionalOfficeId: $('#ddlRegionalOffice').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null,
+                fromDate: $('#fromDate').val() || null,
+                toDate: $('#toDate').val() || null
+            };
+
+            showTableLoading();
+            $.get('@Url.Action("GetList", "ProviderWiseRevenue")', payload)
+                .done(function (res) {
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showEmpty(res?.message || res?.Message || 'Failed to load data.');
+                        return;
+                    }
+                    const data = res.data || res.Data || {};
+                    allRows = data.items || data.Items || [];
+                    page = 1;
+                    applySearch();
+                })
+                .fail(function () { showEmpty('Server error while loading data.'); })
+                .always(hideTableLoading);
+        }
+
+        function showTableLoading() {
+            $('#tblRevenue tbody').html('<tr><td colspan="11" class="py-5">&nbsp;</td></tr>');
+            $('#revenueTableLoader').addClass('show');
+        }
+
+        function hideTableLoading() {
+            $('#revenueTableLoader').removeClass('show');
+        }
+
+        function applySearch() {
+            const query = ($('#txtSearch').val() || '').trim().toLowerCase();
+            filteredRows = !query ? allRows : allRows.filter(function (row) {
+                return Object.keys(row || {}).some(function (key) {
+                    return String(row[key] ?? '').toLowerCase().includes(query);
+                });
+            });
+            render();
+        }
+
+        function render() {
+            hideTableLoading();
+            updateSummary();
+            const tbody = $('#tblRevenue tbody').empty();
+            if (!filteredRows.length) {
+                showEmpty('No records found.');
+                return;
+            }
+
+            const pages = totalPages();
+            if (page > pages) page = pages;
+            const start = (page - 1) * pageSize;
+            filteredRows.slice(start, start + pageSize).forEach(function (row, index) {
+                tbody.append(`
+                    <tr>
+                        <td data-col="sl">${start + index + 1}</td>
+                        <td data-col="providerCode">${escapeHtml(value(row, 'providerCode'))}</td>
+                        <td data-col="providerName">${escapeHtml(value(row, 'providerName'))}</td>
+                        <td data-col="phone">${escapeHtml(value(row, 'phone'))}</td>
+                        <td data-col="programName">${escapeHtml(value(row, 'programName'))}</td>
+                        <td data-col="divisionalOfficeName">${escapeHtml(value(row, 'divisionalOfficeName'))}</td>
+                        <td data-col="regionalOfficeName">${escapeHtml(value(row, 'regionalOfficeName'))}</td>
+                        <td data-col="areaOfficeName">${escapeHtml(value(row, 'areaOfficeName'))}</td>
+                        <td data-col="ePharmaRevenue" class="pwr-money">${formatMoney(value(row, 'ePharmaRevenue'))}</td>
+                        <td data-col="eSalesRevenue" class="pwr-money">${formatMoney(value(row, 'eSalesRevenue'))}</td>
+                        <td data-col="totalRevenue" class="pwr-money fw-semibold">${formatMoney(value(row, 'totalRevenue'))}</td>
+                    </tr>`);
+            });
+            applyColumnVisibility();
+            updatePager();
+        }
+
+        function updateSummary() {
+            const totals = filteredRows.reduce(function (summary, row) {
+                summary.ePharma += Number(value(row, 'ePharmaRevenue')) || 0;
+                summary.eSales += Number(value(row, 'eSalesRevenue')) || 0;
+                summary.total += Number(value(row, 'totalRevenue')) || 0;
+                return summary;
+            }, { ePharma: 0, eSales: 0, total: 0 });
+
+            $('#lblEPharmaTotal').text(formatMoney(totals.ePharma));
+            $('#lblESalesTotal').text(formatMoney(totals.eSales));
+            $('#lblGrandTotal').text(formatMoney(totals.total));
+        }
+
+        function showEmpty(message) {
+            hideTableLoading();
+            $('#tblRevenue tbody').html(`<tr><td colspan="11" class="text-center text-muted py-5">${escapeHtml(message)}</td></tr>`);
+            filteredRows = [];
+            updateSummary();
+            updatePager();
+        }
+
+        function updatePager() {
+            const total = filteredRows.length;
+            const pages = totalPages();
+            const from = total ? ((page - 1) * pageSize) + 1 : 0;
+            const to = total ? Math.min(page * pageSize, total) : 0;
+            $('#lblShowing').text(`Showing ${from}-${to} of ${total} providers`);
+            $('#lblPageInfo').text(`Page ${pages ? page : 0} of ${pages}`);
+            $('#btnPrev').prop('disabled', page <= 1);
+            $('#btnNext').prop('disabled', !pages || page >= pages);
+        }
+
+        function totalPages() {
+            return filteredRows.length ? Math.ceil(filteredRows.length / pageSize) : 0;
+        }
+
+        function resetFilters() {
+            $('#ddlUser, #ddlProgram, #ddlDivisionalOffice').val('');
+            $('#ddlRegionalOffice').html('<option value="">All regional offices</option>').prop('disabled', true);
+            $('#ddlAreaOffice').html('<option value="">All area offices</option>').prop('disabled', true);
+            $('#fromDate, #toDate, #txtSearch').val('');
+            page = 1;
+            loadUsers().always(loadList);
+        }
+
+        function loadPrograms() {
+            return $.get('@Url.Action("GetPrograms", "ProviderWiseRevenue")').done(function (res) {
+                appendOptions($('#ddlProgram'), res?.data || [], 'programId', 'programName');
+            });
+        }
+
+        function loadUsers() {
+            const ddl = $('#ddlUser')
+                .empty()
+                .append('<option value="">All users</option>');
+
+            return $.get('@Url.Action("GetProgramWiseUsers", "ProviderWiseRevenue")', {
+                programId: $('#ddlProgram').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null
+            }).done(function (res) {
+                const rows = res?.data || res?.Data || [];
+                rows.forEach(function (row) {
+                    const id = value(row, 'userId');
+                    const name = value(row, 'userName') || 'User';
+                    if (!id) return;
+                    ddl.append(`<option value="${escapeHtml(id)}">${escapeHtml(name)}</option>`);
+                });
+            });
+        }
+
+        function loadDivisionalOffices() {
+            return $.get('@Url.Action("GetDivisionalOffices", "ProviderWiseRevenue")').done(function (res) {
+                appendOptions($('#ddlDivisionalOffice'), res?.data || [], 'divisionalOfficeId', 'divisionalOfficeName');
+            });
+        }
+
+        function loadRegionalOffices() {
+            const id = $('#ddlDivisionalOffice').val();
+            const ddl = $('#ddlRegionalOffice').html('<option value="">All regional offices</option>');
+            $('#ddlAreaOffice').html('<option value="">All area offices</option>').prop('disabled', true);
+            if (!id) {
+                ddl.prop('disabled', true);
+                loadUsers();
+                return;
+            }
+            $.get('@Url.Action("GetRegionalOffices", "ProviderWiseRevenue")', { divisionalOfficeId: id })
+                .done(function (res) {
+                    appendOptions(ddl, res?.data || [], 'regionalOfficeId', 'regionalOfficeName');
+                    ddl.prop('disabled', false);
+                    loadUsers();
+                });
+        }
+
+        function loadAreaOffices() {
+            const id = $('#ddlRegionalOffice').val();
+            const ddl = $('#ddlAreaOffice').html('<option value="">All area offices</option>');
+            if (!id) {
+                ddl.prop('disabled', true);
+                loadUsers();
+                return;
+            }
+            $.get('@Url.Action("GetAreaOffices", "ProviderWiseRevenue")', { regionalOfficeId: id })
+                .done(function (res) {
+                    appendOptions(ddl, res?.data || [], 'areaOfficeId', 'areaOfficeName');
+                    ddl.prop('disabled', false);
+                    loadUsers();
+                });
+        }
+
+        function appendOptions(ddl, rows, idKey, textKey) {
+            rows.forEach(function (row) {
+                const id = value(row, idKey);
+                const text = value(row, textKey);
+                ddl.append(`<option value="${escapeHtml(id)}">${escapeHtml(text)}</option>`);
+            });
+        }
+
+        function buildColumnMenu() {
+            const menu = $('#columnMenu').empty();
+            $('#tblRevenue thead th[data-col]').each(function () {
+                const id = $(this).data('col');
+                menu.append(`<label class="dropdown-item d-flex align-items-center gap-2">
+                    <input class="form-check-input column-toggle" type="checkbox" data-col="${id}" checked>
+                    <span>${escapeHtml($(this).text().trim())}</span>
+                </label>`);
+            });
+            menu.on('change', '.column-toggle', applyColumnVisibility);
+        }
+
+        function applyColumnVisibility() {
+            $('.column-toggle').each(function () {
+                const id = $(this).data('col');
+                $('#tblRevenue [data-col="' + id + '"]').toggle(this.checked);
+            });
+        }
+
+        function exportCsv() {
+            const headers = [];
+            const keys = [];
+            $('#tblRevenue thead th[data-col]:visible').each(function () {
+                headers.push(csvCell($(this).text().trim()));
+                keys.push($(this).data('col'));
+            });
+            const lines = [headers.join(',')];
+            filteredRows.forEach(function (row, index) {
+                lines.push(keys.map(function (key) {
+                    if (key === 'sl') return index + 1;
+                    return csvCell(value(row, key));
+                }).join(','));
+            });
+            const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'ProviderWiseRevenueList.csv';
+            link.click();
+            URL.revokeObjectURL(link.href);
+        }
+
+        function value(row, key) {
+            const pascal = key.charAt(0).toUpperCase() + key.slice(1);
+            return row?.[key] ?? row?.[pascal] ?? '';
+        }
+
+        function formatMoney(input) {
+            return Math.round(Number(input || 0)).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 });
+        }
+
+        function csvCell(input) {
+            return '"' + String(input ?? '').replace(/"/g, '""') + '"';
+        }
+
+        function escapeHtml(input) {
+            return $('<div>').text(input ?? '').html();
+        }
+    </script>
+}

@@ -1,0 +1,1259 @@
+@{
+    ViewBag.Title = "Provider Assign List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@{
+    bool canAdd = ViewBag.CanAdd is bool b1 && b1;
+    bool canEdit = ViewBag.CanEdit is bool b2 && b2;
+    bool canView = ViewBag.CanView is bool b3 && b3;
+}
+
+<style>
+    .uwpa-filter-compact {
+        height: calc(1.5em + .4rem + 2px);
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    select.uwpa-filter-compact + .select2-container .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px) !important;
+        min-height: calc(1.5em + .4rem + 2px) !important;
+        border: 1px solid #ced4da;
+        border-radius: .25rem;
+        background-color: #fff;
+    }
+
+    select.uwpa-filter-compact + .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem) !important;
+        padding-left: .5rem !important;
+        padding-right: 1.75rem !important;
+        color: #212529;
+        font-size: .8125rem;
+    }
+
+    select.uwpa-filter-compact + .select2-container .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem) !important;
+        right: .35rem;
+    }
+
+    select.uwpa-filter-compact + .select2-container .select2-selection--single .select2-selection__clear {
+        height: calc(1.5em + .4rem) !important;
+        line-height: calc(1.5em + .4rem) !important;
+        margin-right: 1.25rem;
+    }
+
+    /* Uniform compact dropdowns in View Modal */
+    #assignViewModal .select2-container {
+        width: 100% !important;
+    }
+
+    #assignViewModal .form-select-sm,
+    #assignViewModal .select2-container .select2-selection--single {
+        height: 31px !important;
+        min-height: 31px !important;
+        max-height: 31px !important;
+        font-size: .8125rem !important;
+        line-height: 1.5 !important;
+        border-radius: .25rem !important;
+        border: 1px solid #ced4da !important;
+    }
+
+    #assignViewModal .form-select-sm {
+        padding-top: .25rem !important;
+        padding-bottom: .25rem !important;
+        padding-left: .5rem !important;
+    }
+
+    #assignViewModal .select2-container .select2-selection--single {
+        display: flex !important;
+        align-items: center !important;
+        background-color: #fff !important;
+    }
+
+    #assignViewModal .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: 29px !important;
+        padding-left: .5rem !important;
+        padding-right: 1.75rem !important;
+        color: #212529 !important;
+        font-size: .8125rem !important;
+    }
+
+    #assignViewModal .select2-container .select2-selection--single .select2-selection__arrow {
+        height: 29px !important;
+        top: 0 !important;
+        right: .35rem !important;
+    }
+
+    #assignViewModal .select2-container .select2-selection--single .select2-selection__clear {
+        height: 29px !important;
+        line-height: 29px !important;
+        margin-right: 1.25rem !important;
+        font-size: .875rem !important;
+    }
+
+    .uwpa-search {
+        margin-bottom: 0;
+    }
+
+    .uwpa-table-wrap {
+        max-height: 470px;
+        min-height: 320px;
+        overflow: auto;
+        position: relative;
+    }
+
+    .uwpa-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: #fff;
+        background: #586fd3;
+        border-color: #7184dc;
+        box-shadow: inset 0 -1px 0 #4059c5;
+        white-space: nowrap;
+    }
+
+    .uwpa-table-wrap td {
+        vertical-align: middle;
+    }
+
+    .uwpa-pager-btn {
+        width: 36px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .uwpa-pager-select {
+        width: 90px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button class="btn btn-primary btn-sm" type="button" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        @if (canAdd)
+                        {
+                            <a href="@Url.Action("UserWiseProviderAssignEntry", "UserWiseProviderAssign")"
+                               class="btn btn-outline-primary btn-sm">
+                                <i class="ri-add-line me-1"></i> New Assign
+                            </a>
+                        }
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All programs">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">User</label>
+                                <select id="ddlUser" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All users">
+                                    <option value="">All users</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">From Date</label>
+                                <input type="date" id="fromDate" class="form-control form-control-sm uwpa-filter-compact" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">To Date</label>
+                                <input type="date" id="toDate" class="form-control form-control-sm uwpa-filter-compact" />
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All regional offices" disabled>
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All area offices" disabled>
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Division</label>
+                                <select id="ddlGeoDivision" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All divisions">
+                                    <option value="">All divisions</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlGeoDistrict" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All districts" disabled>
+                                    <option value="">All districts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlGeoThana" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All thanas" disabled>
+                                    <option value="">All thanas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="input-group uwpa-search mb-3">
+                    <span class="input-group-text bg-light border-0">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text"
+                           id="txtSearch"
+                           class="form-control border-0"
+                           placeholder="Search by User Code / Name / Area Office..." />
+                </div>
+
+                <div class="table-responsive rounded-3 border uwpa-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 w-100 epg-heat-table" id="tblAssign">
+                        <thead>
+                        <tr>
+                            <th style="width:60px;">SL</th>
+                            <th style="width:18%;">User Code</th>
+                            <th style="width:27%;">User Name</th>
+                            <th style="width:20%;">Assigned Providers</th>
+                            <th style="width:25%;">Entry Date</th>
+                            <th style="width:20%;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 records</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm uwpa-pager-select">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary btn-sm uwpa-pager-btn" id="btnPrev">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="text-muted small" id="lblPageInfo">Page 0 of 0</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm uwpa-pager-btn" id="btnNext">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ====================== VIEW MODAL ====================== -->
+<div class="modal fade" id="assignViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> User Provider Assignment
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">User Name</div>
+                            <div class="fw-semibold" id="lblViewUserName">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Area Office Name</div>
+                            <div class="fw-semibold" id="lblViewAreaOfficeName">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Active Assigned Providers</div>
+                            <div class="fw-semibold" id="lblViewProviderCount">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="row mb-2 align-items-end">
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1" for="ddlViewProgramFilter">Program Name</label>
+                        <select id="ddlViewProgramFilter" class="form-select form-select-sm select2 uwpa-filter-compact" data-placeholder="All programs" data-allow-clear="true">
+                            <option value="">All programs</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1" for="ddlViewDistrictFilter">District</label>
+                        <select id="ddlViewDistrictFilter" class="form-select form-select-sm uwpa-filter-compact">
+                            <option value="">All</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold mb-1" for="ddlViewThanaFilter">Thana</label>
+                        <select id="ddlViewThanaFilter" class="form-select form-select-sm uwpa-filter-compact">
+                            <option value="">All</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3 text-md-end mt-2 mt-md-0">
+                        <button type="button" id="btnViewExportExcel" class="btn btn-success btn-sm">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:160px;">Assign User</th>
+                                <th style="width:160px;">Provider Code</th>
+                                <th>Provider Name</th>
+                                <th style="width:140px;">Mobile No</th>
+                                <th style="width:160px;">District</th>
+                                <th style="width:160px;">Thana</th>
+                                <th style="width:200px;">Address</th>
+                                <th style="width:160px;">Market</th>
+                                <th style="width:160px;">Outlet</th>
+                                <th style="width:180px;">Declared Program Name</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyViewDetails">
+                            <tr>
+                                <td colspan="11" class="text-center text-muted py-3">No items.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script>
+        const canView = @(canView ? "true" : "false");
+        const canEdit = @(canEdit ? "true" : "false");
+        let allRows = [];
+        let filteredRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let viewProviders = [];
+        let currentViewAssignId = 0;
+        let currentViewUserName = '';
+        let viewDetailsRequest = null;
+        let viewDetailsCache = {};
+        let suppressViewFilterChange = false;
+        let permittedFilters = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+
+        $(function () {
+            initSelect2();
+            loadViewPrograms();
+            loadViewDistricts();
+            $.when(loadPermittedDropdowns()).always(function () {
+                $.when(loadUsers()).always(loadData);
+            });
+
+            $('#txtSearch').on('input', function () {
+                currentFilter = (($(this).val() || '') + '').trim().toLowerCase();
+                currentPage = 1;
+                applyFiltersAndSearch();
+            });
+
+            $('#btnFilter').on('click', function () {
+                currentPage = 1;
+                $.when(loadUsers()).always(loadData);
+            });
+
+            $('#btnReset').on('click', resetFilters);
+            $('#btnExportExcel').on('click', exportListToCsv);
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnPrev').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    render();
+                }
+            });
+
+            $('#btnNext').on('click', function () {
+                if (currentPage < totalPages()) {
+                    currentPage++;
+                    render();
+                }
+            });
+
+            $('#ddlDivisionalOffice').on('change', loadRegionalOffices);
+            $('#ddlRegionalOffice').on('change', loadAreaOffices);
+            $('#ddlProgram').on('change', loadUsers);
+            $('#ddlAreaOffice').on('change', function () {
+                loadGeoDistricts();
+                loadUsers();
+            });
+            $('#ddlGeoDivision').on('change', loadGeoDistricts);
+            $('#ddlGeoDistrict').on('change', loadGeoThanas);
+
+            $('#ddlViewProgramFilter').on('change', function () {
+                if (suppressViewFilterChange) return;
+                if (currentViewAssignId > 0) {
+                    loadViewAssignDetails(currentViewAssignId);
+                }
+            });
+
+            $('#ddlViewDistrictFilter').on('change', function () {
+                if (suppressViewFilterChange) return;
+                const districtId = parseNullableInt($(this).val());
+                clearViewThanas();
+                if (districtId) {
+                    loadViewThanasForDistrict(districtId);
+                }
+                if (currentViewAssignId > 0) {
+                    loadViewAssignDetails(currentViewAssignId);
+                }
+            });
+
+            $('#ddlViewThanaFilter').on('change', function () {
+                if (suppressViewFilterChange) return;
+                if (currentViewAssignId > 0) {
+                    loadViewAssignDetails(currentViewAssignId);
+                }
+            });
+
+            $('#btnViewExportExcel').on('click', function () {
+                exportViewModalToCsv();
+            });
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+
+        function loadPermittedDropdowns() {
+            return $.get('@Url.Action("GetPermittedDropdowns", "UserWiseProviderAssign")').done(function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+                permittedFilters = normalizePermittedFilters(res.data || res.Data || {});
+                populatePrograms();
+                populateDivisionalOffices();
+                loadRegionalOffices();
+                loadAreaOffices();
+                populateGeoDivisions();
+                loadGeoDistricts();
+                loadGeoThanas();
+            });
+        }
+
+        function normalizePermittedFilters(data) {
+            return {
+                programs: data.programs || data.Programs || [],
+                divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                areaOffices: data.areaOffices || data.AreaOffices || [],
+                divisions: data.divisions || data.Divisions || [],
+                districts: data.districts || data.Districts || [],
+                thanas: data.thanas || data.Thanas || []
+            };
+        }
+
+        function loadUsers() {
+            const ddl = $('#ddlUser').html('<option value="">All users</option>');
+            return $.get('@Url.Action("GetProgramWiseUserDropdown", "UserWiseProviderAssign")', {
+                programId: $('#ddlProgram').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null
+            }).done(function (res) {
+                if (!res || !res.success) return;
+                (res.data || []).forEach(function (item) {
+                    appendOption(ddl, value(item, 'userId'), value(item, 'userName') || value(item, 'loginName'));
+                });
+                refreshSelect2(ddl);
+            });
+        }
+
+        function populatePrograms() {
+            const ddl = $('#ddlProgram').html('<option value="">All programs</option>');
+            (permittedFilters.programs || []).forEach(function (item) {
+                appendOption(ddl, value(item, 'programId'), value(item, 'programName'));
+            });
+            refreshSelect2(ddl);
+        }
+
+        function populateDivisionalOffices() {
+            const ddl = $('#ddlDivisionalOffice').html('<option value="">All divisional offices</option>');
+            (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                appendOption(ddl, value(item, 'divisionalOfficeId'), value(item, 'divisionalOfficeName'));
+            });
+            refreshSelect2(ddl);
+        }
+
+        function loadRegionalOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const currentValue = $('#ddlRegionalOffice').val();
+            const ddl = $('#ddlRegionalOffice').html('<option value="">All regional offices</option>').prop('disabled', false);
+            (permittedFilters.regionalOffices || []).forEach(function (item) {
+                if (selectedDivisionalId && toInt(value(item, 'divisionalOfficeId')) !== selectedDivisionalId) return;
+                appendOption(ddl, value(item, 'regionalOfficeId'), value(item, 'regionalOfficeName'));
+            });
+            keepValueIfExists(ddl, currentValue);
+            loadAreaOffices();
+        }
+
+        function loadAreaOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt($('#ddlRegionalOffice').val());
+            const currentValue = $('#ddlAreaOffice').val();
+            const ddl = $('#ddlAreaOffice').html('<option value="">All area offices</option>').prop('disabled', false);
+            (permittedFilters.areaOffices || []).forEach(function (item) {
+                if (selectedDivisionalId && toInt(value(item, 'divisionalOfficeId')) !== selectedDivisionalId) return;
+                if (selectedRegionalId && toInt(value(item, 'regionalOfficeId')) !== selectedRegionalId) return;
+                appendOption(ddl, value(item, 'areaOfficeId'), value(item, 'areaOfficeName'));
+            });
+            keepValueIfExists(ddl, currentValue);
+            loadUsers();
+        }
+
+        function populateGeoDivisions() {
+            const ddl = $('#ddlGeoDivision').html('<option value="">All divisions</option>');
+            (permittedFilters.divisions || []).forEach(function (item) {
+                appendOption(ddl, value(item, 'divisionId'), value(item, 'divisionName'));
+            });
+            refreshSelect2(ddl);
+        }
+
+        function loadGeoDistricts() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoDistrict').val();
+            const ddl = $('#ddlGeoDistrict').html('<option value="">All districts</option>').prop('disabled', false);
+            const added = new Set();
+            (permittedFilters.districts || []).forEach(function (item) {
+                if (selectedDivisionId && toInt(value(item, 'divisionId')) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && toInt(value(item, 'areaOfficeId')) !== selectedAreaOfficeId) return;
+                const id = value(item, 'districtId');
+                if (added.has(String(id))) return;
+                added.add(String(id));
+                appendOption(ddl, id, value(item, 'districtName'));
+            });
+            keepValueIfExists(ddl, currentValue);
+            loadGeoThanas();
+        }
+
+        function loadGeoThanas() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedDistrictId = toInt($('#ddlGeoDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoThana').val();
+            const ddl = $('#ddlGeoThana').html('<option value="">All thanas</option>').prop('disabled', false);
+            const added = new Set();
+            (permittedFilters.thanas || []).forEach(function (item) {
+                if (selectedDivisionId && toInt(value(item, 'divisionId')) !== selectedDivisionId) return;
+                if (selectedDistrictId && toInt(value(item, 'districtId')) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && toInt(value(item, 'areaOfficeId')) !== selectedAreaOfficeId) return;
+                const id = value(item, 'thanaId');
+                if (added.has(String(id))) return;
+                added.add(String(id));
+                appendOption(ddl, id, value(item, 'thanaName'));
+            });
+            keepValueIfExists(ddl, currentValue);
+        }
+
+        function resetFilters() {
+            $('#ddlUser, #ddlProgram, #ddlDivisionalOffice, #ddlGeoDivision').val('');
+            $('#ddlRegionalOffice, #ddlAreaOffice, #ddlGeoDistrict, #ddlGeoThana').val('');
+            loadRegionalOffices();
+            loadAreaOffices();
+            loadGeoDistricts();
+            loadGeoThanas();
+            $('#fromDate, #toDate, #txtSearch').val('');
+            currentFilter = '';
+            currentPage = 1;
+            refreshSelect2('#ddlUser, #ddlProgram, #ddlDivisionalOffice, #ddlRegionalOffice, #ddlAreaOffice, #ddlGeoDivision, #ddlGeoDistrict, #ddlGeoThana');
+            $.when(loadUsers()).always(loadData);
+        }
+
+        function appendOption(ddl, id, text) {
+            if (id === null || id === undefined || id === '') return;
+            ddl.append(`<option value="${escapeHtml(id)}">${escapeHtml(text)}</option>`);
+        }
+
+        function refreshSelect2(target) {
+            if (!$.fn.select2) return;
+            $(target).trigger('change.select2');
+        }
+
+        function keepValueIfExists(ddl, currentValue) {
+            if (currentValue && ddl.find('option[value="' + currentValue + '"]').length) {
+                ddl.val(currentValue);
+            } else {
+                ddl.val('');
+            }
+            refreshSelect2(ddl);
+        }
+
+        function toInt(input) {
+            const parsed = parseInt(input, 10);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function loadData() {
+            if (!canView) {
+                allRows = [];
+                filteredRows = [];
+                updatePager();
+                $('#tblAssign tbody').html('<tr><td colspan="6" class="text-center text-muted py-3">You do not have view permission.</td></tr>');
+                return;
+            }
+
+            $.get('@Url.Action("GetAll", "UserWiseProviderAssign")', getListParams(), function (res) {
+                if (!res || !res.success) {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Operation failed',
+                        text: res?.message || 'Failed to load data.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                    return;
+                }
+
+                allRows = res.data || [];
+                currentPage = 1;
+                applyFiltersAndSearch();
+            });
+        }
+
+        function getListParams() {
+            return {
+                programId: $('#ddlProgram').val() || null,
+                userId: $('#ddlUser').val() || null,
+                divisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                regionalOfficeId: $('#ddlRegionalOffice').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null,
+                divisionId: $('#ddlGeoDivision').val() || null,
+                districtId: $('#ddlGeoDistrict').val() || null,
+                thanaId: $('#ddlGeoThana').val() || null,
+                fromDate: $('#fromDate').val() || null,
+                toDate: $('#toDate').val() || null
+            };
+        }
+
+        function applyFiltersAndSearch() {
+            filteredRows = (allRows || []).filter(function (x) {
+                const haystack = Object.keys(x || {}).map(function (k) {
+                    const val = x[k];
+                    if (val === null || val === undefined) return '';
+                    return String(val);
+                }).join(' ').toLowerCase();
+
+                if (currentFilter && haystack.indexOf(currentFilter) === -1) return false;
+
+                return true;
+            });
+
+            render();
+        }
+
+        function render() {
+            const tbody = $('#tblAssign tbody');
+            tbody.empty();
+
+            const total = filteredRows.length;
+
+            if (total === 0) {
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePager();
+                return;
+            }
+
+            const pages = totalPages();
+            if (currentPage > pages) currentPage = pages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = filteredRows.slice(startIndex, endIndex);
+
+            pageItems.forEach(function (r, i) {
+                const id = r.userWiseProviderAssignMasterId ?? r.UserWiseProviderAssignMasterId ?? 0;
+                const code = r.userCode ?? r.UserCode ?? '';
+                const name = r.userName ?? r.UserName ?? '';
+                const cnt = r.providerCount ?? r.ProviderCount ?? 0;
+                const dt = r.entryDateTime ?? r.EntryDateTime;
+
+
+                const viewBtn = `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewAssign(${Number(id)})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="View details">
+                        <i class="ri-eye-line"></i>
+                    </button>`;
+
+                const editBtn = (canEdit ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editRow(${Number(id)})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>` : '');
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(code)}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${cnt}</td>
+                        <td>${formatDateDMY(dt)}</td>
+                        <td class="text-center">
+                            ${viewBtn}
+                            ${editBtn}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            });
+
+            updatePager();
+            initRowTooltips();
+        }
+
+        function updatePager() {
+            const total = filteredRows.length;
+            const pages = totalPages();
+            const from = total ? ((currentPage - 1) * pageSize) + 1 : 0;
+            const to = total ? Math.min(currentPage * pageSize, total) : 0;
+            $('#lblShowing').text(`Showing ${from}-${to} of ${total} records`);
+            $('#lblPageInfo').text(`Page ${pages ? currentPage : 0} of ${pages}`);
+            $('#btnPrev').prop('disabled', currentPage <= 1);
+            $('#btnNext').prop('disabled', !pages || currentPage >= pages);
+        }
+
+        function totalPages() {
+            return filteredRows.length ? Math.ceil(filteredRows.length / pageSize) : 0;
+        }
+
+        function editRow(id) {
+            if (!id || isNaN(id)) return;
+            const url = '@Url.Action("UserWiseProviderAssignEntry", "UserWiseProviderAssign")' + '?id=' + encodeURIComponent(id);
+            window.location.href = url;
+        }
+
+        function viewAssign(id) {
+            if (!id) return;
+            currentViewAssignId = Number(id) || 0;
+            currentViewUserName = '';
+            suppressViewFilterChange = true;
+
+            $('#lblViewUserName').text('-');
+            $('#lblViewAreaOfficeName').text('-');
+            $('#lblViewProviderCount').text('0');
+            $('#ddlViewProgramFilter').val('');
+            $('#ddlViewDistrictFilter').val('');
+            clearViewThanas();
+            viewProviders = [];
+            $('#tbodyViewDetails').html('<tr><td colspan="11" class="text-center text-muted py-3">Loading...</td></tr>');
+
+            if ($.fn.select2) $('#ddlViewProgramFilter').trigger('change.select2');
+            suppressViewFilterChange = false;
+
+            const listRow = (allRows || []).find(x => ((x.userWiseProviderAssignMasterId ?? x.UserWiseProviderAssignMasterId) == id));
+            const userFromList = listRow ? (listRow.userName ?? listRow.UserName ?? '') : '';
+            const cntFromList = listRow ? (listRow.providerCount ?? listRow.ProviderCount ?? 0) : 0;
+            const areaFromList = listRow ? (listRow.areaOfficeName ?? listRow.AreaOfficeName ?? '') : '';
+
+            currentViewUserName = (userFromList || '').trim();
+            $('#lblViewUserName').text(currentViewUserName || '-');
+            $('#lblViewAreaOfficeName').text((areaFromList || '').trim() || '-');
+            $('#lblViewProviderCount').text(cntFromList || 0);
+
+            loadViewAssignDetails(id);
+
+            const modalEl = document.getElementById('assignViewModal');
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
+        function loadViewAssignDetails(id) {
+            const districtId = parseNullableInt($('#ddlViewDistrictFilter').val());
+            const thanaId = parseNullableInt($('#ddlViewThanaFilter').val());
+            const programId = parseNullableInt($('#ddlViewProgramFilter').val());
+            const payload = { id: id };
+            const cacheKey = [id, districtId ?? '', thanaId ?? '', programId ?? ''].join('|');
+
+            if (districtId !== null) payload.districtId = districtId;
+            if (thanaId !== null) payload.thanaId = thanaId;
+            if (programId !== null) payload.programId = programId;
+
+            if (viewDetailsRequest && typeof viewDetailsRequest.abort === 'function') {
+                viewDetailsRequest.abort();
+                viewDetailsRequest = null;
+            }
+
+            if (viewDetailsCache[cacheKey]) {
+                applyViewAssignDetails(viewDetailsCache[cacheKey]);
+                return;
+            }
+
+            $('#tbodyViewDetails').html('<tr><td colspan="11" class="text-center text-muted py-3">Loading...</td></tr>');
+
+            viewDetailsRequest = $.get('@Url.Action("GetByIdWithDetails", "UserWiseProviderAssign")', payload, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: (res && res.message) || 'Failed to load assignment details.'
+                    });
+                    $('#tbodyViewDetails').html('<tr><td colspan="11" class="text-center text-muted py-3">No items.</td></tr>');
+                    return;
+                }
+
+                viewDetailsCache[cacheKey] = res.data;
+                applyViewAssignDetails(res.data);
+            }).always(function () {
+                viewDetailsRequest = null;
+            });
+        }
+
+        function applyViewAssignDetails(data) {
+            const m = data || {};
+            const apiUser = (m.userName ?? m.UserName ?? '').trim();
+            const apiAreaOffice = (m.areaOfficeName ?? m.AreaOfficeName ?? '').trim();
+            const providers = m.providers || m.Providers || [];
+            if (apiUser) {
+                currentViewUserName = apiUser;
+            }
+            const finalUser = currentViewUserName || apiUser || '-';
+            const finalCount = providers.length || 0;
+
+            $('#lblViewUserName').text(finalUser);
+            $('#lblViewAreaOfficeName').text(apiAreaOffice || '-');
+            $('#lblViewProviderCount').text(finalCount);
+
+            viewProviders = providers;
+            renderViewProviderRows();
+        }
+
+        function loadViewPrograms() {
+            const $ddl = $('#ddlViewProgramFilter');
+            $ddl.empty().append('<option value="">All programs</option>');
+
+            return $.get('@Url.Action("GetProgramDDL", "UserWiseProviderAssign")', function (res) {
+                if (res && res.success) {
+                    const list = res.data || [];
+                    list.forEach(function (p) {
+                        const id = p.programId || p.ProgramId || '';
+                        const name = p.programName || p.ProgramName || '';
+                        if (!id) return;
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) {
+                        $ddl.select2({
+                            width: '100%',
+                            placeholder: 'All programs',
+                            allowClear: true,
+                            dropdownParent: $('#assignViewModal')
+                        });
+                        $ddl.trigger('change.select2');
+                    }
+                }
+            });
+        }
+
+        function loadViewDistricts() {
+            const $ddl = $('#ddlViewDistrictFilter');
+            $ddl.empty().append('<option value="">All</option>');
+
+            $.get('@Url.Action("GetAll", "GeoDistrict")', function (res) {
+                if (!res || !res.success || !Array.isArray(res.data)) return;
+
+                (res.data || []).forEach(function (d) {
+                    const id = d.districtId ?? d.DistrictId;
+                    const name = d.districtName ?? d.DistrictName ?? '';
+                    if (id) {
+                        $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                    }
+                });
+            });
+        }
+
+        function clearViewThanas() {
+            $('#ddlViewThanaFilter').empty().append('<option value="">All</option>');
+        }
+
+        function loadViewThanasForDistrict(districtId) {
+            const $ddl = $('#ddlViewThanaFilter');
+            $ddl.empty().append('<option value="">All</option>');
+
+            $.get('@Url.Action("GetByDistrict", "GeoThana")', { districtId: districtId }, function (res) {
+                if (!res || !res.success || !Array.isArray(res.data)) return;
+
+                (res.data || []).forEach(function (t) {
+                    const id = t.thanaId ?? t.ThanaId;
+                    const name = t.thanaName ?? t.ThanaName ?? '';
+                    if (id) {
+                        $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                    }
+                });
+            });
+        }
+
+        function renderViewProviderRows() {
+            const tb = $('#tbodyViewDetails');
+            tb.empty();
+
+            const data = getFilteredViewProviders();
+            $('#lblViewProviderCount').text(data.length);
+
+            if (!data.length) {
+                tb.append('<tr><td colspan="11" class="text-center text-muted py-3">No items.</td></tr>');
+                return;
+            }
+
+            const headerUser = ($('#lblViewUserName').text() || '').trim();
+            const defaultUser = (headerUser !== '-' ? headerUser : '') || currentViewUserName || '-';
+
+            data.forEach(function (p, idx) {
+                const assignedUser = (p.userName || p.UserName || defaultUser || '').trim();
+                const code = p.providerCode || p.ProviderCode || '';
+                const name = p.providerName || p.ProviderName || '';
+                const program = p.programName || p.ProgramName || '';
+                const mobile = p.mobileNo || p.MobileNo || '';
+                const district = p.districtName || p.DistrictName || '';
+                const thana = p.thanaName || p.ThanaName || '';
+                const address = p.presentAddress || p.PresentAddress || '';
+                const market = p.wardOrMarket || p.WardOrMarket || '';
+                const outlet = p.outlet || p.Outlet || '';
+                tb.append(`
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td>${escapeHtml(assignedUser)}</td>
+                        <td>${escapeHtml(code)}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${escapeHtml(mobile)}</td>
+                        <td>${escapeHtml(district)}</td>
+                        <td>${escapeHtml(thana)}</td>
+                        <td>${escapeHtml(address)}</td>
+                        <td>${escapeHtml(market)}</td>
+                        <td>${escapeHtml(outlet)}</td>
+                        <td>${escapeHtml(program)}</td>
+                    </tr>
+                `);
+            });
+        }
+
+        function getFilteredViewProviders() {
+            return viewProviders || [];
+        }
+
+        function exportViewModalToCsv() {
+            const rows = getFilteredViewProviders();
+            if (!rows.length) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No data',
+                    text: 'No provider data found for the selected filter.'
+                });
+                return;
+            }
+
+            const headerUser = ($('#lblViewUserName').text() || '').trim();
+            const defaultUser = (headerUser !== '-' ? headerUser : '') || currentViewUserName || '-';
+
+            const lines = [];
+            lines.push(['SL', 'Assign User', 'Provider Code', 'Provider Name', 'Mobile No', 'District', 'Thana', 'Address', 'Market', 'Outlet', 'Declared Program Name'].map(csvEscape).join(','));
+
+            rows.forEach(function (p, idx) {
+                const assignedUser = (p.userName || p.UserName || defaultUser || '').trim();
+                const code = p.providerCode || p.ProviderCode || '';
+                const name = p.providerName || p.ProviderName || '';
+                const program = p.programName || p.ProgramName || '';
+                const mobile = p.mobileNo || p.MobileNo || '';
+                const district = p.districtName || p.DistrictName || '';
+                const thana = p.thanaName || p.ThanaName || '';
+                const address = p.presentAddress || p.PresentAddress || '';
+                const market = p.wardOrMarket || p.WardOrMarket || '';
+                const outlet = p.outlet || p.Outlet || '';
+                lines.push([
+                    idx + 1,
+                    assignedUser,
+                    code,
+                    name,
+                    mobile,
+                    district,
+                    thana,
+                    address,
+                    market,
+                    outlet,
+                    program
+                ].map(csvEscape).join(','));
+            });
+
+            const csv = '\ufeff' + lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+            const fileName = 'UserWiseProviderAssign_' + stamp + '.csv';
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Delete this assignment?',
+                text: 'This will permanently delete the record.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting.',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.post('@Url.Action("Delete", "UserWiseProviderAssign")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Deleted successfully.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-primary rounded-pill px-4' }
+                        }).then(() => loadData());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: res?.message || 'Delete failed.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                });
+            });
+        }
+
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const tooltipElements =
+                [].slice.call(document.querySelectorAll('#tblAssign [data-bs-toggle="tooltip"]'));
+
+            tooltipElements.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            tooltipElements.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function value(row, key) {
+            const pascal = key.charAt(0).toUpperCase() + key.slice(1);
+            return row?.[key] ?? row?.[pascal] ?? '';
+        }
+
+        function getSelectedText(selector) {
+            const selectedValue = $(selector).val();
+            if (!selectedValue) return '';
+            return ($(selector + ' option:selected').text() || '').trim();
+        }
+
+        function textEquals(left, right) {
+            return String(left || '').trim().toLowerCase() === String(right || '').trim().toLowerCase();
+        }
+
+        function parseNullableInt(val) {
+            if (val === null || val === undefined || val === '') return null;
+            const n = parseInt(val, 10);
+            return isNaN(n) ? null : n;
+        }
+
+        function parseInputDate(input, endOfDay) {
+            if (!input) return null;
+            const date = new Date(input + 'T00:00:00');
+            if (endOfDay) date.setHours(23, 59, 59, 999);
+            return isNaN(date.getTime()) ? null : date;
+        }
+
+        function parseDate(input) {
+            if (!input) return null;
+            const date = new Date(input);
+            return isNaN(date.getTime()) ? null : date;
+        }
+
+        function formatDateDMY(val) {
+            if (!val) return '';
+
+            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+                const y = val.substring(0, 4);
+                const m = val.substring(5, 7);
+                const d = val.substring(8, 10);
+                return d + '-' + m + '-' + y;
+            }
+
+            const dObj = new Date(val);
+            if (isNaN(dObj.getTime())) return '';
+            const dd = ('0' + dObj.getDate()).slice(-2);
+            const mm = ('0' + (dObj.getMonth() + 1)).slice(-2);
+            const yyyy = dObj.getFullYear();
+            return dd + '-' + mm + '-' + yyyy;
+        }
+
+        function exportListToCsv() {
+            const lines = [];
+            lines.push(['SL', 'User Code', 'User Name', 'Assigned Providers', 'Area Office', 'Entry Date'].map(csvEscape).join(','));
+
+            (filteredRows || []).forEach(function (row, idx) {
+                lines.push([
+                    idx + 1,
+                    value(row, 'userCode'),
+                    value(row, 'userName'),
+                    value(row, 'providerCount'),
+                    value(row, 'areaOfficeName'),
+                    formatDateDMY(value(row, 'entryDateTime'))
+                ].map(csvEscape).join(','));
+            });
+
+            const csv = '\ufeff' + lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'UserWiseProviderAssignList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

@@ -1,0 +1,1284 @@
+@{
+    ViewBag.Title = "Training";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .epg-cancel-btn {
+        display: inline-flex !important;
+        align-items: center;
+        justify-content: center;
+        color: #ef4444 !important;
+        background-color: rgba(239, 68, 68, 0.1) !important;
+        border: 1px solid rgba(239, 68, 68, 0.2) !important;
+    }
+    .epg-cancel-btn:hover {
+        color: #ffffff !important;
+        background-color: #ef4444 !important;
+    }
+
+    #trainingViewModal .training-summary-card {
+        padding: 0.75rem 0.9rem;
+    }
+
+    #trainingViewModal .training-summary-card .summary-label {
+        font-size: 0.9rem;
+        font-weight: 600;
+        color: #6b7280;
+        margin-bottom: 0.15rem;
+    }
+
+    #trainingViewModal .training-summary-card .summary-value {
+        font-weight: 600;
+    }
+
+    #trainingViewModal .nav.nav-pills {
+        margin-top: 0.25rem;
+        margin-bottom: 0.5rem;
+    }
+</style>
+
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Filter panel & Action buttons -->
+            <div class="border rounded-3 p-3 mb-3 bg-light-subtle">
+                <div class="d-flex justify-content-end align-items-center gap-2 mb-3">
+                    <button class="btn btn-sm btn-light border text-secondary" type="button" id="btnResetFilters">
+                        <i class="ri-refresh-line me-1"></i> Reset
+                    </button>
+                    <button class="btn btn-sm btn-primary" type="button" id="btnApplyFilters">
+                        <i class="ri-filter-3-line me-1"></i> Apply Filters
+                    </button>
+                    <button class="btn btn-sm btn-success" type="button" id="btnExportExcel">
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("TrainingEntry", "Training")"
+                           class="btn btn-sm btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Training
+                        </a>
+                    }
+                </div>
+                <div class="row gy-2">
+                    <div class="col-md-3">
+                        <label class="form-label mb-1">Program</label>
+                        <select id="ddlProgramFilter" class="form-select form-select-sm">
+                            <option value="">-- All Programs --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-1">Approval Status</label>
+                        <select id="ddlStatusFilter" class="form-select form-select-sm">
+                            <option value="Active" selected>Active Status</option>
+                            <option value="ALL">-- All Status --</option>
+                            <option value="Pending">Pending</option>
+                            <option value="Approved">Approved</option>
+                            <option value="Returned">Returned</option>
+                            <option value="Cancel">Cancel</option>
+                        </select>
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-1">Training From Date</label>
+                        <input type="date" id="dtFilterFrom" class="form-control form-control-sm" />
+                    </div>
+                    <div class="col-md-3">
+                        <label class="form-label mb-1">Training To Date</label>
+                        <input type="date" id="dtFilterTo" class="form-control form-control-sm" />
+                    </div>
+                </div>
+            </div>
+
+            <!-- Search box (Directly above table, matching Provider List) -->
+            <div class="border rounded-top-3 p-2 bg-white mb-0">
+                <div class="input-group">
+                    <span class="input-group-text bg-white border-0 text-muted ps-2">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text"
+                           id="txtSearch"
+                           class="form-control border-0 shadow-none ps-1"
+                           placeholder="Search by Title, Program, Team, Venue, Approver..." />
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive rounded-bottom-3 border border-top-0">
+                <table class="table table-nowrap align-middle mb-0 w-100 epg-heat-table" id="tblTraining">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:50px;">SL</th>
+                            <th>Training Title</th>
+                            <th>Program</th>
+                            <th>From</th>
+                            <th>To</th>
+                            <th>Training Team</th>
+                            <th>Type</th>
+                            <th>First Approver</th>
+                            <th>First Approve Date</th>
+                            <th>Second Approver</th>
+                            <th>Approve Date</th>
+                            <th>Approval Status</th>
+                            <th>Return Remarks</th>
+                            <th style="width:120px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Pager (Matching Image 3) -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 pt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of <span id="totalCount">0</span> records
+                </small>
+
+                <div class="d-flex align-items-center gap-3">
+                    <div class="d-flex align-items-center small text-muted">
+                        <span class="me-2">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width: auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-sm btn-outline-primary px-2" id="btnPrevPage" disabled>
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <small class="text-muted">
+                            Page <span id="lblCurrentPage">1</span> of <span id="lblTotalPages">1</span>
+                        </small>
+                        <button type="button" class="btn btn-sm btn-outline-primary px-2" id="btnNextPage" disabled>
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ====================== TRAINING VIEW MODAL ====================== -->
+<div class="modal fade" id="trainingViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Training Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Header info -->
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <div class="rounded-3 border bg-white training-summary-card">
+                            <div class="summary-label">Program</div>
+                            <div class="summary-value" id="lblViewProgram">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rounded-3 border bg-white training-summary-card">
+                            <div class="summary-label">Training Team</div>
+                            <div class="summary-value" id="lblViewTeam">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rounded-3 border bg-white training-summary-card">
+                            <div class="summary-label">Date Range</div>
+                            <div class="summary-value">
+                                <span id="lblViewFromDate">-</span>
+                                <span class="text-muted mx-1">to</span>
+                                <span id="lblViewToDate">-</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rounded-3 border bg-white training-summary-card">
+                            <div class="summary-label">Training Type</div>
+                            <div class="summary-value" id="lblViewType">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rounded-3 border bg-white training-summary-card">
+                            <div class="summary-label">Venue & Address</div>
+                            <div id="lblViewVenue">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="rounded-3 border bg-white training-summary-card">
+                            <div class="summary-label">Remarks</div>
+                            <div id="lblViewRemarks">-</div>
+                            <div class="mt-2">
+                                <a href="javascript:void(0)" class="small" id="lnkViewAttachment" style="display:none;">
+                                    <i class="ri-attachment-2 me-1"></i> View Attachment
+                                </a>
+                                <div class="small text-muted" id="lblNoAttachment">No attachment</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-2" />
+
+                <!-- Tabs -->
+                <ul class="nav nav-pills mb-3" id="trainingTabs" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="tab-trainers" data-bs-toggle="pill" data-bs-target="#pane-trainers"
+                                type="button" role="tab">
+                            Trainers
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-costs" data-bs-toggle="pill" data-bs-target="#pane-costs"
+                                type="button" role="tab">
+                            Cost Entry
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-materials" data-bs-toggle="pill" data-bs-target="#pane-materials"
+                                type="button" role="tab">
+                            Materials
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-participants" data-bs-toggle="pill" data-bs-target="#pane-participants"
+                                type="button" role="tab">
+                            Participant
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-approvals" data-bs-toggle="pill" data-bs-target="#pane-approvals"
+                                type="button" role="tab">
+                            Approval Flow
+                        </button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="tab-attendance" data-bs-toggle="pill" data-bs-target="#pane-attendance"
+                                type="button" role="tab">
+                            Attendance
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+                    <div class="tab-pane fade show active" id="pane-trainers" role="tabpanel">
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-sm mb-0 align-middle epg-heat-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th>Trainer Name</th>
+                                        <th style="width:180px;">Trainer Type</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyViewTrainers">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">No items.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pane-costs" role="tabpanel">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <span class="badge bg-soft-success text-success border">
+                                Total Cost: <span id="lblViewTotalCost">0.00</span>
+                            </span>
+                        </div>
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-sm mb-0 align-middle epg-heat-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th>Particular</th>
+                                        <th style="width:160px;" class="text-end">Value</th>
+                                        <th style="width:220px;">Description</th>
+                                        <th style="width:150px;" class="text-center">Attachment</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyViewCosts">
+                                    <tr>
+                                        <td colspan="5" class="text-center text-muted py-3">No items.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pane-materials" role="tabpanel">
+                        <div class="d-flex flex-wrap gap-2 mb-2">
+                            <span class="badge bg-soft-primary text-primary border">
+                                Total Item: <span id="lblViewTotalMaterialItem">0</span>
+                            </span>
+                            <span class="badge bg-soft-info text-info border">
+                                Total Qty: <span id="lblViewTotalMaterialQty">0.00</span>
+                            </span>
+                        </div>
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-sm mb-0 align-middle epg-heat-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th>Product</th>
+                                        <th style="width:140px;">UOM</th>
+                                        <th style="width:160px;" class="text-end">Qty</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyViewMaterials">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">No items.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pane-participants" role="tabpanel">
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-sm mb-0 align-middle epg-heat-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th>Provider Name</th>
+                                        <th style="width:140px;">Mobile</th>
+                                    <th style="width:220px;">Program</th>
+                                        <th style="width:160px;">Thana</th>
+                                        <th style="width:160px;">District</th>
+                                        <th style="width:160px;">Division</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyViewParticipants">
+                                    <tr>
+                                        <td colspan="7" class="text-center text-muted py-3">No items.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pane-approvals" role="tabpanel">
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-sm mb-0 align-middle epg-heat-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th style="width:120px;">Step</th>
+                                        <th>User</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyViewApprovalFlow">
+                                    <tr>
+                                        <td colspan="3" class="text-center text-muted py-3">No items.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+
+                    <div class="tab-pane fade" id="pane-attendance" role="tabpanel">
+                        <div class="table-responsive rounded-3 border">
+                            <table class="table table-sm mb-0 align-middle epg-heat-table">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th style="width:140px;">Attendance Date</th>
+                                        <th>Provider Name</th>
+                                        <th style="width:140px;">Mobile</th>
+                                        <th style="width:220px;">Address</th>
+                                        <th style="width:160px;">Thana</th>
+                                        <th style="width:160px;">District</th>
+                                        <th style="width:160px;">Division</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyViewAttendance">
+                                    <tr>
+                                        <td colspan="8" class="text-center text-muted py-3">No items.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let filterProgramId = "";
+        let filterStatus = "Active";
+        let filterFromDate = "";
+        let filterToDate = "";
+        let lastTotalPages = 1;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadPrograms();
+            loadData();
+
+            $('#txtSearch').on('input', function () {
+                currentFilter = ($(this).val() || '').trim().toLowerCase();
+                currentPage = 1;
+                render();
+            });
+
+            $('#txtSearch').on('keypress', function (e) {
+                if (e.which === 13) {
+                    e.preventDefault();
+                    $('#btnApplyFilters').click();
+                }
+            });
+
+            $('#btnResetFilters').on('click', function () {
+                $('#txtSearch').val('');
+                $('#ddlProgramFilter').val('');
+                $('#ddlStatusFilter').val('Active');
+                $('#dtFilterFrom').val('');
+                $('#dtFilterTo').val('');
+
+                currentFilter = "";
+                filterProgramId = "";
+                filterStatus = "Active";
+                filterFromDate = "";
+                filterToDate = "";
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnApplyFilters').on('click', function () {
+                currentFilter = (($('#txtSearch').val() || '') + '').trim().toLowerCase();
+                filterProgramId = $('#ddlProgramFilter').val() || "";
+                filterStatus = $('#ddlStatusFilter').val() || "Active";
+                filterFromDate = $('#dtFilterFrom').val() || "";
+                filterToDate = $('#dtFilterTo').val() || "";
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlStatusFilter').on('change', function () {
+                $('#btnApplyFilters').click();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val()) || 10;
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    render();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                if (currentPage < lastTotalPages) {
+                    currentPage++;
+                    render();
+                }
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportVisibleToCsv('TrainingList.csv');
+            });
+        });
+
+        function loadPrograms() {
+            $.get('@Url.Action("GetProgramDDL", "Training")', function (res) {
+                if (res && res.success && res.data) {
+                    let options = '<option value="">-- All Programs --</option>';
+                    res.data.forEach(function (p) {
+                        const id = p.programId ?? p.ProgramId;
+                        const name = p.programName ?? p.ProgramName;
+                        options += `<option value="${id}">${escapeHtml(name)}</option>`;
+                    });
+                    $('#ddlProgramFilter').html(options);
+                }
+            });
+        }
+
+        function loadData() {
+            $('#listMessage').text('Loading training data...');
+            $.get('@Url.Action("GetAll", "Training")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text(res?.message || 'Failed to load data.');
+                    allRows = [];
+                    currentPage = 1;
+                    render();
+                    return;
+                }
+
+                $('#listMessage').text('');
+                allRows = res.data || [];
+                currentPage = 1;
+                render();
+            }).fail(function () {
+                $('#listMessage').text('Server error while loading training data.');
+                allRows = [];
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function filtered() {
+            return (allRows || []).filter(x => {
+                const progId = ((x.programId ?? x.ProgramId ?? '') + '');
+                if (filterProgramId && progId !== filterProgramId) return false;
+
+                const appStatus = ((x.approvalStatus ?? x.ApprovalStatus ?? 'Pending') + '').toLowerCase();
+                const isRowCancelled = (appStatus === 'cancel' || appStatus === 'cancelled');
+                if (filterStatus) {
+                    const fs = filterStatus.toLowerCase();
+                    if (fs === 'all') {
+                        // All Status: shows everything including cancel
+                    } else if (fs === 'active') {
+                        // Active Status (default): shows Pending, Approved, Returned (excludes cancel)
+                        if (isRowCancelled) return false;
+                    } else if (fs === 'cancel') {
+                        // Cancel: shows only cancelled records
+                        if (!isRowCancelled) return false;
+                    } else {
+                        // Specific status: Pending, Approved, Returned
+                        if (appStatus !== fs) return false;
+                    }
+                }
+
+                const title = ((x.trainingName ?? x.TrainingName ?? '') + '').toLowerCase();
+                const program = ((x.programName ?? x.ProgramName ?? '') + '').toLowerCase();
+                const team = ((x.trainingTeamName ?? x.TrainingTeamName ?? '') + '').toLowerCase();
+                const venue = ((x.venuAndAddress ?? x.VenuAndAddress ?? '') + '').toLowerCase();
+                const type = ((x.trainingType ?? x.TrainingType ?? '') + '').toLowerCase();
+                const firstApp = ((x.firstApprover ?? x.FirstApprover ?? '') + '').toLowerCase();
+                const secApp = ((x.secondApprover ?? x.SecondApprover ?? '') + '').toLowerCase();
+                const returnRem = ((x.returnRemarks ?? x.ReturnRemarks ?? '') + '').toLowerCase();
+
+                const textOk = !currentFilter
+                    || title.includes(currentFilter)
+                    || program.includes(currentFilter)
+                    || team.includes(currentFilter)
+                    || venue.includes(currentFilter)
+                    || type.includes(currentFilter)
+                    || appStatus.includes(currentFilter)
+                    || returnRem.includes(currentFilter)
+                    || firstApp.includes(currentFilter)
+                    || secApp.includes(currentFilter);
+
+                if (!textOk) return false;
+
+                if (!filterFromDate && !filterToDate) return true;
+
+                const rowFromKey = toDateKey(x.fromDate ?? x.FromDate);
+                const rowToKey = toDateKey(x.toDate ?? x.ToDate);
+
+                if (filterFromDate && (!rowFromKey || rowFromKey < filterFromDate)) return false;
+                if (filterToDate && (!rowToKey || rowToKey > filterToDate)) return false;
+
+                return true;
+            });
+        }
+
+        function render() {
+            const tbody = $('#tblTraining tbody');
+            tbody.empty();
+
+            const data = filtered();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                lastTotalPages = 1;
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="14" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            lastTotalPages = Math.ceil(total / pageSize);
+            if (currentPage > lastTotalPages) currentPage = lastTotalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            pageItems.forEach(function (r, i) {
+                const id = r.trainingInfoMasterId ?? r.TrainingInfoMasterId;
+                const title = r.trainingName ?? r.TrainingName ?? '';
+                const program = r.programName ?? r.ProgramName ?? '';
+                const team = r.trainingTeamName ?? r.TrainingTeamName ?? '';
+                const fromDate = r.fromDate ?? r.FromDate;
+                const toDate = r.toDate ?? r.ToDate;
+                const type = r.trainingType ?? r.TrainingType ?? '';
+                const firstApprover = r.firstApprover ?? r.FirstApprover ?? '';
+                const firstApproveDate = r.firstApproveDate ?? r.FirstApproveDate;
+                const secondApprover = r.secondApprover ?? r.SecondApprover ?? '';
+                const approveDate = r.approveDate ?? r.ApproveDate ?? r.secondApproveDate ?? r.SecondApproveDate;
+                const approvalStatus = r.approvalStatus ?? r.ApprovalStatus ?? 'Pending';
+                const returnRemarks = r.returnRemarks ?? r.ReturnRemarks ?? '';
+
+                const viewBtn = (canView === true || canView === 'true') ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewTraining(${Number(id)})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="View details">
+                        <i class="ri-eye-line"></i>
+                    </button>` : '';
+
+                const isCancelled = (approvalStatus || '').toLowerCase() === 'cancel' || (approvalStatus || '').toLowerCase() === 'cancelled';
+
+                let editBtn = '';
+                if (canEdit === true || canEdit === 'true') {
+                    if (isCancelled) {
+                        editBtn = `
+                            <button class="btn btn-sm btn-light text-muted me-1 epg-action-btn"
+                                    type="button"
+                                    disabled
+                                    data-bs-toggle="tooltip"
+                                    data-bs-trigger="hover"
+                                    data-bs-placement="top"
+                                    title="Cancelled training cannot be edited">
+                                <i class="ri-edit-line opacity-50"></i>
+                            </button>`;
+                    } else {
+                        editBtn = `
+                            <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="editRow(${Number(id)}, '${(approvalStatus || '').replace(/'/g, "\\'")}')"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-trigger="hover"
+                                    data-bs-placement="top"
+                                    title="Edit">
+                                <i class="ri-edit-line"></i>
+                            </button>`;
+                    }
+                }
+
+                let cancelBtn = '';
+                if ((canEdit === true || canEdit === 'true') && !isCancelled) {
+                    cancelBtn = `
+                        <button class="btn btn-sm btn-soft-danger me-1 epg-action-btn epg-cancel-btn"
+                                type="button"
+                                onclick="cancelTraining(${Number(id)}, '${(title || '').replace(/'/g, "\\'")}')"
+                                data-bs-toggle="tooltip"
+                                data-bs-trigger="hover"
+                                data-bs-placement="top"
+                                title="Cancel Training">
+                            <i class="ri-indeterminate-circle-line"></i>
+                        </button>`;
+                }
+
+                tbody.append(`
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(title)}</td>
+                        <td>${escapeHtml(program)}</td>
+                        <td>${formatDateDMY(fromDate)}</td>
+                        <td>${formatDateDMY(toDate)}</td>
+                        <td>${escapeHtml(team)}</td>
+                        <td><span class="badge bg-soft-primary text-primary border">${escapeHtml(type)}</span></td>
+                        <td>${escapeHtml(firstApprover)}</td>
+                        <td>${formatDateDMY(firstApproveDate)}</td>
+                        <td>${escapeHtml(secondApprover)}</td>
+                        <td>${formatDateDMY(approveDate)}</td>
+                        <td><span class="badge ${getApprovalBadgeClass(approvalStatus)}">${escapeHtml(approvalStatus)}</span></td>
+                        <td>${returnRemarks ? `<span class="text-danger small fw-medium" title="${escapeHtml(returnRemarks)}"><i class="ri-error-warning-line me-1"></i>${escapeHtml(returnRemarks)}</span>` : '<span class="text-muted">-</span>'}</td>
+                        <td class="text-center text-nowrap">${viewBtn}${editBtn}${cancelBtn}</td>
+                    </tr>
+                `);
+            });
+            pager(lastTotalPages);
+            initRowTooltips();
+        }
+
+        function pager(totalPages) {
+            $('#lblCurrentPage').text(currentPage);
+            $('#lblTotalPages').text(totalPages || 1);
+
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages || totalPages === 0);
+        }
+
+        function editRow(id, status) {
+            if (!id || isNaN(id)) return;
+            const s = (status || '').toLowerCase();
+            if (s === 'cancel' || s === 'cancelled') {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#ef4444',
+                    title: 'Cancelled Training',
+                    text: 'This training has been cancelled and cannot be edited.',
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+                return;
+            }
+            let url = '@Url.Action("TrainingEntry", "Training")' + '?id=' + encodeURIComponent(id);
+            if (status) {
+                url += '&status=' + encodeURIComponent(status);
+            }
+            window.location.href = url;
+        }
+
+        function cancelTraining(id, title) {
+            if (!id || isNaN(id)) return;
+
+            const name = title || 'this training';
+
+            Swal.fire({
+                title: 'Cancel Training?',
+                text: `Are you sure you want to cancel "${name}"? Once cancelled, it cannot be edited or processed.`,
+                icon: 'warning',
+                iconColor: '#ef4444',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Cancel',
+                cancelButtonText: 'No, Keep',
+                reverseButtons: true,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger w-xs me-2',
+                    cancelButton: 'btn btn-light w-xs'
+                },
+                confirmButtonClass: 'btn btn-danger w-xs me-2 mt-2',
+                cancelButtonClass: 'btn btn-light w-xs mt-2',
+                buttonsStyling: false
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                $.ajax({
+                    url: '@Url.Action("Cancel", "Training")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        trainingInfoMasterId: parseInt(id, 10),
+                        remarks: null
+                    })
+                }).done(function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Cancelled',
+                            text: res.message || 'Training cancelled successfully.',
+                            showConfirmButton: false,
+                            timer: 1200,
+                            timerProgressBar: true,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                        }).then(function () {
+                            loadTable();
+                        });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Failed',
+                            text: (res && res.message) ? res.message : 'Failed to cancel training.',
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        title: 'Error',
+                        text: 'Failed to communicate with server.',
+                        customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                    });
+                });
+            });
+        }
+
+        function viewTraining(id) {
+            if (!id) return;
+
+            $('#lblViewProgram').text('-');
+            $('#lblViewTeam').text('-');
+            $('#lblViewFromDate').text('-');
+            $('#lblViewToDate').text('-');
+            $('#lblViewType').text('-');
+            $('#lblViewVenue').text('-');
+            $('#lblViewRemarks').text('-');
+            $('#lblViewTotalAttended').text('0');
+
+            $('#lnkViewAttachment').hide().attr('href', 'javascript:void(0)');
+            $('#lblNoAttachment').show();
+
+            $('#tbodyViewTrainers').html('<tr><td colspan="3" class="text-center text-muted py-3">Loading...</td></tr>');
+            $('#tbodyViewCosts').html('<tr><td colspan="5" class="text-center text-muted py-3">Loading...</td></tr>');
+            $('#tbodyViewMaterials').html('<tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>');
+            $('#tbodyViewParticipants').html('<tr><td colspan="7" class="text-center text-muted py-3">Loading...</td></tr>');
+            $('#tbodyViewApprovalFlow').html('<tr><td colspan="3" class="text-center text-muted py-3">Loading...</td></tr>');
+            $('#tbodyViewAttendance').html('<tr><td colspan="8" class="text-center text-muted py-3">Loading...</td></tr>');
+
+            $.get('@Url.Action("GetByIdWithDetails", "Training")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire({ icon: 'error', title: 'Error', text: res?.message || 'Failed to load training details.' });
+                    return;
+                }
+
+                const m = res.data;
+
+                const title = (m.trainingName ?? m.TrainingName ?? '').trim();
+                const program = (m.programName ?? m.ProgramName ?? '').trim() || '-';
+                const team = (m.trainingTeamName ?? m.TrainingTeamName ?? '').trim() || '-';
+                const fromDate = m.fromDate ?? m.FromDate;
+                const toDate = m.toDate ?? m.ToDate;
+                const type = (m.trainingType ?? m.TrainingType ?? '').trim() || '-';
+                const venue = (m.venuAndAddress ?? m.VenuAndAddress ?? '').trim() || '-';
+                const remarks = (m.remarks ?? m.Remarks ?? '').trim() || '-';
+                const attended = parseInt(m.totalTrainingAttendedPerson ?? m.TotalTrainigAttendedPerson ?? 0) || 0;
+                const attachment = (m.attachment ?? m.Attachment ?? '');
+
+                // show title inside modal title if present
+                if (title) {
+                    $('.modal-title', '#trainingViewModal').html('<i class="ri-eye-line me-1"></i> Training Details <span class="text-muted">-</span> <span class="fw-semibold">' + escapeHtml(title) + '</span>');
+                } else {
+                    $('.modal-title', '#trainingViewModal').html('<i class="ri-eye-line me-1"></i> Training Details');
+                }
+
+                $('#lblViewProgram').text(program);
+                $('#lblViewTeam').text(team);
+                $('#lblViewFromDate').text(formatDateDMY(fromDate));
+                $('#lblViewToDate').text(formatDateDMY(toDate));
+                $('#lblViewType').text(type);
+                $('#lblViewVenue').text(venue);
+                $('#lblViewRemarks').text(remarks);
+                $('#lblViewTotalAttended').text(attended);
+
+                if (attachment && (attachment + '').trim().length > 0) {
+                    const href = attachment.startsWith('data:') ? attachment : ('data:application/octet-stream;base64,' + attachment);
+                    $('#lnkViewAttachment').show().attr('href', href).attr('target', '_blank');
+                    $('#lblNoAttachment').hide();
+                } else {
+                    $('#lnkViewAttachment').hide();
+                    $('#lblNoAttachment').show();
+                }
+
+                // Trainers
+                const trainers = m.trainers || m.Trainers || [];
+                const tbT = $('#tbodyViewTrainers');
+                tbT.empty();
+                if (!trainers.length) {
+                    tbT.append('<tr><td colspan="3" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    trainers.forEach(function (t, idx) {
+                        const name = t.trainerName ?? t.TrainerName ?? '';
+                        const ttype = t.trainerType ?? t.TrainerType ?? '';
+                        tbT.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(name)}</td>
+                                <td>${escapeHtml(ttype)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                // Costs
+                const costs = m.costs || m.Costs || [];
+                const tbC = $('#tbodyViewCosts');
+                tbC.empty();
+                let totalCost = 0;
+                if (!costs.length) {
+                    tbC.append('<tr><td colspan="5" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    costs.forEach(function (c, idx) {
+                        const pname = c.particularName ?? c.ParticularName ?? '';
+                        const cost = parseFloat(c.trainingCost ?? c.TrainingCost ?? 0) || 0;
+                        totalCost += cost;
+                        const desc = c.costDescription ?? c.CostDescription ?? '';
+                        const att = c.costAttachment ?? c.CostAttachment ?? '';
+                        const attHtml = att ? `<a href="${(att + '').startsWith('data:') ? att : ('data:application/octet-stream;base64,' + att)}" target="_blank">Open</a>` : '<span class="text-muted">-</span>';
+
+                        tbC.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(pname)}</td>
+                                <td class="text-end">${cost.toFixed(2)}</td>
+                                <td>${escapeHtml(desc)}</td>
+                                <td class="text-center">${attHtml}</td>
+                            </tr>
+                        `);
+                    });
+                }
+                $('#lblViewTotalCost').text(totalCost.toFixed(2));
+
+                // Materials
+                const mats = m.materials || m.Materials || [];
+                const tbM = $('#tbodyViewMaterials');
+                tbM.empty();
+                let totalQty = 0;
+                if (!mats.length) {
+                    tbM.append('<tr><td colspan="4" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    mats.forEach(function (mm, idx) {
+                        const p = mm.productName ?? mm.ProductName ?? '';
+                        const uom = mm.uom ?? mm.UOM ?? '';
+                        const qty = parseFloat(mm.materialQuantity ?? mm.MaterialQuantity ?? 0) || 0;
+                        totalQty += qty;
+                        tbM.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(p)}</td>
+                                <td>${escapeHtml(uom)}</td>
+                                <td class="text-end">${qty.toFixed(2)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+                $('#lblViewTotalMaterialItem').text(mats.length);
+                $('#lblViewTotalMaterialQty').text(totalQty.toFixed(2));
+
+                // Participants
+                const participants = m.participants || m.Participants || [];
+                const tbP = $('#tbodyViewParticipants');
+                tbP.empty();
+                if (!participants.length) {
+                    tbP.append('<tr><td colspan="7" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    participants.forEach(function (p, idx) {
+                        const name = p.providerName ?? p.ProviderName ?? '';
+                        const mobile = p.mobileNo ?? p.MobileNo ?? '';
+                        const program = p.programName ?? p.ProgramName ?? '';
+                        const thana = p.thanaName ?? p.ThanaName ?? '';
+                        const district = p.districtName ?? p.DistrictName ?? '';
+                        const division = p.divisionName ?? p.DivisionName ?? '';
+                        tbP.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(name)}</td>
+                                <td>${escapeHtml(mobile)}</td>
+                                <td>${escapeHtml(program)}</td>
+                                <td>${escapeHtml(thana)}</td>
+                                <td>${escapeHtml(district)}</td>
+                                <td>${escapeHtml(division)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                // Approval Flow
+                const approvals = m.approvalFlows || m.ApprovalFlows || [];
+                const tbF = $('#tbodyViewApprovalFlow');
+                tbF.empty();
+                if (!approvals.length) {
+                    tbF.append('<tr><td colspan="3" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    approvals.forEach(function (a, idx) {
+                        const step = a.step ?? a.Step ?? '';
+                        const user = a.userName ?? a.UserName ?? '';
+                        tbF.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(step)}</td>
+                                <td>${escapeHtml(user)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                // Attendance
+                const attendance = m.attendances || m.Attendances || [];
+                const tbA = $('#tbodyViewAttendance');
+                tbA.empty();
+                if (!attendance.length) {
+                    tbA.append('<tr><td colspan="8" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    const groups = new Map();
+                    attendance.forEach(function (a) {
+                        const key = toDateKey(a.attendanceDate ?? a.AttendanceDate) || 'unknown';
+                        if (!groups.has(key)) groups.set(key, []);
+                        groups.get(key).push(a);
+                    });
+
+                    const dateKeys = Array.from(groups.keys()).filter(k => k !== 'unknown').sort();
+                    if (groups.has('unknown')) dateKeys.push('unknown');
+
+                    let sl = 1;
+                    dateKeys.forEach(function (key) {
+                        const label = key === 'unknown' ? 'Unknown Date' : formatDateDMY(key);
+                        tbA.append(`
+                            <tr class="table-light">
+                                <td colspan="8" class="fw-semibold">Attendance Date: ${escapeHtml(label)}</td>
+                            </tr>
+                        `);
+
+                        const items = groups.get(key) || [];
+                        items.forEach(function (a) {
+                            const name = a.providerName ?? a.ProviderName ?? '';
+                            const mobile = a.mobileNo ?? a.MobileNo ?? '';
+                            const address = a.presentAddress ?? a.PresentAddress ?? '';
+                            const thana = a.thanaName ?? a.ThanaName ?? '';
+                            const district = a.districtName ?? a.DistrictName ?? '';
+                            const division = a.divisionName ?? a.DivisionName ?? '';
+                            tbA.append(`
+                                <tr>
+                                    <td>${sl++}</td>
+                                    <td></td>
+                                    <td>${escapeHtml(name)}</td>
+                                    <td>${escapeHtml(mobile)}</td>
+                                    <td>${escapeHtml(address)}</td>
+                                    <td>${escapeHtml(thana)}</td>
+                                    <td>${escapeHtml(district)}</td>
+                                    <td>${escapeHtml(division)}</td>
+                                </tr>
+                            `);
+                        });
+                    });
+                }
+
+                const modalEl = document.getElementById('trainingViewModal');
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            });
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Delete this training entry?',
+                text: 'This will permanently delete the record.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting.',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.post('@Url.Action("Delete", "Training")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Deleted successfully.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-primary rounded-pill px-4' }
+                        }).then(() => loadData());
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: res?.message || 'Delete failed.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                });
+            });
+        }
+
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const tooltipElements =
+                [].slice.call(document.querySelectorAll('#tblTraining [data-bs-toggle="tooltip"]'));
+
+            tooltipElements.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            tooltipElements.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function getApprovalBadgeClass(status) {
+            const s = (status || '').toLowerCase();
+            if (s === 'approved') return 'bg-soft-success text-success border';
+            if (s === 'rejected' || s === 'cancel' || s === 'cancelled' || s === 'returned') return 'bg-soft-danger text-danger border';
+            if (s === 'pending') return 'bg-soft-warning text-warning border';
+            return 'bg-soft-secondary text-secondary border';
+        }
+
+        function formatDateDMY(val) {
+            if (!val) return '';
+
+            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+                const y = val.substring(0, 4);
+                const m = val.substring(5, 7);
+                const d = val.substring(8, 10);
+                return d + '-' + m + '-' + y;
+            }
+
+            const dObj = new Date(val);
+            if (isNaN(dObj.getTime())) return '';
+            const dd = ('0' + dObj.getDate()).slice(-2);
+            const mm = ('0' + (dObj.getMonth() + 1)).slice(-2);
+            const yyyy = dObj.getFullYear();
+            return dd + '-' + mm + '-' + yyyy;
+        }
+
+        function toDateKey(val) {
+            if (!val) return '';
+            if (typeof val === 'string') {
+                if (/^\d{4}-\d{2}-\d{2}/.test(val)) return val.substring(0, 10);
+                if (/^\d{2}-\d{2}-\d{4}/.test(val)) {
+                    const parts = val.split('-');
+                    return parts[2] + '-' + parts[1] + '-' + parts[0];
+                }
+            }
+
+            const dObj = new Date(val);
+            if (isNaN(dObj.getTime())) return '';
+            return dObj.toISOString().substring(0, 10);
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const data = filtered();
+            if (!data || !data.length) {
+                if (typeof Swal !== 'undefined') {
+                    Swal.fire({
+                        icon: 'info',
+                        title: 'No Data',
+                        text: 'No records available to export.'
+                    });
+                } else {
+                    alert('No records available to export.');
+                }
+                return;
+            }
+
+            const headers = [
+                'SL',
+                'Training Title',
+                'Program',
+                'From Date',
+                'To Date',
+                'Training Team',
+                'Training Type',
+                'First Approver',
+                'First Approve Date',
+                'Second Approver',
+                'Approve Date',
+                'Approval Status',
+                'Return Remarks',
+                'Venue & Address',
+                'Remarks'
+            ];
+
+            const lines = [];
+            lines.push(headers.map(csvEscape).join(','));
+
+            data.forEach(function (r, idx) {
+                const row = [
+                    idx + 1,
+                    r.trainingName ?? r.TrainingName ?? '',
+                    r.programName ?? r.ProgramName ?? '',
+                    formatDateDMY(r.fromDate ?? r.FromDate),
+                    formatDateDMY(r.toDate ?? r.ToDate),
+                    r.trainingTeamName ?? r.TrainingTeamName ?? '',
+                    r.trainingType ?? r.TrainingType ?? '',
+                    r.firstApprover ?? r.FirstApprover ?? '',
+                    formatDateDMY(r.firstApproveDate ?? r.FirstApproveDate),
+                    r.secondApprover ?? r.SecondApprover ?? '',
+                    formatDateDMY(r.approveDate ?? r.ApproveDate ?? r.secondApproveDate ?? r.SecondApproveDate),
+                    r.approvalStatus ?? r.ApprovalStatus ?? 'Pending',
+                    r.returnRemarks ?? r.ReturnRemarks ?? '',
+                    r.venuAndAddress ?? r.VenuAndAddress ?? '',
+                    r.remarks ?? r.Remarks ?? ''
+                ];
+                lines.push(row.map(csvEscape).join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'TrainingList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

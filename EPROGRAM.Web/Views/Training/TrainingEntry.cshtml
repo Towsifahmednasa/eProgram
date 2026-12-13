@@ -1,0 +1,1940 @@
+@{
+    ViewBag.Title = "Training Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.TrainingInfoMasterId as int?;
+}
+
+<style>
+    .training-section-title {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #3f51b5;
+        letter-spacing: 0.2px;
+    }
+
+    #tblCosts .form-control-sm,
+    #tblCosts .form-select-sm {
+        height: 32px;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    #tblCosts .cost-file {
+        height: 32px;
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    #tblCosts .cost-file-hint {
+        margin-top: 2px;
+        line-height: 1.1;
+    }
+
+    .participant-table-wrap {
+        max-height: 420px;
+        overflow-y: auto;
+    }
+
+        .participant-table-wrap thead th {
+            position: sticky;
+            top: 0;
+            z-index: 2;
+        }
+
+    .participant-filter-card .form-select-sm,
+    .participant-filter-card .form-control-sm {
+        height: 32px;
+    }
+
+    .participant-filter-card .input-group-text {
+        padding-top: 0.25rem;
+        padding-bottom: 0.25rem;
+    }
+
+    .approval-flow-card .form-select-sm,
+    .approval-flow-card .form-control-sm {
+        height: 32px;
+    }
+
+    .approval-flow-card .btn {
+        height: 32px;
+    }
+
+    /* ===== FIX: Select2 dropdown overlay + width ===== */
+    .select2-container {
+        width: 100% !important;
+    }
+
+    .select2-dropdown {
+        z-index: 9999 !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        z-index: 2;
+    }
+
+    /* ===== Compact PO/FO Dropdown ===== */
+    .pofo-select {
+        height: 28px !important;
+        font-size: 0.8125rem !important;
+        padding-top: 0.15rem !important;
+        padding-bottom: 0.15rem !important;
+        padding-left: 0.45rem !important;
+        border-color: #cbd5e1 !important;
+        border-radius: 0.375rem !important;
+        line-height: 1.25 !important;
+        color: #1e293b !important;
+    }
+
+    .pofo-select:focus {
+        border-color: #3b82f6 !important;
+        box-shadow: 0 0 0 0.15rem rgba(59, 130, 246, 0.15) !important;
+    }
+
+    .pofo-apply-select {
+        height: 32px !important;
+        font-size: 0.8125rem !important;
+    }
+
+    .pofo-disabled {
+        background-color: #f8fafc !important;
+        border-color: #e2e8f0 !important;
+        color: #94a3b8 !important;
+        cursor: not-allowed !important;
+        opacity: 0.75 !important;
+        pointer-events: auto !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-11 col-xl-10">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Training</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing training entry." : "Create a new training entry.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("TrainingList", "Training")" class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnTrainingInfoMasterId" value="@editId.GetValueOrDefault()" />
+                <input type="hidden" id="hdnMasterAttachment" value="" />
+
+                <!-- Header -->
+                <div class="row g-3">
+                    <!-- Training Title -->
+                    <div class="col-md-12">
+                        <label class="form-label fw-semibold" for="txtTrainingTitle">Training Title</label>
+                        <input id="txtTrainingTitle" type="text" class="form-control rounded-3" placeholder="Training title..." />
+                    </div>
+
+                    <!-- Venue (full width) -->
+                    <div class="col-md-12">
+                        <label class="form-label fw-semibold" for="txtVenue">Venue & Address</label>
+                        <input id="txtVenue" type="text" class="form-control rounded-3" placeholder="Venue & Address..." />
+                    </div>
+
+                    <!-- Program under venue -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlProgram">
+                            Program Name <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlProgram" class="form-select rounded-3 select2">
+                            <option value="">-- Select Program --</option>
+                        </select>
+                    </div>
+
+                    <!-- From + To same line -->
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" for="txtFromDate">
+                            From Date <span class="text-danger">*</span>
+                        </label>
+                        <input id="txtFromDate" type="date" class="form-control rounded-3" />
+                    </div>
+
+                    <div class="col-md-3">
+                        <label class="form-label fw-semibold" for="txtToDate">
+                            To Date <span class="text-danger">*</span>
+                        </label>
+                        <input id="txtToDate" type="date" class="form-control rounded-3" />
+                    </div>
+
+                    <!-- Training Team under dates + Training Type on the right -->
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlTrainingTeam">
+                            Select Training Team <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlTrainingTeam" class="form-select rounded-3 select2">
+                            <option value="">-- Select Training Team --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">
+                            Training Type <span class="text-danger">*</span>
+                        </label>
+                        <div class="d-flex gap-4 pt-1">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="trainingType" id="rdBasic" value="Basic" checked>
+                                <label class="form-check-label" for="rdBasic">Basic</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="trainingType" id="rdRefresher" value="Refresher">
+                                <label class="form-check-label" for="rdRefresher">Refresher</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Add Trainer -->
+                <div class="mb-3">
+                    <h6 class="mb-2 training-section-title">Add Trainer</h6>
+
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-7">
+                            <label class="form-label fw-semibold" for="txtTrainerName">Trainer Name</label>
+                            <input id="txtTrainerName" type="text" class="form-control rounded-3" placeholder="Trainer name..." />
+                        </div>
+
+                        <div class="col-md-3">
+                            <label class="form-label fw-semibold d-block">Trainer Type</label>
+                            <div class="d-flex gap-3 pt-1">
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="trainerTypeInput" id="rdInternal" value="Internal" checked>
+                                    <label class="form-check-label" for="rdInternal">Internal</label>
+                                </div>
+                                <div class="form-check">
+                                    <input class="form-check-input" type="radio" name="trainerTypeInput" id="rdExternal" value="External">
+                                    <label class="form-check-label" for="rdExternal">External</label>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-md-2 text-md-end">
+                            <button type="button" id="btnAddTrainer" class="btn btn-primary rounded-3 w-100">
+                                <i class="ri-add-line me-1"></i> Add
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border mt-3">
+                        <table class="table table-sm align-middle mb-0" id="tblTrainers">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:60px;">SL</th>
+                                    <th>Trainer Name</th>
+                                    <th style="width:180px;">Trainer Type</th>
+                                    <th style="width:90px;" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyTrainers"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Cost Entry -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 training-section-title">Cost Entry (Optional)</h6>
+                        <button type="button" id="btnAddCostRow" class="btn btn-sm btn-soft-primary">
+                            <i class="ri-add-line me-1"></i> Add Row
+                        </button>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border">
+                        <table class="table table-sm align-middle mb-0" id="tblCosts">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:60px;">SL</th>
+                                    <th style="width:240px;">Particular Name</th>
+                                    <th style="width:160px;">Value</th>
+                                    <th style="width:240px;">Attachments</th>
+                                    <th>Descriptions</th>
+                                    <th style="width:90px;" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyCosts"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Material List -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 training-section-title">Material List (Optional) @* (Consumption-only) *@</h6>
+                        <button type="button" id="btnAddMaterialRow" class="btn btn-sm btn-soft-primary">
+                            <i class="ri-add-line me-1"></i> Add Row
+                        </button>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border">
+                        <table class="table table-sm align-middle mb-0" id="tblMaterials">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:60px;">SL</th>
+                                    <th>Product</th>
+                                    <th style="width:180px;">UOM</th>
+                                    <th style="width:160px;">Qty</th>
+                                    <th style="width:90px;" class="text-center">Action</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyMaterials"></tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Participant List -->
+                <div class="mb-3">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <h6 class="mb-0 training-section-title">Participant List</h6>
+                        <small class="text-muted">Select provider(s) to include in this training.</small>
+                    </div>
+
+                    <div class="border rounded-3 p-3 mb-2 bg-light-subtle participant-filter-card">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-3">
+                                <label class="form-label mb-1 small" for="ddlFilterProgram">Program</label>
+                                <select id="ddlFilterProgram" class="form-select form-select-sm select2">
+                                    <option value="0">All</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1 small" for="ddlFilterDivision">Division</label>
+                                <select id="ddlFilterDivision" class="form-select form-select-sm select2">
+                                    <option value="0">All</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1 small" for="ddlFilterDistrict">District</label>
+                                <select id="ddlFilterDistrict" class="form-select form-select-sm select2">
+                                    <option value="0">All</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3">
+                                <label class="form-label mb-1 small" for="ddlFilterThana">Thana</label>
+                                <select id="ddlFilterThana" class="form-select form-select-sm select2">
+                                    <option value="0">All</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row g-2 align-items-center mb-2">
+                        <div class="col-md-5 col-lg-6">
+                            <div class="input-group input-group-sm participant-filter-card mb-0">
+                                <span class="input-group-text bg-light border-0">
+                                    <i class="ri-search-line"></i>
+                                </span>
+                                <input type="text"
+                                       id="txtParticipantSearch"
+                                       class="form-control border-0"
+                                       placeholder="Search by provider name, mobile, program, thana, district, division, enrolled person..." />
+                            </div>
+                        </div>
+                        <div class="col-md-7 col-lg-6">
+                            <div class="d-flex align-items-center justify-content-md-end gap-2 p-1 border rounded-3 bg-light-subtle">
+                                <label class="form-label mb-0 small text-nowrap text-secondary fw-semibold" for="ddlApplyAllPoFo">Apply to all participants:</label>
+                                <select id="ddlApplyAllPoFo" class="form-select form-select-sm pofo-apply-select" style="max-width: 220px;">
+                                    <option value="">-- Select Officer --</option>
+                                </select>
+                                <button type="button" id="btnApplyPoFoToAll" class="btn btn-sm btn-outline-primary text-nowrap px-3" style="height: 32px;">
+                                    Apply
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="table-responsive rounded-3 border participant-table-wrap">
+                        <table class="table table-sm align-middle mb-0" id="tblParticipants">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width:40px;" class="text-center">
+                                        <input type="checkbox" class="form-check-input" id="chkSelectAllProviders" />
+                                    </th>
+                                    <th style="width:50px;">SL</th>
+                                    <th>Provider Name</th>
+                                    <th style="width:120px;">Mobile</th>
+                                    <th style="width:130px;">Program</th>
+                                    <th style="width:120px;">Thana</th>
+                                    <th style="width:120px;">District</th>
+                                    <th style="width:120px;">Division</th>
+                                    <th style="width:140px;">Enrolled Person</th>
+                                    <th style="width:230px;" class="text-primary bg-primary-subtle">
+                                        <i class="ri-user-shared-line me-1"></i> Proposed PO/FO
+                                    </th>
+                                </tr>
+                            </thead>
+                            <tbody id="tbodyParticipants">
+                                <tr>
+                                    <td colspan="10" class="text-center text-muted py-3">Loading...</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <!-- Master Attachment + Remarks + Total -->
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileMasterAttachment">Attachment</label>
+                        <input id="fileMasterAttachment" type="file" class="form-control rounded-3" accept="image/*" />
+                        <div class="small mt-1" id="lblMasterAttachmentHint"></div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtRemarks">Remarks</label>
+                        <input id="txtRemarks" type="text" class="form-control rounded-3" placeholder="Remarks..." />
+                    </div>
+
+                    <input id="txtTotalAttended" type="hidden" value="0" />
+                </div>
+
+                <!-- Approval Flow -->
+                <div class="mt-4 approval-flow-card">
+                    <h6 class="mb-2 training-section-title">Approval Flow</h6>
+                    <small class="text-muted d-block mb-2">Build your approval steps (1-2) with responsible users.</small>
+
+                    <div class="border rounded-3 p-3 bg-light-subtle">
+                        <div class="row g-2 align-items-end">
+                            <div class="col-md-4">
+                                <label class="form-label mb-1 small" for="ddlApprovalStep">Step (1-2)</label>
+                                <select id="ddlApprovalStep" class="form-select form-select-sm select2">
+                                    <option value="">Select step</option>
+                                    <option value="1">1</option>
+                                    <option value="2">2</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label mb-1 small" for="ddlApprovalUser">User</label>
+                                <select id="ddlApprovalUser" class="form-select form-select-sm select2">
+                                    <option value="">Select user</option>
+                                </select>
+                            </div>
+                            <div class="col-md-3 text-md-end">
+                                <button type="button" id="btnAddApprovalFlow" class="btn btn-primary w-100">
+                                    <i class="ri-add-line me-1"></i> Add
+                                </button>
+                            </div>
+                        </div>
+
+                        <div class="table-responsive rounded-3 border mt-3">
+                            <table class="table table-sm align-middle mb-0" id="tblApprovalFlow">
+                                <thead class="table-light">
+                                    <tr>
+                                        <th style="width:60px;">SL</th>
+                                        <th style="width:120px;">Step</th>
+                                        <th>User</th>
+                                        <th style="width:90px;" class="text-center">Action</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="tbodyApprovalFlow">
+                                    <tr>
+                                        <td colspan="4" class="text-center text-muted py-3">No approval steps added.</td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2 mt-4">
+                    <button type="button" id="btnClear" class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-refresh-line me-1"></i> Clear
+                    </button>
+                    <button type="button" id="btnSave" class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    @* IMPORTANT: jQuery এখানে রাখবেন না যদি Layout এ already থাকে *@
+    @* <script src="~/assets/libs/jquery/jquery.min.js"></script> *@
+
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let programDDL = [];
+        let teamDDL = [];
+        let costParticularDDL = [];
+        let productDDL = [];
+        let providerList = [];
+        let selectedProviderIds = [];
+        let participantProgramDDL = [];
+        let approvalUserList = [];
+        let approvalFlowList = [];
+        let existingParticipantDetails = [];
+        let existingApprovalDetails = [];
+        let poFoUserList = [];
+        let participantPoFoMap = {};
+        let participantSearch = '';
+        let filterProgramId = 0;
+        let filterDivisionId = 0;
+        let filterDistrictId = 0;
+        let filterThanaId = 0;
+
+        $(function () {
+            window._isLoadingTraining = false;
+            window._suppressProgramChange = false;
+            window._programChangedManually = false;
+
+            const id = parseInt($('#hdnTrainingInfoMasterId').val() || '0');
+            const urlParams = new URLSearchParams(window.location.search);
+            const statusParam = (urlParams.get('status') || '').toLowerCase();
+            window._currentApprovalStatus = statusParam;
+
+            if (statusParam === 'cancel' || statusParam === 'cancelled') {
+                $('#btnSave').prop('disabled', true).addClass('d-none');
+                $('#entryMessage').html('<div class="alert alert-danger py-2 px-3 mb-3"><i class="ri-indeterminate-circle-line me-1"></i> This training has been <strong>Cancelled</strong> and cannot be edited.</div>');
+            } else if (statusParam === 'returned') {
+                $('#btnSave').html('<i class="ri-send-plane-fill me-1"></i> Re-submit');
+            } else if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+            } else {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Save');
+            }
+
+            initSelect2All();
+
+            // ===== FIX: Delegate dynamic events (Cost/Material dropdown + file) =====
+            bindDelegatedEvents();
+
+            loadParticipantFilterPrograms();
+            loadParticipantFilterDivisions();
+            loadApprovalUsers();
+
+            loadPrograms(() => {
+                loadTrainingTeams(() => {
+                    loadCostParticulars(() => {
+                        loadProductsFromStockIn(() => {
+                            if (id > 0) loadTraining(id);
+                            else {
+                                loadPoFoUsers(0);
+                                loadProviderList(getSelectedTrainingType(), () => {
+                                    resetForm();
+                                });
+                            }
+                        });
+                    });
+                });
+            });
+
+            $('#btnAddTrainer').on('click', addTrainerFromInput);
+            $('#btnAddCostRow').on('click', () => addCostRow());
+            $('#btnAddMaterialRow').on('click', () => addMaterialRow());
+            $('#chkSelectAllProviders').on('change', toggleSelectAllProviders);
+            $(document).on('change', '.chk-provider', onProviderCheckChange);
+
+            // Intercept attempts to interact with PO/FO controls when Program is not selected
+            $(document).on('mousedown click', '#ddlApplyAllPoFo, #btnApplyPoFoToAll, .pofo-select', function (e) {
+                if (!isProgramSelected()) {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    $(this).blur();
+                    checkProgramSelectedOrWarn();
+                    return false;
+                }
+            });
+
+            $(document).on('keydown', '#ddlApplyAllPoFo, #btnApplyPoFoToAll, .pofo-select', function (e) {
+                if (!isProgramSelected() && e.key !== 'Tab') {
+                    e.preventDefault();
+                    e.stopImmediatePropagation();
+                    $(this).blur();
+                    checkProgramSelectedOrWarn();
+                    return false;
+                }
+            });
+
+            // PO/FO Apply to all and row change
+                        $('#btnApplyPoFoToAll').on('click', applyPoFoToAll);
+            $(document).on('change', '.pofo-select', onPoFoSelectChange);
+
+            $('input[name="trainingType"]').on('change', function () {
+                selectedProviderIds = [];
+                resetParticipantFilters();
+                loadProviderList(getSelectedTrainingType());
+            });
+
+            $('#btnClear').on('click', function () {
+                const tid = parseInt($('#hdnTrainingInfoMasterId').val() || '0');
+                if (tid > 0) loadTraining(tid);
+                else resetForm();
+            });
+
+            $('#btnAddApprovalFlow').on('click', addApprovalFlowRow);
+
+            $('#ddlProgram').on('change', function () {
+                if (window._isLoadingTraining || window._suppressProgramChange) {
+                    return;
+                }
+                window._programChangedManually = true;
+                loadApprovalUsers();
+                const progId = parseInt($(this).val() || '0');
+                if (progId > 0) {
+                    loadPoFoUsers(progId);
+                } else {
+                    poFoUserList = [];
+                    refreshPoFoDropdowns();
+                }
+                updatePoFoControlState();
+            });
+
+            updatePoFoControlState();
+
+            $('#txtParticipantSearch').on('keyup', function () {
+                participantSearch = ($(this).val() || '').toLowerCase();
+                renderParticipantTable();
+            });
+
+            $('#ddlFilterProgram').on('change', function () {
+                filterProgramId = parseInt($(this).val() || '0');
+                renderParticipantTable();
+            });
+
+            $('#ddlFilterDivision').on('change', function () {
+                filterDivisionId = parseInt($(this).val() || '0');
+                filterDistrictId = 0;
+                filterThanaId = 0;
+                resetParticipantFilterDistricts();
+                resetParticipantFilterThanas();
+
+                if (filterDivisionId > 0) {
+                    loadParticipantFilterDistricts(filterDivisionId, renderParticipantTable);
+                } else {
+                    renderParticipantTable();
+                }
+            });
+
+            $('#ddlFilterDistrict').on('change', function () {
+                filterDistrictId = parseInt($(this).val() || '0');
+                filterThanaId = 0;
+                resetParticipantFilterThanas();
+
+                if (filterDistrictId > 0) {
+                    loadParticipantFilterThanas(filterDistrictId, renderParticipantTable);
+                } else {
+                    renderParticipantTable();
+                }
+            });
+
+            $('#ddlFilterThana').on('change', function () {
+                filterThanaId = parseInt($(this).val() || '0');
+                renderParticipantTable();
+            });
+
+            $('#btnSave').on('click', saveTraining);
+
+            // master attachment -> base64 store
+            $('#fileMasterAttachment').on('change', function () {
+                const f = this.files && this.files[0];
+                if (!f) { $('#hdnMasterAttachment').val(''); $('#lblMasterAttachmentHint').html(''); return; }
+                fileToBase64(f, function (b64) {
+                    $('#hdnMasterAttachment').val(b64);
+                    $('#lblMasterAttachmentHint').html(`<span class="text-muted">Selected: </span>${escapeHtml(f.name)}`);
+                });
+            });
+        });
+
+        // ================= FIX: delegated events for dynamic rows =================
+        function bindDelegatedEvents() {
+
+            // Cost particular -> auto fill value
+            $(document).off('change', '#tbodyCosts .ddl-particular').on('change', '#tbodyCosts .ddl-particular', function () {
+                const pid = parseInt($(this).val() || '0');
+                const $tr = $(this).closest('tr');
+                const p = (costParticularDDL || []).find(x => parseInt(x.particularId ?? x.ParticularId) === pid);
+                if (!p) return;
+
+                const def = (p.defaultCost ?? p.DefaultCost ?? p.trainingCost ?? p.TrainingCost ?? p.cost ?? p.Cost ?? 0);
+                $tr.find('.cost-val').val(def || 0);
+            });
+
+            // Cost file -> base64
+            $(document).off('change', '#tbodyCosts .cost-file').on('change', '#tbodyCosts .cost-file', function () {
+                const f = this.files && this.files[0];
+                const $tr = $(this).closest('tr');
+                if (!f) { $tr.find('.cost-attachment').val(''); $tr.find('.cost-file-hint').text(''); return; }
+
+                fileToBase64(f, function (b64) {
+                    $tr.find('.cost-attachment').val(b64);
+                    $tr.find('.cost-file-hint').text('Selected: ' + f.name);
+                });
+            });
+
+            // Material product -> fill UOM
+            $(document).off('change', '#tbodyMaterials .ddl-product').on('change', '#tbodyMaterials .ddl-product', function () {
+                const pid = parseInt($(this).val() || '0');
+                const $tr = $(this).closest('tr');
+
+                const p = (productDDL || []).find(x => parseInt(x.productId ?? x.ProductId) === pid);
+                if (!p) {
+                    $tr.find('.uom-id').val('');
+                    $tr.find('.uom-text').val('');
+                    return;
+                }
+                $tr.find('.uom-id').val(p.uomId ?? p.UOMId ?? '');
+                $tr.find('.uom-text').val(p.uom ?? p.UOM ?? '');
+            });
+        }
+
+        // ---------------- DDL loaders ----------------
+        function loadPrograms(cb) {
+            $.get('@Url.Action("GetProgramDDL", "Training")', function (res) {
+                const ddl = $('#ddlProgram');
+                ddl.empty().append('<option value="">-- Select Program --</option>');
+
+                if (res && res.success) {
+                    programDDL = res.data || [];
+                    programDDL.forEach(x => ddl.append(`<option value="${x.programId ?? x.ProgramId}">${escapeHtml(x.programName ?? x.ProgramName)}</option>`));
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load program list.');
+                }
+
+                initSelect2For(ddl, '-- Select Program --');
+                if (cb) cb();
+            });
+        }
+
+        function loadTrainingTeams(cb) {
+            $.get('@Url.Action("GetTrainingTeamDDL", "Training")', function (res) {
+                const ddl = $('#ddlTrainingTeam');
+                ddl.empty().append('<option value="">-- Select Training Team --</option>');
+
+                if (res && res.success) {
+                    teamDDL = res.data || [];
+                    teamDDL.forEach(x => ddl.append(`<option value="${x.trainingTeamMasterId ?? x.TrainingTeamMasterId}">${escapeHtml(x.trainingName ?? x.TrainingName)}</option>`));
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load training team list.');
+                }
+
+                initSelect2For(ddl, '-- Select Training Team --');
+                if (cb) cb();
+            });
+        }
+
+        function loadCostParticulars(cb) {
+            $.get('@Url.Action("GetCostParticularDDL", "Training")', function (res) {
+                if (res && res.success) costParticularDDL = res.data || [];
+                else costParticularDDL = [];
+
+                refreshCostParticularOptions();
+                if (cb) cb();
+            });
+        }
+
+        function loadProductsFromStockIn(cb) {
+            $.get('@Url.Action("GetProductDDL", "StockIn")', function (res) {
+                if (!res || !res.success) {
+                    $.get('@Url.Action("GetProductDDL", "Training")', function (res2) {
+                        productDDL = (res2 && res2.success) ? (res2.data || []) : [];
+                        refreshProductOptions();
+                        if (cb) cb();
+                    });
+                    return;
+                }
+                productDDL = res.data || [];
+                refreshProductOptions();
+                if (cb) cb();
+            });
+        }
+
+        function loadProviderList(trainingType, cb) {
+            $.get('@Url.Action("GetProviderTrainingList", "Training")', { trainingType: trainingType }, function (res) {
+                if (res && res.success) providerList = res.data || [];
+                else providerList = [];
+                renderParticipantTable();
+                if (cb) cb();
+            });
+        }
+
+        function loadApprovalUsers(cb) {
+            const ddl = $('#ddlApprovalUser');
+            ddl.empty().append('<option value="">Select user</option>');
+
+            return $.get('@Url.Action("GetTrainingEntryProgramWiseUserDropdown", "Training")', function (res) {
+                if (res && res.success) {
+                    approvalUserList = res.data || [];
+                    approvalUserList.forEach(u => {
+                        const id = u.userId ?? u.UserId ?? 0;
+                        const name = u.userName || u.UserName || 'User';
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+
+                    // If approval flow is already loaded (e.g. Edit mode), enrich userText if missing and NEVER wipe
+                    if (approvalFlowList && approvalFlowList.length > 0) {
+                        let updated = false;
+                        approvalFlowList.forEach(item => {
+                            if (!item.userText) {
+                                item.userText = getApprovalUserText(item.userId);
+                                updated = true;
+                            }
+                        });
+                        if (updated) {
+                            renderApprovalFlowTable();
+                        }
+                    } else {
+                        autoPopulateApprovalFlow();
+                    }
+                }
+                initSelect2For(ddl, 'Select user');
+                if (typeof cb === 'function') cb();
+            });
+        }
+
+        function autoPopulateApprovalFlow() {
+            const masterId = parseInt($('#hdnTrainingInfoMasterId').val() || '0');
+            // If in edit mode, or training is currently loading, or approvalFlowList is already present, never wipe!
+            if (masterId > 0 || window._isLoadingTraining || (approvalFlowList && approvalFlowList.length > 0)) {
+                return;
+            }
+
+            approvalFlowList = [];
+            (approvalUserList || []).forEach(u => {
+                const step = parseInt(u.step ?? u.Step ?? 0);
+                const userId = parseInt(u.userId ?? u.UserId ?? 0);
+                if (step > 0 && userId > 0) {
+                    const userText = getApprovalUserText(userId);
+                    if (!approvalFlowList.some(x => x.step === step)) {
+                        approvalFlowList.push({ step: step, userId: userId, userText: userText });
+                    }
+                }
+            });
+
+            approvalFlowList.sort((a, b) => a.step - b.step);
+            renderApprovalFlowTable();
+        }
+
+        // ---------------- PO/FO User Loaders & Validation ----------------
+        function isProgramSelected() {
+            return parseInt($('#ddlProgram').val() || '0') > 0;
+        }
+
+        function checkProgramSelectedOrWarn() {
+            if (!isProgramSelected()) {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f59e0b',
+                    title: 'Please select Program Name first!',
+                    timer: 1000,
+                    timerProgressBar: true,
+                    showConfirmButton: false,
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+                return false;
+            }
+            return true;
+        }
+
+        function updatePoFoControlState() {
+            const hasProgram = isProgramSelected();
+            if (hasProgram) {
+                $('#ddlApplyAllPoFo').removeClass('pofo-disabled');
+                $('#btnApplyPoFoToAll').removeClass('pofo-disabled');
+                $('.pofo-select').removeClass('pofo-disabled');
+            } else {
+                $('#ddlApplyAllPoFo').addClass('pofo-disabled');
+                $('#btnApplyPoFoToAll').addClass('pofo-disabled');
+                $('.pofo-select').addClass('pofo-disabled');
+            }
+        }
+
+        function loadPoFoUsers(programId, cb) {
+            const pid = parseInt(programId || '0');
+            if (pid <= 0) {
+                poFoUserList = [];
+                refreshPoFoDropdowns();
+                updatePoFoControlState();
+                if (typeof cb === 'function') cb();
+                return;
+            }
+
+            $.get('@Url.Action("GetPoFoUserDDL", "Training")', { programId: pid }, function (res) {
+                if (res && res.success) {
+                    poFoUserList = res.data || [];
+                } else {
+                    poFoUserList = [];
+                }
+                refreshPoFoDropdowns();
+                updatePoFoControlState();
+                if (typeof cb === 'function') cb();
+            });
+        }
+
+        function refreshPoFoDropdowns() {
+            // refresh top "apply to all" select
+            const $allDdl = $('#ddlApplyAllPoFo');
+            const currentAll = $allDdl.val() || '';
+            $allDdl.empty().append('<option value="">-- Select Officer --</option>');
+            (poFoUserList || []).forEach(function (u) {
+                const id = u.userId ?? u.UserId;
+                const name = u.userName ?? u.UserName ?? '';
+                const sel = (parseInt(currentAll || '0') === parseInt(id)) ? 'selected' : '';
+                $allDdl.append(`<option value="${id}" ${sel}>${escapeHtml(name)}</option>`);
+            });
+
+            // refresh all row selects in participant table
+            $('#tbodyParticipants .pofo-select').each(function () {
+                const $sel = $(this);
+                const pid = parseInt($sel.data('id') || '0');
+                const curVal = participantPoFoMap[pid] || $sel.val() || '';
+                $sel.empty().append('<option value="">-- Select Officer --</option>' + buildPoFoOptions(curVal));
+                if (curVal) $sel.val(curVal);
+            });
+
+            updatePoFoControlState();
+        }
+
+        function buildPoFoOptions(selectedId) {
+            let html = '';
+            (poFoUserList || []).forEach(function (u) {
+                const id = (u.userId ?? u.UserId);
+                const name = (u.userName ?? u.UserName ?? '');
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                html += `<option value="${id}" ${sel}>${escapeHtml(name)}</option>`;
+            });
+            return html;
+        }
+
+        function applyPoFoToAll() {
+            if (!checkProgramSelectedOrWarn()) return;
+
+            const selectedOfficer = parseInt($('#ddlApplyAllPoFo').val() || '0');
+            if (!selectedOfficer) {
+                warn('Please select an officer from the dropdown first.');
+                return;
+            }
+
+            // Assign to all providers in list
+            (providerList || []).forEach(function (p) {
+                const pid = parseInt(p.providerId ?? p.ProviderId ?? '0');
+                if (pid > 0) {
+                    participantPoFoMap[pid] = selectedOfficer;
+                }
+            });
+
+            // Update visible rows in table
+            $('#tbodyParticipants .pofo-select').val(selectedOfficer);
+
+            Swal.fire({
+                icon: 'success',
+                iconColor: '#22c55e',
+                title: 'Applied',
+                text: 'Selected officer applied to all participants.',
+                timer: 900,
+                showConfirmButton: false,
+                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+            });
+        }
+
+                function onPoFoSelectChange() {
+            if (!checkProgramSelectedOrWarn()) {
+                $(this).val('');
+                return;
+            }
+            const pid = parseInt($(this).data('id') || '0');
+            const val = parseInt($(this).val() || '0');
+            if (pid > 0) {
+                if (val > 0) participantPoFoMap[pid] = val;
+                else delete participantPoFoMap[pid];
+            }
+        }
+
+        function loadParticipantFilterPrograms(cb) {
+            $.get('@Url.Action("GetProgramDDL", "Network")', function (res) {
+                const ddl = $('#ddlFilterProgram');
+                ddl.empty().append('<option value="0">All</option>');
+
+                if (res && res.success) {
+                    participantProgramDDL = res.data || [];
+                    participantProgramDDL.forEach(function (x) {
+                        const id = x.programId ?? x.ProgramId;
+                        const name = x.programName ?? x.ProgramName;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                } else {
+                    participantProgramDDL = [];
+                }
+
+                initSelect2For(ddl, 'All');
+                if (cb) cb();
+            });
+        }
+
+        function loadParticipantFilterDivisions(cb) {
+            $.get('@Url.Action("DivisionGet_DDL", "GeoDistrict")', function (res) {
+                const ddl = $('#ddlFilterDivision');
+                ddl.empty().append('<option value="0">All</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (isActive) {
+                            ddl.append(`<option value="${item.divisionId ?? item.DivisionId}">${escapeHtml(item.divisionName ?? item.DivisionName)}</option>`);
+                        }
+                    });
+                }
+
+                initSelect2For(ddl, 'All');
+                if (cb) cb();
+            });
+        }
+
+        function loadParticipantFilterDistricts(divisionId, cb) {
+            const ddl = $('#ddlFilterDistrict');
+            ddl.empty().append('<option value="0">All</option>');
+            resetParticipantFilterThanas();
+
+            if (!divisionId) { if (cb) cb(); return; }
+
+            $.get('@Url.Action("GetByDivision", "GeoDistrict")', { divisionId: divisionId }, function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        ddl.append(`<option value="${item.districtId ?? item.DistrictId}">${escapeHtml(item.districtName ?? item.DistrictName)}</option>`);
+                    });
+                }
+                initSelect2For(ddl, 'All');
+                if (cb) cb();
+            });
+        }
+
+        function loadParticipantFilterThanas(districtId, cb) {
+            const ddl = $('#ddlFilterThana');
+            ddl.empty().append('<option value="0">All</option>');
+
+            if (!districtId) { if (cb) cb(); return; }
+
+            $.get('@Url.Action("GetByDistrict", "GeoThana")', { districtId: districtId }, function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        ddl.append(`<option value="${item.thanaId ?? item.ThanaId}">${escapeHtml(item.thanaName ?? item.ThanaName)}</option>`);
+                    });
+                }
+                initSelect2For(ddl, 'All');
+                if (cb) cb();
+            });
+        }
+
+        function resetParticipantFilterDistricts() {
+            const ddl = $('#ddlFilterDistrict');
+            ddl.empty().append('<option value="0">All</option>');
+            initSelect2For(ddl, 'All');
+        }
+
+        function resetParticipantFilterThanas() {
+            const ddl = $('#ddlFilterThana');
+            ddl.empty().append('<option value="0">All</option>');
+            initSelect2For(ddl, 'All');
+        }
+
+        function resetParticipantFilters() {
+            participantSearch = '';
+            filterProgramId = 0;
+            filterDivisionId = 0;
+            filterDistrictId = 0;
+            filterThanaId = 0;
+
+            $('#txtParticipantSearch').val('');
+            $('#ddlFilterProgram').val('0');
+            $('#ddlFilterDivision').val('0');
+            initSelect2For($('#ddlFilterProgram'), 'All');
+            initSelect2For($('#ddlFilterDivision'), 'All');
+            resetParticipantFilterDistricts();
+            resetParticipantFilterThanas();
+        }
+
+        // ---------------- Reset/Load ----------------
+        function resetForm() {
+            $('#txtTrainingTitle').val('');
+            $('#txtVenue').val('');
+            $('#ddlProgram').val('').trigger('change');
+
+            $('#txtFromDate').val(toDateLocal(new Date()));
+            $('#txtToDate').val(toDateLocal(new Date()));
+
+            $('#ddlTrainingTeam').val('').trigger('change');
+            $('#rdBasic').prop('checked', true);
+
+            $('#txtTrainerName').val('');
+            $('#tbodyTrainers').empty();
+
+            $('#tbodyCosts').empty();
+            addCostRow();
+
+            $('#tbodyMaterials').empty();
+            addMaterialRow();
+
+            $('#fileMasterAttachment').val('');
+            $('#hdnMasterAttachment').val('');
+            $('#lblMasterAttachmentHint').html('');
+
+            $('#txtRemarks').val('');
+            $('#txtTotalAttended').val(0);
+
+            selectedProviderIds = [];
+            participantPoFoMap = {};
+            $('#ddlApplyAllPoFo').val('');
+            updatePoFoControlState();
+            resetParticipantFilters();
+            loadProviderList(getSelectedTrainingType());
+
+            approvalFlowList = [];
+            existingParticipantDetails = [];
+            existingApprovalDetails = [];
+            renderApprovalFlowTable();
+
+            window._currentApprovalStatus = '';
+            $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Save');
+            renumberAll();
+        }
+
+        function loadTraining(id) {
+            window._isLoadingTraining = true;
+            $.get('@Url.Action("GetByIdWithDetails", "Training")', { id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    window._isLoadingTraining = false;
+                    $('#entryMessage').text(res?.message || 'Failed to load training.');
+                    return;
+                }
+                const m = res.data;
+                const approvalStatus = (m.approvalStatus ?? m.ApprovalStatus ?? '').toString().trim().toLowerCase();
+                window._currentApprovalStatus = approvalStatus;
+
+                if (approvalStatus === 'cancel' || approvalStatus === 'cancelled') {
+                    $('#btnSave').prop('disabled', true).addClass('d-none');
+                    $('#entryMessage').html('<div class="alert alert-danger py-2 px-3 mb-3"><i class="ri-indeterminate-circle-line me-1"></i> This training has been <strong>Cancelled</strong> and cannot be edited.</div>');
+                    $('input, select, textarea').prop('disabled', true);
+                    $('.btn:not(.btn-close, a.btn)').prop('disabled', true);
+                } else if (approvalStatus === 'returned') {
+                    $('#btnSave').html('<i class="ri-send-plane-fill me-1"></i> Re-submit');
+                } else if (id > 0) {
+                    $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                } else {
+                    $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Save');
+                }
+
+                $('#hdnTrainingInfoMasterId').val(m.trainingInfoMasterId ?? m.TrainingInfoMasterId ?? 0);
+                $('#txtTrainingTitle').val(m.trainingName ?? m.TrainingName ?? '');
+                $('#txtVenue').val(m.venuAndAddress ?? m.VenuAndAddress ?? '');
+
+                window._suppressProgramChange = true;
+                $('#ddlProgram').val(m.programId ?? m.ProgramId ?? '').trigger('change');
+                window._suppressProgramChange = false;
+
+                const progId = parseInt(m.programId ?? m.ProgramId ?? '0');
+                loadPoFoUsers(progId);
+
+                const fd = (m.fromDate ?? m.FromDate);
+                const td = (m.toDate ?? m.ToDate);
+                $('#txtFromDate').val(fd ? toDateLocal(fd) : '');
+                $('#txtToDate').val(td ? toDateLocal(td) : '');
+
+                $('#ddlTrainingTeam').val(m.trainingTeamMasterId ?? m.TrainingTeamMasterId ?? '').trigger('change');
+
+                const ttype = (m.trainingType ?? m.TrainingType ?? 'Basic');
+                if (ttype.toLowerCase() === 'refresher') $('#rdRefresher').prop('checked', true);
+                else $('#rdBasic').prop('checked', true);
+
+                $('#txtRemarks').val(m.remarks ?? m.Remarks ?? '');
+                $('#txtTotalAttended').val(m.totalTrainingAttendedPerson ?? m.TotalTrainigAttendedPerson ?? 0);
+
+                const masterAtt = (m.attachment ?? m.Attachment ?? '');
+                $('#hdnMasterAttachment').val(masterAtt || '');
+                $('#lblMasterAttachmentHint').html(masterAtt ? `<span class="text-success">Existing attachment available.</span>` : '');
+
+                // trainers
+                $('#tbodyTrainers').empty();
+                (m.trainers || m.Trainers || []).forEach(t => addTrainerRow(t));
+
+                // costs
+                $('#tbodyCosts').empty();
+                const costs = (m.costs || m.Costs || []);
+                if (costs.length) costs.forEach(c => addCostRow(c));
+                else addCostRow();
+
+                // materials
+                $('#tbodyMaterials').empty();
+                const mats = (m.materials || m.Materials || []);
+                if (mats.length) mats.forEach(x => addMaterialRow(x));
+                else addMaterialRow();
+
+                participantPoFoMap = {};
+                (m.participants || m.Participants || []).forEach(p => {
+                    const pid = parseInt(p.providerId ?? p.ProviderId ?? '0');
+                    const pofoId = parseInt(p.proposedPoFoUserId ?? p.ProposedPoFoUserId ?? p.poFoUserId ?? p.PoFoUserId ?? '0');
+                    if (pid > 0 && pofoId > 0) {
+                        participantPoFoMap[pid] = pofoId;
+                    }
+                });
+
+                existingParticipantDetails = (m.participants || m.Participants || [])
+                    .map(p => ({
+                        detailId: parseInt(p.trainingParticipantDetailId ?? p.TrainingParticipantDetailId ?? '0'),
+                        requestId: parseInt(p.trainingParticipantRequestId ?? p.TrainingParticipantRequestId ?? '0'),
+                        providerId: parseInt(p.providerId ?? p.ProviderId ?? '0'),
+                        status: (p.status ?? p.Status ?? '').toString().trim()
+                    }))
+                    .filter(x => x.detailId > 0 && x.providerId > 0);
+
+                existingApprovalDetails = (m.approvalFlows || m.ApprovalFlows || [])
+                    .map(a => ({
+                        approvalId: parseInt(a.trainingParticipantApprovalId ?? a.TrainingParticipantApprovalId ?? '0'),
+                        requestId: parseInt(a.trainingParticipantRequestId ?? a.TrainingParticipantRequestId ?? '0'),
+                        step: parseInt(a.step ?? a.Step ?? '0'),
+                        userId: parseInt(a.userId ?? a.UserId ?? '0'),
+                        userName: (a.userName ?? a.UserName ?? '').toString().trim(),
+                        status: (a.status ?? a.Status ?? '').toString().trim(),
+                        actionByUserId: a.actionByUserId ?? a.ActionByUserId ?? null,
+                        actionAt: a.actionAt ?? a.ActionAt ?? null
+                    }))
+                    .filter(x => x.approvalId > 0 && x.step > 0 && x.userId > 0);
+
+                // approval flow
+                const approvals = (m.approvalFlows || m.ApprovalFlows || []);
+                approvalFlowList = approvals
+                    .map(a => {
+                        const approvalId = parseInt(a.trainingParticipantApprovalId ?? a.TrainingParticipantApprovalId ?? '0');
+                        const requestId = parseInt(a.trainingParticipantRequestId ?? a.TrainingParticipantRequestId ?? '0');
+                        const step = parseInt(a.step ?? a.Step ?? '0');
+                        const userId = parseInt(a.userId ?? a.UserId ?? '0');
+                        const userName = (a.userName ?? a.UserName ?? '').toString().trim();
+                        const status = (a.status ?? a.Status ?? '').toString().trim();
+                        const actionByUserId = a.actionByUserId ?? a.ActionByUserId ?? null;
+                        const actionAt = a.actionAt ?? a.ActionAt ?? null;
+                        return {
+                            approvalId: approvalId,
+                            requestId: requestId,
+                            step: step,
+                            userId: userId,
+                            userText: userName || getApprovalUserText(userId),
+                            status: status,
+                            actionByUserId: actionByUserId,
+                            actionAt: actionAt
+                        };
+                    })
+                    .filter(x => x.step > 0 && x.userId > 0);
+                renderApprovalFlowTable();
+
+                loadProviderList(getSelectedTrainingType(), function () {
+                    const participants = (m.participants || m.Participants || []);
+                    let ids = participants.map(p => parseInt(p.providerId ?? p.ProviderId ?? '0')).filter(x => x > 0);
+
+                    resetParticipantFilters();
+                    setParticipantSelection(ids);
+                    renumberAll();
+                    window._isLoadingTraining = false;
+                });
+            }).fail(function () {
+                window._isLoadingTraining = false;
+            });
+        }
+
+        // ---------------- Trainers ----------------
+        function addTrainerFromInput() {
+            const name = ($('#txtTrainerName').val() || '').trim();
+            const type = $('input[name="trainerTypeInput"]:checked').val() || '';
+            if (!name && !type) return;
+
+            addTrainerRow({ trainerInfoId: 0, trainerName: name, trainerType: type });
+            $('#txtTrainerName').val('').focus();
+        }
+
+        function addTrainerRow(t) {
+            const tbody = $('#tbodyTrainers');
+            const tid = (t.trainerInfoId ?? t.TrainerInfoId ?? 0);
+            const name = (t.trainerName ?? t.TrainerName ?? '').toString().trim();
+            const type = (t.trainerType ?? t.TrainerType ?? '').toString().trim();
+
+            tbody.append(`
+                <tr>
+                    <td class="sl-col"></td>
+                    <td>
+                        <input type="hidden" class="trainer-id" value="${tid}" />
+                        <input type="hidden" class="trainer-name" value="${escapeHtml(name)}" />
+                        <span>${escapeHtml(name)}</span>
+                    </td>
+                    <td>
+                        <input type="hidden" class="trainer-type" value="${escapeHtml(type)}" />
+                        <span>${escapeHtml(type)}</span>
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeTrainerRow(this)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+            renumberTrainers();
+        }
+
+        function removeTrainerRow(btn) { $(btn).closest('tr').remove(); renumberTrainers(); }
+        function renumberTrainers() { $('#tbodyTrainers tr').each(function (i) { $(this).find('.sl-col').text(i + 1); }); }
+
+        // ---------------- Cost Entry ----------------
+        function addCostRow(c) {
+            const tbody = $('#tbodyCosts');
+
+            const id = c ? (c.trainigCostInfoId ?? c.TrainigCostInfoId ?? 0) : 0;
+            const particularId = c ? (c.particularId ?? c.ParticularId ?? '') : '';
+            const cost = c ? (c.trainingCost ?? c.TrainingCost ?? 0) : 0;
+            const desc = c ? (c.costDescription ?? c.CostDescription ?? '') : '';
+            const att = c ? (c.costAttachment ?? c.CostAttachment ?? '') : '';
+
+            tbody.append(`
+                <tr>
+                    <td class="sl-col"></td>
+                    <td>
+                        <input type="hidden" class="cost-id" value="${id}" />
+                        <select class="form-select form-select-sm ddl-particular select2">
+                            <option value="">-- Select Particular --</option>
+                            ${buildParticularOptions(particularId)}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" class="form-control form-control-sm cost-val" value="${cost}" />
+                    </td>
+                    <td>
+                        <input type="file" class="form-control form-control-sm cost-file" accept="image/*" />
+                        <input type="hidden" class="cost-attachment" value="${escapeHtml(att)}" />
+                        <div class="small text-muted mt-1 cost-file-hint">${att ? 'Existing attachment available.' : ''}</div>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm cost-desc" value="${escapeHtml(desc)}" placeholder="Optional" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeCostRow(this)">
+                            <i class="ri-subtract-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+            initSelect2For($('#tbodyCosts .ddl-particular').last(), '-- Select Particular --');
+            renumberCosts();
+        }
+
+        function removeCostRow(btn) { $(btn).closest('tr').remove(); if ($('#tbodyCosts tr').length === 0) addCostRow(); renumberCosts(); }
+        function renumberCosts() { $('#tbodyCosts tr').each(function (i) { $(this).find('.sl-col').text(i + 1); }); }
+
+        function buildParticularOptions(selectedId) {
+            let html = '';
+            (costParticularDDL || []).forEach(function (p) {
+                const id = (p.particularId ?? p.ParticularId);
+                const name = (p.particularName ?? p.ParticularName ?? '');
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                html += `<option value="${id}" ${sel}>${escapeHtml(name)}</option>`;
+            });
+            return html;
+        }
+
+        function refreshCostParticularOptions() {
+            $('#tbodyCosts .ddl-particular').each(function () {
+                const $sel = $(this);
+                const current = $sel.val() || '';
+                $sel.empty().append('<option value="">-- Select Particular --</option>');
+                $sel.append(buildParticularOptions(current));
+                initSelect2For($sel, '-- Select Particular --');
+                if (current) $sel.val(current).trigger('change');
+            });
+        }
+
+        // ---------------- Materials ----------------
+        function addMaterialRow(m) {
+            const tbody = $('#tbodyMaterials');
+
+            const id = m ? (m.trainingMaterialInfoId ?? m.TrainingMaterialInfoId ?? 0) : 0;
+            const productId = m ? (m.productId ?? m.ProductId ?? '') : '';
+            const qty = m ? (m.materialQuantity ?? m.MaterialQuantity ?? '') : '';
+            const uomText = m ? (m.uom ?? m.UOM ?? '') : '';
+            const uomId = m ? (m.uomId ?? m.UOMId ?? '') : '';
+
+            tbody.append(`
+                <tr>
+                    <td class="sl-col"></td>
+                    <td>
+                        <input type="hidden" class="mat-id" value="${id}" />
+                        <select class="form-select form-select-sm ddl-product select2">
+                            <option value="">-- Select Product --</option>
+                            ${buildProductOptions(productId)}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="hidden" class="uom-id" value="${uomId}" />
+                        <input type="text" class="form-control form-control-sm uom-text" value="${escapeHtml(uomText)}" readonly />
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" class="form-control form-control-sm qty" value="${qty}" placeholder="Qty" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeMaterialRow(this)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+            initSelect2For($('#tbodyMaterials .ddl-product').last(), '-- Select Product --');
+            // selected product থাকলে UOM fill trigger
+            if (productId) $('#tbodyMaterials .ddl-product').last().val(productId).trigger('change');
+
+            renumberMaterials();
+        }
+
+        function removeMaterialRow(btn) { $(btn).closest('tr').remove(); if ($('#tbodyMaterials tr').length === 0) addMaterialRow(); renumberMaterials(); }
+        function renumberMaterials() { $('#tbodyMaterials tr').each(function (i) { $(this).find('.sl-col').text(i + 1); }); }
+
+        function buildProductOptions(selectedId) {
+            let html = '';
+            (productDDL || []).forEach(function (p) {
+                const id = (p.productId ?? p.ProductId);
+                const name = (p.productName ?? p.ProductName ?? '');
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                html += `<option value="${id}" ${sel}>${escapeHtml(name)}</option>`;
+            });
+            return html;
+        }
+
+        function refreshProductOptions() {
+            $('#tbodyMaterials .ddl-product').each(function () {
+                const $sel = $(this);
+                const current = $sel.val() || '';
+                $sel.empty().append('<option value="">-- Select Product --</option>');
+                $sel.append(buildProductOptions(current));
+                initSelect2For($sel, '-- Select Product --');
+                if (current) $sel.val(current).trigger('change');
+            });
+        }
+
+        // ---------------- Participants ----------------
+        function renderParticipantTable() {
+            const tbody = $('#tbodyParticipants');
+            tbody.empty();
+
+            const filtered = getFilteredProviderList();
+
+            if (!filtered || filtered.length === 0) {
+                tbody.append('<tr><td colspan="10" class="text-center text-muted py-3">No providers found.</td></tr>');
+                updateSelectAllProviders();
+                return;
+            }
+
+            filtered.forEach(function (p, idx) {
+                const id = parseInt(p.providerId ?? p.ProviderId ?? '0');
+                const name = (p.providerName ?? p.ProviderName ?? '').trim();
+                const program = (p.programName ?? p.ProgramName ?? '').trim();
+                const mobile = (p.mobileNo ?? p.MobileNo ?? '').trim();
+                const thana = (p.thanaName ?? p.ThanaName ?? '').trim();
+                const district = (p.districtName ?? p.DistrictName ?? '').trim();
+                const division = (p.divisionName ?? p.DivisionName ?? '').trim();
+                const enrolledPerson = (p.enrolledPerson ?? p.EnrolledPerson ?? '').trim();
+                const enrolledPersonUserId = parseInt(p.enrolledPersonUserId ?? p.EnrolledPersonUserId ?? '0');
+
+                const checked = selectedProviderIds.includes(id) ? 'checked' : '';
+                const disabled = id <= 0 ? 'disabled' : '';
+                const pofoVal = participantPoFoMap[id] || '';
+
+                tbody.append(`
+                    <tr>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input chk-provider" data-id="${id}" ${checked} ${disabled} />
+                        </td>
+                        <td>${idx + 1}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${escapeHtml(mobile)}</td>
+                        <td>${escapeHtml(program)}</td>
+                        <td>${escapeHtml(thana)}</td>
+                        <td>${escapeHtml(district)}</td>
+                        <td>${escapeHtml(division)}</td>
+                        <td>${escapeHtml(enrolledPerson)}</td>
+                        <td>
+                            <select class="form-select form-select-sm pofo-select" data-id="${id}" id="pofo_select_${id}">
+                                <option value="">-- Select Officer --</option>
+                                ${buildPoFoOptions(pofoVal)}
+                            </select>
+                        </td>
+                    </tr>
+                `);
+            });
+
+            updateSelectAllProviders();
+            updatePoFoControlState();
+        }
+
+        function toggleSelectAllProviders() {
+            const checked = $('#chkSelectAllProviders').is(':checked');
+            const $boxes = $('#tbodyParticipants .chk-provider:not(:disabled)');
+            $boxes.prop('checked', checked);
+
+            $boxes.each(function () {
+                const id = parseInt($(this).data('id') || '0');
+                if (id <= 0) return;
+                if (checked) {
+                    if (!selectedProviderIds.includes(id)) selectedProviderIds.push(id);
+                } else {
+                    selectedProviderIds = selectedProviderIds.filter(x => x !== id);
+                }
+            });
+        }
+
+        function updateSelectAllProviders() {
+            const total = $('#tbodyParticipants .chk-provider:not(:disabled)').length;
+            const selected = $('#tbodyParticipants .chk-provider:not(:disabled):checked').length;
+            $('#chkSelectAllProviders').prop('checked', total > 0 && total === selected);
+        }
+
+        function onProviderCheckChange() {
+            const id = parseInt($(this).data('id') || '0');
+            if (id > 0) {
+                if ($(this).is(':checked')) {
+                    if (!selectedProviderIds.includes(id)) selectedProviderIds.push(id);
+                } else {
+                    selectedProviderIds = selectedProviderIds.filter(x => x !== id);
+                }
+            }
+            updateSelectAllProviders();
+        }
+
+        function getFilteredProviderList() {
+            let data = providerList || [];
+            if (!data.length) return data;
+
+            const programName = getFilterOptionText('#ddlFilterProgram', filterProgramId);
+            const divisionName = getFilterOptionText('#ddlFilterDivision', filterDivisionId);
+            const districtName = getFilterOptionText('#ddlFilterDistrict', filterDistrictId);
+            const thanaName = getFilterOptionText('#ddlFilterThana', filterThanaId);
+
+            if (filterProgramId > 0 && programName) data = data.filter(p => normalizeText(p.programName ?? p.ProgramName ?? '') === normalizeText(programName));
+            if (filterDivisionId > 0 && divisionName) data = data.filter(p => normalizeText(p.divisionName ?? p.DivisionName ?? '') === normalizeText(divisionName));
+            if (filterDistrictId > 0 && districtName) data = data.filter(p => normalizeText(p.districtName ?? p.DistrictName ?? '') === normalizeText(districtName));
+            if (filterThanaId > 0 && thanaName) data = data.filter(p => normalizeText(p.thanaName ?? p.ThanaName ?? '') === normalizeText(thanaName));
+
+            if (participantSearch) {
+                const term = participantSearch;
+                data = data.filter(p => {
+                    const name = normalizeText(p.providerName ?? p.ProviderName ?? '');
+                    const code = normalizeText(p.providerCode ?? p.ProviderCode ?? '');
+                    const mobile = normalizeText(p.mobileNo ?? p.MobileNo ?? '');
+                    const program = normalizeText(p.programName ?? p.ProgramName ?? '');
+                    const thana = normalizeText(p.thanaName ?? p.ThanaName ?? '');
+                    const district = normalizeText(p.districtName ?? p.DistrictName ?? '');
+                    const division = normalizeText(p.divisionName ?? p.DivisionName ?? '');
+                    const enrolledPerson = normalizeText(p.enrolledPerson ?? p.EnrolledPerson ?? '');
+
+                    return code.indexOf(term) !== -1
+                        || name.indexOf(term) !== -1
+                        || mobile.indexOf(term) !== -1
+                        || program.indexOf(term) !== -1
+                        || thana.indexOf(term) !== -1
+                        || district.indexOf(term) !== -1
+                        || division.indexOf(term) !== -1
+                        || enrolledPerson.indexOf(term) !== -1;
+                });
+            }
+            return data;
+        }
+
+        function getFilterOptionText(selector, id) {
+            if (!id) return '';
+            const opt = $(selector).find('option[value="' + id + '"]');
+            return opt.length ? opt.text() : '';
+        }
+
+        function normalizeText(val) { return (val || '').toString().trim().toLowerCase(); }
+        function getSelectedTrainingType() { return $('input[name="trainingType"]:checked').val() || ''; }
+
+        // ================= FIX: Select2 init (dropdownParent) =================
+        function initSelect2All() {
+            if (!$.fn.select2) return;
+            $('select.select2').each(function () { initSelect2For($(this)); });
+        }
+
+        function initSelect2For($el, placeholder) {
+            if (!$.fn.select2 || !$el || !$el.length) return;
+
+            // dynamic safe
+            if ($el.hasClass('select2-hidden-accessible')) {
+                $el.select2('destroy');
+            }
+
+            const $parent = $el.closest('.card-body'); // stable parent (not overflow-clipped)
+
+            $el.select2({
+                width: '100%',
+                placeholder: placeholder || $el.find('option:first').text() || '',
+                dropdownParent: ($parent.length ? $parent : $(document.body)),
+                allowClear: !$el.prop('multiple')
+            });
+
+            if (!$el.prop('multiple')) {
+                $el.off('select2:clear.select2clear select2:unselecting.select2clear select2:opening.select2clear')
+                    .on('select2:clear.select2clear', function () {
+                        $(this).val('').trigger('change');
+                    })
+                    .on('select2:unselecting.select2clear', function () {
+                        $(this).data('select2-clearing', true);
+                    })
+                    .on('select2:opening.select2clear', function (e) {
+                        if ($(this).data('select2-clearing')) {
+                            $(this).removeData('select2-clearing');
+                            e.preventDefault();
+                        }
+                    });
+            }
+        }
+
+        // ---------------- Approval Flow ----------------
+        function addApprovalFlowRow() {
+            const step = parseInt($('#ddlApprovalStep').val() || '0');
+            const userId = parseInt($('#ddlApprovalUser').val() || '0');
+            if (!step || !userId) return;
+
+            const isDuplicateStep = (approvalFlowList || []).some(function (x) {
+                return parseInt(x.step || '0') === step;
+            });
+            if (isDuplicateStep) {
+                warn('This step already exists in the approval flow.');
+                return;
+            }
+
+            const isDuplicateUser = (approvalFlowList || []).some(function (x) {
+                return parseInt(x.userId || '0') === userId;
+            });
+            if (isDuplicateUser) {
+                warn('This user already exists in the approval flow.');
+                return;
+            }
+
+            const isDuplicate = (approvalFlowList || []).some(function (x) {
+                return parseInt(x.step || '0') === step && parseInt(x.userId || '0') === userId;
+            });
+            if (isDuplicate) {
+                warn('This step and user already exist in the approval flow.');
+                return;
+            }
+
+            const userText = $('#ddlApprovalUser option:selected').text();
+            approvalFlowList.push({ step: step, userId: userId, userText: userText });
+
+            $('#ddlApprovalStep').val('');
+            $('#ddlApprovalUser').val('');
+            initSelect2For($('#ddlApprovalStep'), 'Select step');
+            initSelect2For($('#ddlApprovalUser'), 'Select user');
+
+            renderApprovalFlowTable();
+        }
+
+        function removeApprovalFlowRow(idx) { approvalFlowList.splice(idx, 1); renderApprovalFlowTable(); }
+
+        function renderApprovalFlowTable() {
+            const tbody = $('#tbodyApprovalFlow');
+            tbody.empty();
+
+            if (!approvalFlowList.length) {
+                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No approval steps added.</td></tr>');
+                return;
+            }
+
+            approvalFlowList.forEach(function (row, idx) {
+                tbody.append(`
+                    <tr>
+                        <td>${idx + 1}</td>
+                        <td>${row.step}</td>
+                        <td>${escapeHtml(row.userText || '')}</td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeApprovalFlowRow(${idx})">
+                                <i class="ri-delete-bin-6-line"></i>
+                            </button>
+                        </td>
+                    </tr>
+                `);
+            });
+        }
+
+        function getApprovalUserText(userId) {
+            const list = approvalUserList || [];
+            const match = list.find(u => parseInt(u.userId ?? u.UserId ?? '0') === userId);
+            if (!match) return '';
+            const name = match.userName || match.UserName || match.loginName || match.LoginName || 'User';
+            const code = match.userCode || match.UserCode || '';
+            const designation = match.designationName || match.DesignationName || '';
+            const extra = [code, designation].filter(Boolean).join(' / ');
+            return extra ? `${name} (${extra})` : name;
+        }
+
+        function setParticipantSelection(ids) {
+            selectedProviderIds = (ids || []).filter(x => x > 0);
+            renderParticipantTable();
+        }
+
+        function renumberAll() {
+            renumberTrainers();
+            renumberCosts();
+            renumberMaterials();
+        }
+
+        // ---------------- Save ----------------
+        function collectPayload() {
+            const masterId = parseInt($('#hdnTrainingInfoMasterId').val() || '0');
+
+            const trainingName = ($('#txtTrainingTitle').val() || '').trim();
+            const programId = parseInt($('#ddlProgram').val() || '0');
+            const fromDate = $('#txtFromDate').val();
+            const toDate = $('#txtToDate').val();
+            const teamId = parseInt($('#ddlTrainingTeam').val() || '0');
+            const trainingType = $('input[name="trainingType"]:checked').val() || '';
+            const venue = ($('#txtVenue').val() || '').trim();
+            const remarks = ($('#txtRemarks').val() || '').trim();
+            const totalAtt = parseInt($('#txtTotalAttended').val() || '0');
+            const masterAttachment = $('#hdnMasterAttachment').val() || '';
+
+            if (!trainingName) return { error: "Training Title is required." };
+            if (!programId) return { error: "Program is required." };
+            if (!fromDate) return { error: "From Date is required." };
+            if (!toDate) return { error: "To Date is required." };
+            if (new Date(toDate) < new Date(fromDate)) return { error: "To Date cannot be earlier than From Date." };
+            if (!teamId) return { error: "Training Team is required." };
+            if (!trainingType) return { error: "Training Type is required." };
+
+            const trainers = [];
+            $('#tbodyTrainers tr').each(function () {
+                const $tr = $(this);
+                const name = ($tr.find('.trainer-name').val() || '').trim();
+                const type = ($tr.find('.trainer-type').val() || '').trim();
+                if (name || type) {
+                    trainers.push({
+                        TrainerInfoId: parseInt($tr.find('.trainer-id').val() || '0'),
+                        TrainerName: name,
+                        TrainerType: type
+                    });
+                }
+            });
+
+            const costs = [];
+            $('#tbodyCosts tr').each(function () {
+                const $tr = $(this);
+                const particularId = parseInt($tr.find('.ddl-particular').val() || '0');
+                const cost = parseFloat($tr.find('.cost-val').val() || '0');
+                const desc = ($tr.find('.cost-desc').val() || '').trim();
+                const att = ($tr.find('.cost-attachment').val() || '').trim();
+
+                if (particularId > 0 || cost > 0 || desc || att) {
+                    if (!particularId) return;
+                    costs.push({
+                        TrainigCostInfoId: parseInt($tr.find('.cost-id').val() || '0'),
+                        ParticularId: particularId,
+                        TrainingCost: cost,
+                        CostAttachment: att,
+                        CostDescription: desc
+                    });
+                }
+            });
+
+            const materials = [];
+            $('#tbodyMaterials tr').each(function () {
+                const $tr = $(this);
+                const productId = parseInt($tr.find('.ddl-product').val() || '0');
+                const uomId = parseInt($tr.find('.uom-id').val() || '0');
+                const qty = parseFloat($tr.find('.qty').val() || '0');
+                if (productId > 0 && qty > 0) {
+                    materials.push({
+                        TrainingMaterialInfoId: parseInt($tr.find('.mat-id').val() || '0'),
+                        UOMId: uomId > 0 ? uomId : null,
+                        ProductId: productId,
+                        MaterialQuantity: qty
+                    });
+                }
+            });
+
+            const participants = [];
+            $('#tbodyParticipants .chk-provider:checked').each(function () {
+                const pid = parseInt($(this).data('id') || '0');
+                if (pid > 0) {
+                    const pofoId = participantPoFoMap[pid] || parseInt($(`#pofo_select_${pid}`).val() || '0');
+                    participants.push({
+                        TrainingParticipantDetailId: 0,
+                        TrainingParticipantRequestId: 0,
+                        ProviderId: pid,
+                        ProposedPoFoUserId: pofoId > 0 ? pofoId : null,
+                        PoFoUserId: pofoId > 0 ? pofoId : null,
+                        Status: 'Selected'
+                    });
+                }
+            });
+
+            const approvals = (approvalFlowList || [])
+                .filter(x => x && x.step && x.userId)
+                .map(x => ({
+                    TrainingParticipantApprovalId: x.approvalId || 0,
+                    TrainingParticipantRequestId: x.requestId || 0,
+                    Step: x.step,
+                    UserId: x.userId,
+                    Status: x.status || null,
+                    ActionByUserId: x.actionByUserId || null,
+                    ActionAt: x.actionAt || null
+                }));
+
+            return {
+                TrainingInfoMasterId: masterId,
+                TrainingName: trainingName,
+                VenuAndAddress: venue,
+                ProgramId: programId,
+                FromDate: fromDate,
+                ToDate: toDate,
+                TrainingTeamMasterId: teamId,
+                TrainingType: trainingType,
+                Remarks: remarks,
+                TotalTrainigAttendedPerson: totalAtt,
+                Attachment: masterAttachment,
+                Trainers: trainers,
+                Costs: costs,
+                Materials: materials,
+                Participants: participants,
+                ApprovalFlows: approvals
+            };
+        }
+
+        function saveTraining() {
+            if (window._currentApprovalStatus === 'cancel' || window._currentApprovalStatus === 'cancelled') {
+                warn('This training has been cancelled and cannot be edited.');
+                return;
+            }
+            const payload = collectPayload();
+            if (payload.error) { warn(payload.error); return; }
+
+            const isUpdate = (payload.TrainingInfoMasterId || 0) > 0;
+            const isReSubmit = window._currentApprovalStatus === 'returned';
+
+            Swal.fire({
+                icon: 'question', iconColor: '#4f46e5',
+                title: isReSubmit ? 'Do you want to re-submit this training?' : (isUpdate ? 'Do you want to update this training?' : 'Do you want to save this training?'),
+                showCancelButton: true,
+                confirmButtonText: isReSubmit ? 'Yes, Re-submit' : 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true, buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card', title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving…', allowEscapeKey: false, allowOutsideClick: false,
+                    showConfirmButton: false, didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithDetails", "Training")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success', iconColor: '#22c55e',
+                                title: isReSubmit ? 'Re-submitted' : (isUpdate ? 'Updated' : 'Saved'),
+                                text: res.message || (isReSubmit ? 'Training request re-submitted successfully.' : 'Saved successfully.'),
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true, buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(() => { window.location.href = '@Url.Action("TrainingList", "Training")'; });
+                        } else {
+                            let extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml = '<ul class="swal-ios-list mb-0">' + res.errors.map(e => '<li>' + e + '</li>').join('') + '</ul>';
+                            }
+                            Swal.fire({
+                                icon: 'error', iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: `${extraHtml || (res?.message || 'Unable to save.')}`,
+                                confirmButtonText: 'Close', buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card', title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body',
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error', iconColor: '#f97373',
+                            title: 'Server error', text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close', buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card', title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                });
+            });
+        }
+
+        // ---------------- helpers ----------------
+        function warn(msg) {
+            Swal.fire({
+                icon: 'warning', iconColor: '#f97316',
+                title: 'Validation error', text: msg,
+                confirmButtonText: 'OK', buttonsStyling: false,
+                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading', confirmButton: 'btn btn-warning rounded-pill px-4' }
+            });
+        }
+
+        function toDateLocal(dt) {
+            if (typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dt)) return dt.substring(0, 10);
+            const d = new Date(dt); if (isNaN(d.getTime())) return '';
+            const pad = n => (n < 10 ? '0' + n : n);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/'/g, "&#39;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+        }
+
+        function fileToBase64(file, cb) {
+            const reader = new FileReader();
+            reader.onload = function (e) { cb(e.target.result); };
+            reader.readAsDataURL(file);
+        }
+    </script>
+}
+

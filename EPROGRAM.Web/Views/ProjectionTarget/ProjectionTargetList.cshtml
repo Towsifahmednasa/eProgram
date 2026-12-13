@@ -1,0 +1,261 @@
+@{
+    ViewBag.Title = "Projection Target List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+            <div class="row g-3 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label for="ddlYearFilter" class="form-label fw-semibold">Financial Year</label>
+                    <select id="ddlYearFilter" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="ddlMonthFilter" class="form-label fw-semibold">Month</label>
+                    <select id="ddlMonthFilter" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="button" id="btnClear" class="btn btn-soft-secondary border w-100">
+                        Clear
+                    </button>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    <a href="@Url.Action("ProjectionTargetEntry", "ProjectionTarget")" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center h-100 px-4">
+                        <i class="ri-add-line me-1"></i> New Projection Target
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblProjectionTargetList">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:16%;">Month</th>
+                            <th style="width:18%;">Year</th>
+                            <th style="width:16%;">Product Code</th>
+                            <th>Product Name</th>
+                            <th style="width:14%;" class="text-end">Quantity</th>
+                            <th style="width:16%;" class="text-end">Target Amount</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>–<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> records
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentYearFilter = '';
+        let currentMonthFilter = '';
+
+        $(function () {
+            loadRows();
+
+            $('#ddlYearFilter').on('change', function () {
+                currentYearFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlMonthFilter').on('change', function () {
+                currentMonthFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnClear').on('click', function () {
+                currentYearFilter = '';
+                currentMonthFilter = '';
+                $('#ddlYearFilter').val('');
+                $('#ddlMonthFilter').val('');
+                currentPage = 1;
+                render();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    render();
+                }
+            });
+        });
+
+        function loadRows() {
+            $.get('@Url.Action("GetAll", "ProjectionTarget")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire({ icon: 'error', title: 'Operation failed', text: res?.message || 'Failed to load data.' });
+                    return;
+                }
+
+                allRows = res.data || [];
+                bindFilters();
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function bindFilters() {
+            const yearDdl = $('#ddlYearFilter');
+            const monthDdl = $('#ddlMonthFilter');
+            const selectedYear = yearDdl.val() || '';
+            const selectedMonth = monthDdl.val() || '';
+
+            const years = [...new Set(allRows.map(x => x.financialYearName ?? x.FinancialYearName ?? '').filter(Boolean))];
+            const months = [...new Set(allRows.map(x => x.monthName ?? x.MonthName ?? '').filter(Boolean))];
+
+            yearDdl.empty().append('<option value="">All</option>');
+            years.forEach(function (x) {
+                yearDdl.append(`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`);
+            });
+
+            monthDdl.empty().append('<option value="">All</option>');
+            months.forEach(function (x) {
+                monthDdl.append(`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`);
+            });
+
+            yearDdl.val(selectedYear);
+            monthDdl.val(selectedMonth);
+        }
+
+        function getFilteredRows() {
+            return allRows.filter(function (x) {
+                const year = x.financialYearName ?? x.FinancialYearName ?? '';
+                const month = x.monthName ?? x.MonthName ?? '';
+
+                if (currentYearFilter && year !== currentYearFilter) return false;
+                if (currentMonthFilter && month !== currentMonthFilter) return false;
+                return true;
+            });
+        }
+
+        function render() {
+            const tbody = $('#tblProjectionTargetList tbody');
+            tbody.empty();
+
+            const data = getFilteredRows();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            pageItems.forEach(function (row, i) {
+                tbody.append(`
+                    <tr>
+                        <td>${escapeHtml(row.monthName ?? row.MonthName ?? '')}</td>
+                        <td>${escapeHtml(row.financialYearName ?? row.FinancialYearName ?? '')}</td>
+                        <td>${escapeHtml(row.productCode ?? row.ProductCode ?? '')}</td>
+                        <td>${escapeHtml(row.productName ?? row.ProductName ?? '')}</td>
+                        <td class="text-end">${formatNumber(row.targetQty ?? row.TargetQty ?? 0)}</td>
+                        <td class="text-end">${formatNumber(row.targetAmount ?? row.TargetAmount ?? 0)}</td>
+                    </tr>
+                `);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            const pager = $('#pager');
+            pager.empty();
+            if (totalPages <= 1) return;
+
+            const prevDisabled = currentPage === 1 ? ' disabled' : '';
+            pager.append(`<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = p === currentPage ? ' active' : '';
+                pager.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+            }
+
+            const nextDisabled = currentPage === totalPages ? ' disabled' : '';
+            pager.append(`<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editRow(id) {
+            window.location.href = '@Url.Action("ProjectionTargetEntry", "ProjectionTarget")' + '?id=' + id;
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Delete this record?',
+                text: 'This will delete the selected projection target and all monthly rows.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                $.post('@Url.Action("Delete", "ProjectionTarget")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Deleted', text: res.message || 'Deleted successfully.' })
+                            .then(function () { loadRows(); });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Delete Failed', text: res?.message || 'Delete failed.' });
+                    }
+                }).fail(function () {
+                    Swal.fire({ icon: 'error', title: 'Server error', text: 'Something went wrong. Please try again later.' });
+                });
+            });
+        }
+
+        function formatNumber(value) {
+            const num = parseFloat(value || 0);
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+}

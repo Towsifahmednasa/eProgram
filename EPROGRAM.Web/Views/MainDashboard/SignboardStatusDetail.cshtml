@@ -1,0 +1,468 @@
+@{
+    ViewBag.Title = "Signboard Status Detail";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    string initialStatus = ViewBag.Status as string ?? string.Empty;
+    string initialFromDate = ViewBag.FromDate as string ?? string.Empty;
+    string initialToDate = ViewBag.ToDate as string ?? string.Empty;
+}
+
+<style>
+    .ss-header-card {
+        border-radius: 0.75rem;
+        background: #ffffff;
+        box-shadow: 0 1px 3px rgba(0,0,0,0.06);
+    }
+
+    .ss-filter-control {
+        height: calc(1.5em + .45rem + 2px);
+        font-size: .8125rem;
+    }
+
+    .ss-badge-available {
+        background-color: #18a558 !important;
+        color: #fff;
+    }
+
+    .ss-badge-replace {
+        background-color: #f59e0b !important;
+        color: #fff;
+    }
+
+    .ss-badge-not-available {
+        background-color: #ef4444 !important;
+        color: #fff;
+    }
+
+    .ss-table-wrap {
+        max-height: 600px;
+        overflow: auto;
+        position: relative;
+    }
+
+    .ss-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: #fff;
+        background: #586fd3;
+        border-color: #7184dc;
+        white-space: nowrap;
+    }
+
+    .ss-table-wrap td {
+        vertical-align: middle;
+        font-size: .84rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-0 mb-3">
+            <div class="card-body p-3">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                    <div>
+                        <h4 class="mb-1 text-primary fw-bold d-flex align-items-center">
+                            <i class="ri-bill-line me-2"></i> Green Star - Signboard Status Detail
+                        </h4>
+                        <div class="text-muted small">
+                            Status:
+                            <span class="badge px-2 py-1 fs-6 @(initialStatus == "Available" ? "ss-badge-available" : initialStatus == "Need to Replace" ? "ss-badge-replace" : initialStatus == "Not Available" ? "ss-badge-not-available" : "bg-primary")" id="lblStatusBadge">
+                                @(string.IsNullOrWhiteSpace(initialStatus) ? "All Statuses" : initialStatus)
+                            </span>
+                            @if (!string.IsNullOrWhiteSpace(initialFromDate) || !string.IsNullOrWhiteSpace(initialToDate))
+                            {
+                                <span class="ms-2 badge bg-light text-dark border">
+                                    Date: @(string.IsNullOrWhiteSpace(initialFromDate) ? "" : initialFromDate) to @(string.IsNullOrWhiteSpace(initialToDate) ? "" : initialToDate)
+                                </span>
+                            }
+                        </div>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnRefresh" title="Refresh">
+                            <i class="ri-refresh-line me-1"></i> Refresh
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <button type="button" class="btn btn-light btn-sm" onclick="window.close();">
+                            <i class="ri-close-line me-1"></i> Close Tab
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1 mb-2">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="text-muted small mb-1">Total Providers</div>
+                            <div class="h4 fw-bold text-dark mb-0" id="lblTotalProviders">0</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="text-muted small mb-1">Status Type</div>
+                            <div class="h5 fw-bold text-dark mb-0" id="lblStatusType">@(string.IsNullOrWhiteSpace(initialStatus) ? "All" : initialStatus)</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-light">
+                            <div class="text-muted small mb-1">Program</div>
+                            <div class="h5 fw-bold text-success mb-0">Green Star Program</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-2 align-items-end">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-semibold mb-1">Search</label>
+                            <div class="input-group input-group-sm">
+                                <span class="input-group-text bg-white"><i class="ri-search-line"></i></span>
+                                <input type="text" id="txtSearch" class="form-control form-control-sm ss-filter-control" placeholder="Search by provider code, name, mobile, thana..." />
+                            </div>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">Area Office</label>
+                            <select id="ddlAreaOffice" class="form-select form-select-sm ss-filter-control">
+                                <option value="">All Area Offices</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3">
+                            <label class="form-label small fw-semibold mb-1">District</label>
+                            <select id="ddlDistrict" class="form-select form-select-sm ss-filter-control">
+                                <option value="">All Districts</option>
+                            </select>
+                        </div>
+                        <div class="col-md-2">
+                            <label class="form-label small fw-semibold mb-1">Page Size</label>
+                            <select id="ddlPageSize" class="form-select form-select-sm ss-filter-control">
+                                <option value="15">15 per page</option>
+                                <option value="25">25 per page</option>
+                                <option value="50">50 per page</option>
+                                <option value="100">100 per page</option>
+                                <option value="500">500 per page</option>
+                                <option value="-1">All records</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border ss-table-wrap">
+                    <table class="table table-sm table-hover mb-0 align-middle">
+                        <thead>
+                            <tr>
+                                <th style="width:50px;">SL</th>
+                                <th style="width:130px;">Provider Code</th>
+                                <th>Provider Name</th>
+                                <th style="width:120px;">Mobile No</th>
+                                <th style="width:150px;">Signboard Status</th>
+                                <th style="width:140px;">Area Office</th>
+                                <th style="width:130px;">District</th>
+                                <th style="width:130px;">Thana</th>
+                                <th style="width:180px;">Outlet</th>
+                                <th style="width:200px;">Present Address</th>
+                                <th style="width:150px;">Submitted By</th>
+                                <th style="width:130px;">Assessment Date</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyProviders">
+                            <tr>
+                                <td colspan="12" class="text-center text-muted py-4">
+                                    <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                    Loading providers data...
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-3 pt-2 border-top gap-2">
+                    <div class="text-muted small" id="lblPagerInfo">Showing 0 of 0 records</div>
+                    <div class="d-flex align-items-center gap-1" id="pagerControls">
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnFirstPage" title="First"><i class="ri-skip-back-line"></i></button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnPrevPage" title="Previous"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="px-2 small fw-semibold" id="lblCurrentPage">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnNextPage" title="Next"><i class="ri-arrow-right-s-line"></i></button>
+                        <button type="button" class="btn btn-outline-secondary btn-sm" id="btnLastPage" title="Last"><i class="ri-skip-forward-line"></i></button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        const selectedStatus = '@Html.Raw(initialStatus)';
+        const selectedFromDate = '@Html.Raw(initialFromDate)';
+        const selectedToDate = '@Html.Raw(initialToDate)';
+
+        let rawRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 15;
+
+        $(function () {
+            loadData();
+
+            $('#txtSearch').on('input', function () {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlAreaOffice, #ddlDistrict').on('change', function () {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10);
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnRefresh').on('click', loadData);
+            $('#btnExportExcel').on('click', exportToCsv);
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                if (currentPage < totalPages()) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            $('#btnFirstPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage = 1;
+                    renderTable();
+                }
+            });
+
+            $('#btnLastPage').on('click', function () {
+                const total = totalPages();
+                if (currentPage < total) {
+                    currentPage = total;
+                    renderTable();
+                }
+            });
+        });
+
+        function loadData() {
+            $('#tbodyProviders').html('<tr><td colspan="12" class="text-center text-muted py-4"><div class="spinner-border spinner-border-sm text-primary me-2"></div>Loading providers data...</td></tr>');
+
+            $.get('@Url.Action("GetGreenStarSignboardStatusDetails", "MainDashboard")', {
+                status: selectedStatus,
+                fromDate: selectedFromDate || null,
+                toDate: selectedToDate || null
+            }, function (res) {
+                if (!res || !res.success) {
+                    $('#tbodyProviders').html('<tr><td colspan="12" class="text-center text-danger py-4">' + escapeHtml((res && res.message) || 'Failed to load details.') + '</td></tr>');
+                    return;
+                }
+
+                rawRows = res.data || [];
+                populateFilterDropdowns();
+                applyFilters();
+            }).fail(function () {
+                $('#tbodyProviders').html('<tr><td colspan="12" class="text-center text-danger py-4">Error communicating with server.</td></tr>');
+            });
+        }
+
+        function populateFilterDropdowns() {
+            const areaOffices = new Set();
+            const districts = new Set();
+
+            rawRows.forEach(function (r) {
+                if (r.areaOfficeName) areaOffices.add(r.areaOfficeName.trim());
+                if (r.districtName) districts.add(r.districtName.trim());
+            });
+
+            const currentArea = $('#ddlAreaOffice').val();
+            const currentDist = $('#ddlDistrict').val();
+
+            const ddlArea = $('#ddlAreaOffice').empty().append('<option value="">All Area Offices</option>');
+            Array.from(areaOffices).sort().forEach(function (a) {
+                ddlArea.append('<option value="' + escapeHtml(a) + '">' + escapeHtml(a) + '</option>');
+            });
+            if (currentArea) ddlArea.val(currentArea);
+
+            const ddlDist = $('#ddlDistrict').empty().append('<option value="">All Districts</option>');
+            Array.from(districts).sort().forEach(function (d) {
+                ddlDist.append('<option value="' + escapeHtml(d) + '">' + escapeHtml(d) + '</option>');
+            });
+            if (currentDist) ddlDist.val(currentDist);
+        }
+
+        function applyFilters() {
+            const search = ($('#txtSearch').val() || '').trim().toLowerCase();
+            const area = ($('#ddlAreaOffice').val() || '').trim().toLowerCase();
+            const dist = ($('#ddlDistrict').val() || '').trim().toLowerCase();
+
+            filteredRows = rawRows.filter(function (r) {
+                if (area && (r.areaOfficeName || '').trim().toLowerCase() !== area) return false;
+                if (dist && (r.districtName || '').trim().toLowerCase() !== dist) return false;
+
+                if (search) {
+                    const combined = [
+                        r.providerCode || '',
+                        r.providerName || '',
+                        r.mobileNo || '',
+                        r.signboardStatus || '',
+                        r.areaOfficeName || '',
+                        r.districtName || '',
+                        r.thanaName || '',
+                        r.outlet || '',
+                        r.presentAddress || '',
+                        r.submittedBy || '',
+                        r.assessmentDate || ''
+                    ].join(' ').toLowerCase();
+
+                    if (!combined.includes(search)) return false;
+                }
+
+                return true;
+            });
+
+            $('#lblTotalProviders').text(filteredRows.length);
+            renderTable();
+        }
+
+        function totalPages() {
+            if (pageSize <= 0) return 1;
+            return filteredRows.length ? Math.ceil(filteredRows.length / pageSize) : 1;
+        }
+
+        function renderTable() {
+            const tb = $('#tbodyProviders');
+            tb.empty();
+
+            const total = filteredRows.length;
+            if (!total) {
+                tb.append('<tr><td colspan="12" class="text-center text-muted py-4">No provider records found.</td></tr>');
+                $('#lblPagerInfo').text('Showing 0 of 0 records');
+                $('#lblCurrentPage').text('Page 0 of 0');
+                $('#btnPrevPage, #btnNextPage, #btnFirstPage, #btnLastPage').prop('disabled', true);
+                return;
+            }
+
+            const pages = totalPages();
+            if (currentPage > pages) currentPage = pages;
+            if (currentPage < 1) currentPage = 1;
+
+            let startIdx = 0;
+            let endIdx = total;
+            if (pageSize > 0) {
+                startIdx = (currentPage - 1) * pageSize;
+                endIdx = Math.min(startIdx + pageSize, total);
+            }
+
+            const slice = filteredRows.slice(startIdx, endIdx);
+
+            slice.forEach(function (r, i) {
+                const sl = startIdx + i + 1;
+                const status = (r.signboardStatus || '').trim();
+                let badgeClass = 'bg-secondary';
+                if (status === 'Available') badgeClass = 'ss-badge-available';
+                else if (status === 'Need to Replace') badgeClass = 'ss-badge-replace';
+                else if (status === 'Not Available') badgeClass = 'ss-badge-not-available';
+
+                tb.append(`
+                    <tr>
+                        <td>${sl}</td>
+                        <td class="fw-semibold text-primary">${escapeHtml(r.providerCode || '-')}</td>
+                        <td class="fw-medium">${escapeHtml(r.providerName || '-')}</td>
+                        <td>${escapeHtml(r.mobileNo || '-')}</td>
+                        <td><span class="badge ${badgeClass}">${escapeHtml(status || '-')}</span></td>
+                        <td>${escapeHtml(r.areaOfficeName || '-')}</td>
+                        <td>${escapeHtml(r.districtName || '-')}</td>
+                        <td>${escapeHtml(r.thanaName || '-')}</td>
+                        <td>${escapeHtml(r.outlet || '-')}</td>
+                        <td>${escapeHtml(r.presentAddress || '-')}</td>
+                        <td>${escapeHtml(r.submittedBy || '-')}</td>
+                        <td>${escapeHtml(r.assessmentDate || '-')}</td>
+                    </tr>
+                `);
+            });
+
+            $('#lblPagerInfo').text(`Showing ${startIdx + 1}-${endIdx} of ${total} records`);
+            $('#lblCurrentPage').text(`Page ${currentPage} of ${pages}`);
+            $('#btnFirstPage, #btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage, #btnLastPage').prop('disabled', currentPage >= pages);
+        }
+
+        function exportToCsv() {
+            if (!filteredRows.length) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'No data',
+                    text: 'No provider records to export.'
+                });
+                return;
+            }
+
+            const headers = [
+                'SL', 'Provider Code', 'Provider Name', 'Mobile No', 'Signboard Status',
+                'Area Office', 'District', 'Thana', 'Outlet', 'Present Address',
+                'Submitted By', 'Assessment Date'
+            ];
+
+            const lines = [];
+            lines.push(headers.map(csvEscape).join(','));
+
+            filteredRows.forEach(function (r, idx) {
+                lines.push([
+                    idx + 1,
+                    r.providerCode || '',
+                    r.providerName || '',
+                    r.mobileNo || '',
+                    r.signboardStatus || '',
+                    r.areaOfficeName || '',
+                    r.districtName || '',
+                    r.thanaName || '',
+                    r.outlet || '',
+                    r.presentAddress || '',
+                    r.submittedBy || '',
+                    r.assessmentDate || ''
+                ].map(csvEscape).join(','));
+            });
+
+            const csv = '\ufeff' + lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+            const safeStatus = (selectedStatus || 'All').replace(/[^a-zA-Z0-9]/g, '_');
+            a.download = `SignboardStatusDetail_${safeStatus}_${stamp}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

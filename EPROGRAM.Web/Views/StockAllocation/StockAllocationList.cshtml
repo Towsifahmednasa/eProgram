@@ -1,0 +1,484 @@
+﻿@{
+    ViewBag.Title = "Stock Allocation";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by Area Office / Field Force / Remarks..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("StockAllocationEntry", "StockAllocation")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Stock Allocation
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 w-100 epg-heat-table" id="tblStockAllocation">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">SL</th>
+                            <th style="width:24%;">Area Office</th>
+                            <th style="width:18%;">Allocation Date</th>
+                            <th style="width:18%;">Field Force</th>
+                            <th style="width:22%;">Remarks</th>
+                            <th style="width:18%;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Pager -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>–<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> records
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager"></ul>
+                </nav>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ====================== VIEW MODAL ====================== -->
+<div class="modal fade" id="viewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Stock Allocation Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+
+                <!-- Header info -->
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Area Office</div>
+                            <div class="fw-semibold" id="lblAreaOffice">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Allocation Date</div>
+                            <div class="fw-semibold" id="lblAllocationDate">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Field Force</div>
+                            <div class="fw-semibold" id="lblFieldForce">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-12">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Remarks</div>
+                            <div id="lblRemarks">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <!-- Summary -->
+                <div class="d-flex flex-wrap gap-2 mb-2">
+                    <span class="badge bg-soft-primary text-primary border">
+                        Total Item: <span id="lblTotalItem">0</span>
+                    </span>
+                    <span class="badge bg-soft-success text-success border">
+                        Total Qty: <span id="lblTotalQty">0</span>
+                    </span>
+                </div>
+
+                <!-- Details table -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Product Name</th>
+                                <th style="width:180px;">UOM</th>
+                                <th style="width:160px;" class="text-end">Allocation Qty</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyViewDetails">
+                            <tr>
+                                <td colspan="4" class="text-center text-muted py-3">No items.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let lastTotalPages = 1;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadData();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = (($(this).val() || '') + '').toLowerCase();
+                currentPage = 1;
+                render();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const p = parseInt($(this).data('page'));
+                if (isNaN(p)) return;
+                if (p < 1 || p > lastTotalPages) return;
+                if (p === currentPage) return;
+
+                currentPage = p;
+                render();
+            });
+        });
+
+        function loadData() {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            $.get('@Url.Action("GetAll", "StockAllocation")', function (res) {
+                if (!res || !res.success) {
+                    const msg = res?.message || 'Failed to load data.';
+                    if (String(msg).toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        return;
+                    }
+                    Swal.fire({ icon: 'error', title: 'Operation failed', text: msg });
+                    return;
+                }
+                allRows = res.data || [];
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function filtered() {
+            if (!currentFilter) return allRows;
+
+            return (allRows || []).filter(x => {
+                const ao = ((x.areaOfficeName ?? x.AreaOfficeName ?? '') + '').toLowerCase();
+                const ff = ((x.fieldForceUserName ?? x.FieldForceUserName ?? '') + '').toLowerCase();
+                const rm = ((x.remarks ?? x.Remarks ?? '') + '').toLowerCase();
+                return ao.includes(currentFilter) || ff.includes(currentFilter) || rm.includes(currentFilter);
+            });
+        }
+
+        function render() {
+            const tbody = $('#tblStockAllocation tbody');
+            tbody.empty();
+
+            const data = filtered();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                lastTotalPages = 1;
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            lastTotalPages = Math.ceil(total / pageSize);
+            if (currentPage > lastTotalPages) currentPage = lastTotalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            pageItems.forEach(function (r, i) {
+                const id = r.materialAssignMasterId ?? r.MaterialAssignMasterId;
+                const ao = r.areaOfficeName ?? r.AreaOfficeName ?? '';
+                const dt = r.allocationDate ?? r.AllocationDate;
+                const ff = r.fieldForceUserName ?? r.FieldForceUserName ?? '';
+                const rm = r.remarks ?? r.Remarks ?? '';
+
+                const viewBtn = (canView === true || canView === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewRow(${Number(id)})"
+                            title="View">
+                        <i class="ri-eye-line"></i>
+                    </button>`
+                    : '';
+
+                const editBtn = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editRow(${Number(id)})"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                const delBtn = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-danger epg-action-btn"
+                            type="button"
+                            onclick="deleteRow(${Number(id)})"
+                            title="Delete">
+                        <i class="ri-delete-bin-6-line"></i>
+                    </button>`
+                    : '';
+
+                tbody.append(`
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(ao)}</td>
+                        <td>${formatDateDMY(dt)}</td>
+                        <td>${escapeHtml(ff)}</td>
+                        <td>${escapeHtml(rm)}</td>
+                        <td class="text-center">${viewBtn}${editBtn}${delBtn}</td>
+                    </tr>
+                `);
+            });
+
+            pager(lastTotalPages);
+        }
+
+        function pager(totalPages) {
+            const $p = $('#pager');
+            $p.empty();
+            if (totalPages <= 1) return;
+
+            if (currentPage === 1) $p.append(`<li class="page-item disabled"><a class="page-link" href="javascript:void(0)">&laquo;</a></li>`);
+            else $p.append(`<li class="page-item"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let i = 1; i <= totalPages; i++) {
+                const active = i === currentPage ? ' active' : '';
+                $p.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`);
+            }
+
+            if (currentPage === totalPages) $p.append(`<li class="page-item disabled"><a class="page-link" href="javascript:void(0)">&raquo;</a></li>`);
+            else $p.append(`<li class="page-item"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editRow(id) {
+            const url = '@Url.Action("StockAllocationEntry", "StockAllocation")' + '?id=' + encodeURIComponent(id);
+            window.location.href = url;
+        }
+
+                  function viewRow(id) {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            if (!id) return;
+
+            // reset
+            $('#lblAreaOffice').text('-');
+            $('#lblAllocationDate').text('-');
+            $('#lblFieldForce').text('-');
+            $('#lblRemarks').text('-');
+            $('#lblTotalItem').text('0');
+            $('#lblTotalQty').text('0');
+            $('#tbodyViewDetails').html('<tr><td colspan="4" class="text-center text-muted py-3">Loading...</td></tr>');
+
+            // ✅ fallback from list (StockIn এর মত)
+            const listRow = (allRows || []).find(x => ((x.materialAssignMasterId ?? x.MaterialAssignMasterId) == id));
+
+            const areaOfficeFromList = listRow ? (listRow.areaOfficeName ?? listRow.AreaOfficeName ?? '') : '';
+            const fieldForceFromList = listRow ? (listRow.fieldForceUserName ?? listRow.FieldForceUserName ?? '') : '';
+            const remarksFromList    = listRow ? (listRow.remarks ?? listRow.Remarks ?? '') : '';
+            const dateFromList       = listRow ? (listRow.allocationDate ?? listRow.AllocationDate ?? '') : '';
+
+            $.get('@Url.Action("GetByIdWithDetails", "StockAllocation")', { id: id }, function (res) {
+
+                if (!res || !res.success || !res.data) {
+                    const msg = res?.message || 'Failed to load details.';
+                    if (String(msg).toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        return;
+                    }
+                    $('#tbodyViewDetails').html('<tr><td colspan="4" class="text-center text-muted py-3">No items.</td></tr>');
+                    Swal.fire({ icon: 'error', title: 'Error', text: msg });
+                    return;
+                }
+
+                const m = res.data;
+
+                // ✅ API value থাকলে সেটাই, না থাকলে listRow value
+                const apiAO = (m.areaOfficeName ?? m.AreaOfficeName ?? '');
+                const apiFF = (m.fieldForceUserName ?? m.FieldForceUserName ?? '');
+                const apiRM = (m.remarks ?? m.Remarks ?? '');
+                const apiDT = (m.allocationDate ?? m.AllocationDate ?? '');
+
+                const ao = (String(apiAO).trim() || String(areaOfficeFromList).trim() || '-');
+                const ff = (String(apiFF).trim() || String(fieldForceFromList).trim() || '-');
+                const rm = (String(apiRM).trim() || String(remarksFromList).trim() || '-');
+                const dt = (apiDT || dateFromList);
+
+                $('#lblAreaOffice').text(ao);
+                $('#lblFieldForce').text(ff);
+                $('#lblRemarks').text(rm);
+                $('#lblAllocationDate').text(formatDateDMY(dt));
+
+                const details = m.details || m.Details || [];
+                $('#lblTotalItem').text(details.length);
+
+                let totalQty = 0;
+                const tb = $('#tbodyViewDetails');
+                tb.empty();
+
+                if (!details.length) {
+                    tb.append('<tr><td colspan="4" class="text-center text-muted py-3">No items.</td></tr>');
+                } else {
+                    details.forEach(function (d, idx) {
+                        const pName = d.productName || d.ProductName || '';
+                        const uom = d.uom || d.UOM || '';
+                        const qty = parseFloat(d.assignQuantity || d.AssignQuantity || 0) || 0;
+                        totalQty += qty;
+
+                        tb.append(`
+                            <tr>
+                                <td>${idx + 1}</td>
+                                <td>${escapeHtml(pName)}</td>
+                                <td>${escapeHtml(uom)}</td>
+                                <td class="text-end">${qty.toFixed(2)}</td>
+                            </tr>
+                        `);
+                    });
+                }
+
+                $('#lblTotalQty').text(totalQty.toFixed(2));
+                new bootstrap.Modal(document.getElementById('viewModal')).show();
+            });
+        }
+
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Delete this allocation?',
+                text: 'This will permanently delete the record.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                $.post('@Url.Action("Delete", "StockAllocation")', { id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Deleted', text: res.message || 'Deleted successfully.' })
+                            .then(() => loadData());
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Operation failed', text: res?.message || 'Delete failed.' });
+                    }
+                }).fail(function () {
+                    Swal.fire({ icon: 'error', title: 'Server error', text: 'Something went wrong.' });
+                });
+            });
+        }
+
+        function formatDateDMY(val) {
+            if (!val) return '';
+            if (typeof val === 'string' && /^\d{4}-\d{2}-\d{2}/.test(val)) {
+                const y = val.substring(0, 4);
+                const m = val.substring(5, 7);
+                const d = val.substring(8, 10);
+                return d + '-' + m + '-' + y;
+            }
+            const dObj = new Date(val);
+            if (isNaN(dObj.getTime())) return '';
+            const dd = ('0' + dObj.getDate()).slice(-2);
+            const mm = ('0' + (dObj.getMonth() + 1)).slice(-2);
+            const yyyy = dObj.getFullYear();
+            return dd + '-' + mm + '-' + yyyy;
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function renderInlineNoViewMessage() {
+            const tbody = $('#tblStockAllocation tbody');
+            allRows = [];
+            currentPage = 1;
+            lastTotalPages = 1;
+            $('#showFrom').text(0);
+            $('#showTo').text(0);
+            $('#totalCount').text(0);
+            $('#pager').empty();
+            tbody.html('<tr><td colspan="6" class="text-center text-muted py-3">You do not have view permission.</td></tr>');
+        }
+    </script>
+}
+
+

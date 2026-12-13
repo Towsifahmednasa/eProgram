@@ -1,0 +1,429 @@
+﻿@{
+    ViewBag.Title = "Designation List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@{
+    bool canAdd = ViewBag.CanAdd is bool b1 && b1;
+    bool canEdit = ViewBag.CanEdit is bool b2 && b2;
+    bool canView = ViewBag.CanView is bool b3 && b3;
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1 soft-3d">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by designation name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (canAdd)
+                    {
+                        <a href="@Url.Action("DesignationEntry", "Designation")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Designation
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblDesignation">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Designation Name</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 180px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">
+                    Showing 0–0 of 0 designations
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize"
+                                class="form-select form-select-sm"
+                                style="width: auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                id="btnPrevPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">
+                            Page 1 of 1
+                        </span>
+                        <button type="button"
+                                id="btnNextPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+      
+        .epg-action-btn {
+            min-width: 32px;
+        }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        const canView = @(canView ? "true" : "false");
+        const canEdit = @(canEdit ? "true" : "false");
+        // ===== NORMALIZED DATA & PAGINATION STATE =====
+        let rawRows = [];      // original from server
+        let filteredRows = []; // after search filter
+
+        let pageSize = 10;
+        let currentPage = 1;   // 1-based
+        let currentFilter = "";
+
+        $(function () {
+            loadDesignations();
+
+            // search
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            // rows per page
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            // prev / next page
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+        });
+
+        // ========================== LOAD & FILTER ==========================
+
+        function loadDesignations() {
+            if (!canView) {
+                rawRows = [];
+                filteredRows = [];
+                $('#tblDesignation tbody').html('<tr><td colspan="4" class="text-center text-muted py-3">You do not have view permission.</td></tr>');
+                $('#listMessage').text('');
+                updatePagerInfo();
+                return;
+            }
+
+            $('#listMessage').text('Loading designations...');
+
+            $.get('@Url.Action("GetAll", "Designation")', { onlyActive: false }, function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load designations.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    return;
+                }
+
+                const data = res.data || res.Data || [];
+
+                // Normalize to a clean model (carry HasUser/HasActiveUser for action logic)
+                rawRows = data.map(function (r) {
+                    return {
+                        id: r.designationId ?? r.DesignationId ?? 0,
+                        name: r.designationName ?? r.DesignationName ?? '',
+                        isActive: r.isActive ?? r.IsActive ?? true,
+                        hasUser: r.hasUser ?? r.HasUser ?? false,
+                        hasActiveUser: r.hasActiveUser ?? r.HasActiveUser ?? false
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                applyFilters();
+            })
+            .fail(function () {
+                $('#listMessage').text('Server error while loading designations.');
+                rawRows = [];
+                filteredRows = [];
+                renderTable();
+            });
+        }
+
+        function applyFilters() {
+            const keyword = currentFilter || '';
+
+            filteredRows = rawRows.filter(function (r) {
+                if (keyword) {
+                    const hay = (r.name || '').toLowerCase();
+                    if (hay.indexOf(keyword) === -1) return false;
+                }
+                return true;
+            });
+
+            renderTable();
+        }
+
+        // ========================== TABLE RENDER ==========================
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblDesignation tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+                const isActive = !!r.isActive;
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const editButtonHtml = (canEdit ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editDesignation(${r.id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>` : '');
+
+                const tr = `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${editButtonHtml}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            }
+
+            updatePagerInfo();
+            initTooltips();
+        }
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0–0 of 0 designations');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}–${endIndex} of ${total} designations`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        // ========================== ACTIONS ==========================
+
+        function editDesignation(id) {
+            if (!id) return;
+            window.location.href = '@Url.Action("DesignationEntry", "Designation")' + '?id=' + id;
+        }
+
+        function findRowById(id) {
+            return rawRows.find(x => x.id === id) || filteredRows.find(x => x.id === id);
+        }
+
+        // Smart, explicit confirm text (Delete vs Inactivate). Blocks if active users exist.
+        function deleteDesignation(id) {
+            if (!id) return;
+
+            const r = findRowById(id);
+            if (!r) return;
+
+            // If any active user is linked, block immediately
+            if (r.hasActiveUser) {
+                Swal.fire({
+                    icon: 'error',
+                    iconColor: '#f97373',
+                    title: 'Action blocked',
+                    text: 'Active users are linked with this designation. It cannot be deleted or inactivated.',
+                    confirmButtonText: 'Close',
+                    buttonsStyling: false,
+                    customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                });
+                return;
+            }
+
+            // Decide mode for explicit message
+            const mode = (!r.hasUser) ? 'hard' : 'soft';
+            const confirmTitle   = (mode === 'hard') ? 'Delete permanently?' : 'Inactivate designation?';
+            const confirmHtml    = (mode === 'hard')
+                ? 'No users are linked. This will <b>permanently delete</b> the designation.'
+                : 'Users are linked (all inactive). This will <b>inactivate</b> the designation.';
+            const confirmText    = (mode === 'hard') ? 'Yes, Delete' : 'Yes, Inactivate';
+            const confirmBtnCls  = (mode === 'hard') ? 'btn btn-danger' : 'btn btn-warning';
+            const iconColor      = (mode === 'hard') ? '#ef4444' : '#f59e0b';
+
+            Swal.fire({
+                icon: 'warning',
+                iconColor: iconColor,
+                title: confirmTitle,
+                html: confirmHtml,
+                showCancelButton: true,
+                confirmButtonText: confirmText,
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: `${confirmBtnCls} rounded-pill px-4 me-2`,
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: (mode === 'hard') ? 'Deleting…' : 'Inactivating…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                // Single endpoint still OK; server will enforce the rule
+                $.post('@Url.Action("Delete", "Designation")',
+                    { id: id },
+                    function (res) {
+                        if (res && res.success) {
+                            const serverMode = (res.data && res.data.Mode) || mode; // fallback
+                            const okTitle = (serverMode === 'hard') ? 'Deleted' : (serverMode === 'soft') ? 'Inactivated' : 'Done';
+                            const okText  = res.message || ((serverMode === 'hard')
+                                ? 'Designation deleted permanently.'
+                                : 'Designation inactivated successfully.');
+
+                            Swal.fire({
+                                icon: (serverMode === 'block') ? 'error' : 'success',
+                                iconColor: '#22c55e',
+                                title: okTitle,
+                                text: okText,
+                                confirmButtonText: 'OK',
+                                buttonsStyling: false,
+                                customClass: { confirmButton: 'btn btn-primary rounded-pill px-4' }
+                            }).then(function () { loadDesignations(); });
+                        } else {
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed',
+                                text: (res && res.message) || 'Delete / Inactivate failed.',
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                        }
+                    }
+                ).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                });
+            });
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}
+
+
+

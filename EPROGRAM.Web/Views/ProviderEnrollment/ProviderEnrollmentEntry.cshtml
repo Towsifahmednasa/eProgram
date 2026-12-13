@@ -1,0 +1,1205 @@
+@model EPROGRAM.DAO.Entities.Provider.ProviderMasterListDao
+
+@{
+    ViewBag.Title = Model != null && Model.ProviderId > 0 ? "Edit Provider Enrollment" : "New Provider Enrollment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var selectedProgramId = Model?.ProgramId?.ToString() ?? "";
+    var selectedProviderGroupDescriptionId = Model?.ProviderGroupDescriptionId?.ToString() ?? "";
+    var selectedDivisionId = Model?.DivisionId?.ToString() ?? "";
+    var selectedDistrictId = Model?.DistrictId?.ToString() ?? "";
+    var selectedThanaId = Model?.ThanaId?.ToString() ?? "";
+    var selectedDoctorTypeId = Model?.DoctorTypeId?.ToString() ?? "";
+    var selectedAcademicQualificationId = Model?.AcademicQualificationId?.ToString() ?? "";
+    var selectedProfessionalQualificationId = Model?.ProfessionalQualificationId?.ToString() ?? "";
+}
+
+<style>
+    .pe-card {
+        border-radius: 1rem;
+        border: 1px solid #f1f5f9;
+        transition: transform 0.2s ease, box-shadow 0.2s ease;
+        margin-bottom: 0 !important;
+    }
+
+    .pe-card:hover {
+        box-shadow: 0 10px 20px rgba(0, 0, 0, 0.05);
+    }
+
+    .pe-card .card-header {
+        background-color: #fafafa;
+        border-bottom: 1px solid #f1f5f9;
+        font-weight: 600;
+        color: #1e293b;
+        border-top-left-radius: 1rem;
+        border-top-right-radius: 1rem;
+    }
+
+    .form-label {
+        font-weight: 500;
+        color: #475569;
+        font-size: 0.875rem;
+    }
+
+    .select2-container .select2-selection--single {
+        height: calc(1.5em + .75rem + 2px) !important;
+        padding: .375rem .75rem !important;
+        border: 1px solid #cbd5e1 !important;
+        border-radius: 0.375rem !important;
+    }
+
+    .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .75rem) !important;
+        padding-left: 0 !important;
+        color: #334155 !important;
+    }
+
+    .select2-container .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .75rem + 2px) !important;
+        right: .75rem !important;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__placeholder {
+        color: #94a3b8 !important;
+    }
+
+    .select2-dropdown {
+        border: 1px solid #e2e8f0 !important;
+        border-radius: 0.5rem !important;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.08) !important;
+    }
+
+    .section-title {
+        font-size: 1rem;
+        font-weight: 700;
+        color: #0f172a;
+        margin-bottom: 1rem;
+        display: flex;
+        align-items: center;
+        gap: 0.5rem;
+    }
+
+    .section-title i {
+        color: #3b82f6;
+        font-size: 1.25rem;
+    }
+
+    .form-switch .form-check-input {
+        cursor: pointer;
+    }
+
+    .required-star {
+        color: #ef4444;
+        font-weight: bold;
+    }
+
+    .btn-custom-reset {
+        background-color: #ebf2ff !important;
+        color: #3b82f6 !important;
+        border: none !important;
+        font-weight: 600 !important;
+        border-radius: 0.5rem !important;
+        min-height: 46px;
+        transition: background-color 0.2s ease;
+    }
+    .btn-custom-reset:hover {
+        background-color: #dbeafe !important;
+    }
+
+    .btn-custom-save {
+        background-color: #5c6bc0 !important;
+        color: #ffffff !important;
+        border: none !important;
+        font-weight: 600 !important;
+        border-radius: 0.5rem !important;
+        min-height: 46px;
+        transition: background-color 0.2s ease;
+    }
+    .btn-custom-save:hover {
+        background-color: #4c5cb0 !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h4 class="mb-1 text-primary fw-bold">Provider Enrollment Form</h4>
+                        <small class="text-muted">
+                            @(Model != null && Model.ProviderId > 0
+                                ? $"Edit enrollment details for provider code: {Model.ProviderCode}"
+                                : "Submit a new field provider enrollment entry.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("ProviderEnrollmentList", "ProviderEnrollment")"
+                       class="btn btn-outline-secondary rounded-3 btn-sm">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <!-- Hidden Controls -->
+                <input type="hidden" id="hdnProviderId" value="@(Model?.ProviderId ?? 0)" />
+                <input type="hidden" id="hdnProgramId" value="@selectedProgramId" />
+                <input type="hidden" id="hdnProviderGroupDescriptionId" value="@selectedProviderGroupDescriptionId" />
+                <input type="hidden" id="hdnDivisionId" value="@selectedDivisionId" />
+                <input type="hidden" id="hdnDistrictId" value="@selectedDistrictId" />
+                <input type="hidden" id="hdnThanaId" value="@selectedThanaId" />
+                <input type="hidden" id="hdnDoctorTypeId" value="@selectedDoctorTypeId" />
+                <input type="hidden" id="hdnAcademicQualificationId" value="@selectedAcademicQualificationId" />
+                <input type="hidden" id="hdnProfessionalQualificationId" value="@selectedProfessionalQualificationId" />
+                <input type="hidden" id="hdnMaritalStatus" value="@(Model?.MaritalStatus ?? "")" />
+                <input type="hidden" id="hdnGender" value="@(Model?.Gender ?? "")" />
+                <input type="hidden" id="hdnOutlet" value="@(Model?.AreaOfficeName ?? "")" />
+                <input type="hidden" id="hdnIsTFOS" value="@(Model?.IsTFOS.HasValue == true ? (Model.IsTFOS.Value ? "true" : "false") : "")" />
+                <input type="hidden" id="hdnIsTrainingRequired" value="@(Model?.IsTrainingRequired.HasValue == true ? (Model.IsTrainingRequired.Value ? "true" : "false") : "")" />
+                <input type="hidden" id="hdnIsOGSB" value="@(Model?.IsOGSB.HasValue == true ? (Model.IsOGSB.Value ? "true" : "false") : "")" />
+
+                <div class="row g-2">
+                    <!-- SECTION 1: Enrollment Details -->
+                    <div class="col-12">
+                        <div class="card pe-card shadow-sm">
+                            <div class="card-header py-2">
+                                <span class="section-title mb-0"><i class="ri-profile-line"></i> Enrollment Details</span>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="ddlProgram">Program Name <span class="required-star">*</span></label>
+                                        <select id="ddlProgram" class="form-select select2" data-placeholder="Select Program">
+                                            <option value="">Select Program</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="ddlProviderGroup">Group Type <span class="required-star">*</span></label>
+                                        <select id="ddlProviderGroup" class="form-select select2" data-placeholder="Select Group Type" disabled>
+                                            <option value="">Select Group Type</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtProviderName">Provider Name <span class="required-star">*</span></label>
+                                        <input type="text" id="txtProviderName" class="form-control rounded-3" value="@(Model?.ProviderName ?? "")" placeholder="Enter provider name" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtMobileNo">Mobile Number <span class="required-star">*</span></label>
+                                        <input type="text" id="txtMobileNo" class="form-control rounded-3" value="@(Model?.MobileNo ?? "")" placeholder="e.g. 017xxxxxxxx" maxlength="11" inputmode="numeric" autocomplete="off" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtBasicTrainingDate">Basic Training Date <span class="required-star">*</span></label>
+                                        <input type="date" id="txtBasicTrainingDate" class="form-control rounded-3" value="@(Model?.BasicTrainingDate?.ToString("yyyy-MM-dd") ?? "")" />
+                                    </div>
+                                    <div class="col-12" id="instituteSection" style="display:none;">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="txtInstituteFocalPersonName">Institute Focal Person Name <span class="required-star">*</span></label>
+                                                <input type="text" id="txtInstituteFocalPersonName" class="form-control rounded-3" value="@(Model?.InstituteFocalPersonName ?? "")" placeholder="Enter institute focal person name" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="txtInstituteFocalPersonMobileNo">Institute Focal Person Mobile No <span class="required-star">*</span></label>
+                                                <input type="text" id="txtInstituteFocalPersonMobileNo" class="form-control rounded-3" value="@(Model?.InstituteFocalPersonMobileNo ?? "")" placeholder="e.g. 017xxxxxxxx" maxlength="11" inputmode="numeric" autocomplete="off" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="col-12">
+                                        <label class="form-label" for="txtAddress">Address</label>
+                                        <textarea id="txtAddress" class="form-control rounded-3" rows="2" placeholder="Full address details">@(Model?.PresentAddress ?? "")</textarea>
+                                    </div>
+                                    <div class="col-12" id="doctorSection" style="display:none;">
+                                        <div class="row g-3">
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="ddlDoctorType">Doctor Type <span class="required-star">*</span></label>
+                                                <select id="ddlDoctorType" class="form-select select2" data-placeholder="Select Doctor Type">
+                                                    <option value="">Select Doctor Type</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="ddlTfos">Training From Other Sources (TFOS)</label>
+                                                <select id="ddlTfos" class="form-select rounded-3">
+                                                    <option value="">Select Option</option>
+                                                    <option value="true">Yes</option>
+                                                    <option value="false">No</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6" id="divIsTrainingRequired" style="display:none;">
+                                                <label class="form-label" for="ddlIsTrainingRequired">Is Training Required?</label>
+                                                <select id="ddlIsTrainingRequired" class="form-select rounded-3">
+                                                    <option value="">Select Option</option>
+                                                    <option value="true">Yes</option>
+                                                    <option value="false">No</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="ddlIsOGSB">Obstetrical and Gynecological Society of Bangladesh (OGBS)?</label>
+                                                <select id="ddlIsOGSB" class="form-select rounded-3">
+                                                    <option value="">Select Option</option>
+                                                    <option value="true">Yes</option>
+                                                    <option value="false">No</option>
+                                                </select>
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="txtFocalPersonName">Focal Person Name</label>
+                                                <input type="text" id="txtFocalPersonName" class="form-control rounded-3" value="@(Model?.FocalPersonName ?? "")" placeholder="Enter focal person name" />
+                                            </div>
+                                            <div class="col-md-6">
+                                                <label class="form-label" for="txtFocalPersonMobileNo">Focal Person Mobile No</label>
+                                                <input type="text" id="txtFocalPersonMobileNo" class="form-control rounded-3" value="@(Model?.FocalPersonMobileNo ?? "")" placeholder="e.g. 017xxxxxxxx" maxlength="11" inputmode="numeric" autocomplete="off" />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 2: Personal Information (Conditional) -->
+                    <div class="col-12" id="personalInfoSection">
+                        <div class="card pe-card shadow-sm">
+                            <div class="card-header py-2">
+                                <span class="section-title mb-0"><i class="ri-user-line"></i> Personal Information</span>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="ddlGender">Gender <span class="required-star">*</span></label>
+                                        <select id="ddlGender" class="form-select rounded-3">
+                                            <option value="">Select Gender</option>
+                                            <option value="Male">Male</option>
+                                            <option value="Female">Female</option>
+                                            <option value="Others">Others</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="txtDateOfBirth">Date of Birth</label>
+                                        <input type="date" id="txtDateOfBirth" class="form-control rounded-3" value="@(Model?.DateOfBirth?.ToString("yyyy-MM-dd") ?? "")" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="txtEmail">Email Address</label>
+                                        <input type="email" id="txtEmail" class="form-control rounded-3" value="@(Model?.Email ?? "")" placeholder="name@example.com" />
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="ddlMaritalStatus">Marital Status</label>
+                                        <select id="ddlMaritalStatus" class="form-select rounded-3">
+                                            <option value="">Select Marital Status</option>
+                                            <option value="Single">Single</option>
+                                            <option value="Married">Married</option>
+                                            <option value="Others">Others</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4" id="divDateOfMarriage" style="display:none;">
+                                        <label class="form-label" for="txtDateOfMarriage">Date of Marriage</label>
+                                        <input type="date" id="txtDateOfMarriage" class="form-control rounded-3" value="@(Model?.DateOfMarriage?.ToString("yyyy-MM-dd") ?? "")" />
+                                    </div>
+                                </div>
+                                <div class="row g-3 mt-2">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="ddlAcademicQualification">Academic Qualification</label>
+                                        <select id="ddlAcademicQualification" class="form-select select2" data-placeholder="Select Academic Qualification">
+                                            <option value="">Select Academic Qualification</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="ddlProfessionalQualification">Professional Qualification</label>
+                                        <select id="ddlProfessionalQualification" class="form-select select2" data-placeholder="Select Professional Qualification">
+                                            <option value="">Select Professional Qualification</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 4: Market Information -->
+                    <div class="col-12">
+                        <div class="card pe-card shadow-sm">
+                            <div class="card-header py-2">
+                                <span class="section-title mb-0"><i class="ri-store-2-line"></i> Market Information</span>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="row g-3">
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="ddlOutlet">Location/Area name <span class="required-star">*</span></label>
+                                        <select id="ddlOutlet" class="form-select select2" data-placeholder="Select or type Location/Area name">
+                                            <option value="">Select or type Location/Area name</option>
+                                        </select>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 5: Geographic Info -->
+                    <div class="col-12">
+                        <div class="card pe-card shadow-sm">
+                            <div class="card-header py-2">
+                                <span class="section-title mb-0"><i class="ri-map-pin-line"></i> Geographic Information</span>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="row g-3">
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="ddlDivision">Division <span class="required-star">*</span></label>
+                                        <select id="ddlDivision" class="form-select select2" data-placeholder="Select Division">
+                                            <option value="">Select Division</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="ddlDistrict">District <span class="required-star">*</span></label>
+                                        <select id="ddlDistrict" class="form-select select2" data-placeholder="Select District" disabled>
+                                            <option value="">Select District</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-4">
+                                        <label class="form-label" for="ddlThana">Thana/Upazila <span class="required-star">*</span></label>
+                                        <select id="ddlThana" class="form-select select2" data-placeholder="Select Thana" disabled>
+                                            <option value="">Select Thana</option>
+                                        </select>
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtUnionName">Union/Pourashava/City Corporation</label>
+                                        <input type="text" id="txtUnionName" class="form-control rounded-3" value="@(Model?.UnionName ?? "")" placeholder="Enter union / pourashava / city corporation" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtUCC">UCC/UM/R</label>
+                                        <input type="text" id="txtUCC" class="form-control rounded-3" value="@(Model?.UCC ?? "")" placeholder="Enter UCC / UM / R" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtWardOrMarket">Ward or Market Name</label>
+                                        <input type="text" id="txtWardOrMarket" class="form-control rounded-3" value="@(Model?.WardOrMarket ?? "")" placeholder="Enter ward or market" />
+                                    </div>
+                                    <div class="col-md-6">
+                                        <label class="form-label" for="txtOutletName">Outlet Name</label>
+                                        <input type="text" id="txtOutletName" class="form-control rounded-3" value="@(Model?.Outlet ?? "")" placeholder="Enter outlet name" />
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 6: Program-Specific Document Requirements Checklist -->
+                    <div class="col-12" id="documentSection" style="display:none;">
+                        <div class="card pe-card shadow-sm">
+                            <div class="card-header py-2">
+                                <span class="section-title mb-0"><i class="ri-attachment-line"></i> 5. Document & Code Checklist</span>
+                            </div>
+                            <div class="card-body p-3">
+                                <div class="alert alert-info py-2 px-3 mb-3" style="font-size:0.85rem; border-radius:0.5rem;">
+                                    <i class="ri-information-line me-1"></i> Based on your selected program, please fill in the following document numbers/remarks.
+                                </div>
+                                <div class="row g-3" id="dynamicDocsContainer">
+                                    <!-- Dynamic text boxes generated via JS -->
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- SECTION 7: Remarks & Action Buttons -->
+                    <div class="col-12">
+                        <div class="card pe-card shadow-sm">
+                            <div class="card-body p-4">
+                                <div class="row g-3">
+                                    <div class="col-12">
+                                        <label class="form-label" for="txtRemarks">General Remarks</label>
+                                        <textarea id="txtRemarks" class="form-control rounded-3" rows="2" placeholder="Write any remarks here...">@(Model?.Remark ?? "")</textarea>
+                                    </div>
+                                </div>
+
+                                <div class="row g-2 mt-3">
+                                    <div class="col-6">
+                                        <button type="button" class="btn btn-custom-reset w-100" id="btnResetEnrollment">
+                                            <i class="ri-arrow-go-back-line me-1"></i> Reset
+                                        </button>
+                                    </div>
+                                    <div class="col-6">
+                                        <button type="button" class="btn btn-custom-save w-100" id="btnSubmitEnrollment">
+                                            <i class="ri-save-line me-1"></i> Save
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script>
+        $(function () {
+            // Initialize select2
+            if ($.fn.select2) {
+                initSelect2('#ddlProgram');
+                initSelect2('#ddlProviderGroup');
+                initSelect2('#ddlAcademicQualification');
+                initSelect2('#ddlProfessionalQualification');
+                initSelect2('#ddlDivision');
+                initSelect2('#ddlDistrict');
+                initSelect2('#ddlThana');
+                initSelect2('#ddlDoctorType');
+                
+                $('#ddlOutlet').select2({
+                    width: '100%',
+                    placeholder: 'Select or type Location/Area name',
+                    allowClear: true,
+                    tags: true
+                });
+            }
+
+            // Load static lookups
+            loadPrograms();
+            loadAcademicQualifications();
+            loadProfessionalQualifications();
+            loadDivisions();
+            loadDoctorTypes();
+            loadOutlets();
+
+            // If in edit mode, change Save button text to Update
+            const providerId = parseInt($('#hdnProviderId').val() || '0', 10);
+            if (providerId > 0) {
+                $('#btnSubmitEnrollment').html('<i class="ri-save-line me-1"></i> Update');
+            }
+
+            // Bind values
+            const initialGender = $('#hdnGender').val();
+            if (initialGender) {
+                $('#ddlGender').val(initialGender);
+            }
+
+            const initialMaritalStatus = $('#hdnMaritalStatus').val();
+            if (initialMaritalStatus) {
+                $('#ddlMaritalStatus').val(initialMaritalStatus);
+                toggleMarriageDate(initialMaritalStatus);
+            }
+
+            const initialTfos = $('#hdnIsTFOS').val();
+            if (initialTfos) {
+                $('#ddlTfos').val(initialTfos);
+                toggleTrainingRequired(initialTfos);
+            }
+
+            const initialTrainingRequired = $('#hdnIsTrainingRequired').val();
+            if (initialTrainingRequired && initialTfos === 'true') {
+                $('#ddlIsTrainingRequired').val(initialTrainingRequired);
+            }
+
+            const initialOgsb = $('#hdnIsOGSB').val();
+            if (initialOgsb) {
+                $('#ddlIsOGSB').val(initialOgsb);
+            }
+
+            // Bind dynamic show/hide event triggers
+            $('#ddlProgram').on('change', function () {
+                const programId = $(this).val();
+                loadGroupTypes(programId);
+                loadProgramDocuments(programId);
+            });
+
+            $('#ddlProviderGroup').on('change', function () {
+                const groupType = getSelectedGroupType();
+                toggleFormSections(groupType);
+            });
+
+            $('#ddlTfos').on('change', function () {
+                toggleTrainingRequired($(this).val());
+            });
+
+            $('#ddlMaritalStatus').on('change', function () {
+                const status = $(this).val();
+                toggleMarriageDate(status);
+            });
+
+            $('#ddlDivision').on('change', function () {
+                const divisionId = $(this).val();
+                loadDistricts(divisionId);
+            });
+
+            $('#ddlDistrict').on('change', function () {
+                const districtId = $(this).val();
+                loadThanas(districtId);
+            });
+
+            $('#ddlThana').on('change', function () {
+                // No dynamic action needed for outlets as they are loaded independently.
+            });
+
+            // Restrict Mobile Numbers to digits only and max 11 digits
+            $('#txtMobileNo, #txtInstituteFocalPersonMobileNo, #txtFocalPersonMobileNo').on('input', function () {
+                this.value = this.value.replace(/\D/g, '').slice(0, 11);
+            }).on('keypress', function (e) {
+                if (e.which < 48 || e.which > 57) {
+                    e.preventDefault();
+                }
+            }).on('paste', function (e) {
+                const clipboardData = e.originalEvent.clipboardData || window.clipboardData;
+                const pastedData = clipboardData ? clipboardData.getData('text') : '';
+                if (/\D/.test(pastedData)) {
+                    setTimeout(() => {
+                        this.value = this.value.replace(/\D/g, '').slice(0, 11);
+                    }, 0);
+                }
+            });
+
+            $('#btnResetEnrollment').on('click', function () {
+                Swal.fire({
+                    title: 'Are you sure?',
+                    text: "All inputs will be reset!",
+                    icon: 'warning',
+                    showCancelButton: true,
+                    confirmButtonColor: '#3b82f6',
+                    cancelButtonColor: '#64748b',
+                    confirmButtonText: 'Yes, reset it!'
+                }).then((result) => {
+                    if (result.isConfirmed) {
+                        window.location.reload();
+                    }
+                });
+            });
+
+            $('#btnSubmitEnrollment').on('click', function () {
+                submitEnrollmentForm();
+            });
+        });
+
+        function initSelect2(selector) {
+            $(selector).select2({
+                width: '100%',
+                placeholder: $(selector).data('placeholder') || 'Select',
+                allowClear: true
+            });
+        }
+
+        // Toggles marriage date based on marital status
+        function toggleMarriageDate(status) {
+            if (String(status).toLowerCase() === 'married') {
+                $('#divDateOfMarriage').slideDown(200);
+            } else {
+                $('#divDateOfMarriage').slideUp(200);
+                $('#txtDateOfMarriage').val('');
+            }
+        }
+
+        // Toggles Is Training Required dropdown based on TFOS selection (shown only when TFOS = Yes)
+        function toggleTrainingRequired(tfosVal) {
+            if (String(tfosVal).toLowerCase() === 'true') {
+                $('#divIsTrainingRequired').slideDown(200);
+            } else {
+                $('#divIsTrainingRequired').slideUp(200);
+                $('#ddlIsTrainingRequired').val('');
+            }
+        }
+
+        function getSelectedGroupType() {
+            const val = ($('#ddlProviderGroup').val() || '').trim();
+            if (!val) return '';
+            const $selected = $('#ddlProviderGroup').find('option:selected');
+            const dataType = String($selected.data('type') || '').trim().toLowerCase();
+            if (dataType) return dataType;
+            return String($selected.text() || '').trim().toLowerCase();
+        }
+
+        // Show/hide sections dynamically based on selected group type
+        function toggleFormSections(groupType) {
+            const typeLower = String(groupType).trim().toLowerCase();
+            
+            // Institute check
+            if (typeLower === 'institute' || typeLower === 'ngo') {
+                $('#personalInfoSection').slideUp(200);
+                $('#doctorSection').slideUp(200);
+                $('#instituteSection').slideDown(200);
+                
+                // Clear personal info values
+                $('#ddlGender').val('');
+                $('#txtDateOfBirth').val('');
+                $('#txtEmail').val('');
+                $('#ddlMaritalStatus').val('').trigger('change');
+                $('#ddlAcademicQualification').val('').trigger('change');
+                $('#ddlProfessionalQualification').val('').trigger('change');
+                
+                // Clear doctor values
+                $('#ddlDoctorType').val('').trigger('change');
+                $('#ddlTfos').val('');
+                toggleTrainingRequired('');
+                $('#ddlIsOGSB').val('');
+                $('#txtFocalPersonName').val('');
+                $('#txtFocalPersonMobileNo').val('');
+            } 
+            // Doctor check
+            else if (typeLower === 'doctor' || typeLower === 'mbbs') {
+                $('#personalInfoSection').slideDown(200);
+                $('#doctorSection').slideDown(200);
+                $('#instituteSection').slideUp(200);
+                
+                // Clear institute values
+                $('#txtInstituteFocalPersonName').val('');
+                $('#txtInstituteFocalPersonMobileNo').val('');
+            } 
+            // Default (e.g. Blue Star, non-doctor individuals)
+            else {
+                $('#personalInfoSection').slideDown(200);
+                $('#doctorSection').slideUp(200);
+                $('#instituteSection').slideUp(200);
+                
+                // Clear institute & doctor values
+                $('#txtInstituteFocalPersonName').val('');
+                $('#txtInstituteFocalPersonMobileNo').val('');
+                $('#ddlDoctorType').val('').trigger('change');
+                $('#ddlTfos').val('');
+                toggleTrainingRequired('');
+                $('#ddlIsOGSB').val('');
+                $('#txtFocalPersonName').val('');
+                $('#txtFocalPersonMobileNo').val('');
+            }
+        }
+
+        function loadPrograms() {
+            const $ddl = $('#ddlProgram');
+            const targetId = $('#hdnProgramId').val();
+            $ddl.empty().append('<option value="">Select Program</option>');
+
+            $.get('@Url.Action("GetProgramDDL", "ProviderEnrollment")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (p) {
+                    const id = p.programId || p.ProgramId || '';
+                    const name = p.programName || p.ProgramName || '';
+                    if (!id) return;
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (targetId) {
+                    $ddl.val(targetId);
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadGroupTypes(programId) {
+            const $ddl = $('#ddlProviderGroup');
+            const targetId = $('#hdnProviderGroupDescriptionId').val();
+            $ddl.empty().append('<option value="">Select Group Type</option>');
+
+            if (!programId) {
+                $ddl.prop('disabled', true).trigger('change');
+                return;
+            }
+
+            $.get('@Url.Action("GetGroupTypesByProgram", "ProviderEnrollment")', { programId: programId }, function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (g) {
+                    const id = g.groupTypeId || g.GroupTypeId || '';
+                    const name = g.groupTypeName || g.GroupTypeName || '';
+                    const type = g.groupType || g.GroupType || '';
+                    $ddl.append('<option value="' + id + '" data-type="' + escapeHtml(type) + '">' + escapeHtml(name) + '</option>');
+                });
+
+                $ddl.prop('disabled', false);
+                if (targetId) {
+                    $ddl.val(targetId);
+                    $('#hdnProviderGroupDescriptionId').val(''); // clear to allow subsequent changes
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadAcademicQualifications() {
+            const $ddl = $('#ddlAcademicQualification');
+            const targetId = $('#hdnAcademicQualificationId').val();
+            $ddl.empty().append('<option value="">Select Academic Qualification</option>');
+
+            $.get('@Url.Action("GetAcademicQualificationDDL", "ProviderEnrollment")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.qualificationId || item.QualificationId || '';
+                    const name = item.qualificationName || item.QualificationName || '';
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (targetId) {
+                    $ddl.val(targetId);
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadProfessionalQualifications() {
+            const $ddl = $('#ddlProfessionalQualification');
+            const targetId = $('#hdnProfessionalQualificationId').val();
+            $ddl.empty().append('<option value="">Select Professional Qualification</option>');
+
+            $.get('@Url.Action("GetProfessionalQualificationDDL", "ProviderEnrollment")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.qualificationId || item.QualificationId || '';
+                    const name = item.qualificationName || item.QualificationName || '';
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (targetId) {
+                    $ddl.val(targetId);
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadDoctorTypes() {
+            const $ddl = $('#ddlDoctorType');
+            const targetId = $('#hdnDoctorTypeId').val();
+            $ddl.empty().append('<option value="">Select Doctor Type</option>');
+
+            $.get('@Url.Action("GetDoctorTypeDDL", "ProviderEnrollment")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.doctorTypeId || item.DoctorTypeId || '';
+                    const name = item.doctorTypeName || item.DoctorTypeName || '';
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (targetId) {
+                    $ddl.val(targetId);
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadDivisions() {
+            const $ddl = $('#ddlDivision');
+            const targetId = $('#hdnDivisionId').val();
+            $ddl.empty().append('<option value="">Select Division</option>');
+
+            $.get('@Url.Action("GetGeoDivisions", "ProviderEnrollment")', function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.divisionId || item.DivisionId || '';
+                    const name = item.divisionName || item.DivisionName || '';
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if (targetId) {
+                    $ddl.val(targetId);
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadDistricts(divisionId) {
+            const $ddl = $('#ddlDistrict');
+            const targetId = $('#hdnDistrictId').val();
+            $ddl.empty().append('<option value="">Select District</option>');
+
+            if (!divisionId) {
+                $ddl.prop('disabled', true).trigger('change');
+                return;
+            }
+
+            $.get('@Url.Action("GetGeoDistricts", "ProviderEnrollment")', { divisionId: divisionId }, function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.districtId || item.DistrictId || '';
+                    const name = item.districtName || item.DistrictName || '';
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                $ddl.prop('disabled', false);
+                if (targetId) {
+                    $ddl.val(targetId);
+                    $('#hdnDistrictId').val(''); // clear to allow changes
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadThanas(districtId) {
+            const $ddl = $('#ddlThana');
+            const targetId = $('#hdnThanaId').val();
+            $ddl.empty().append('<option value="">Select Thana</option>');
+
+            if (!districtId) {
+                $ddl.prop('disabled', true).trigger('change');
+                return;
+            }
+
+            $.get('@Url.Action("GetGeoThanas", "ProviderEnrollment")', { districtId: districtId }, function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                list.forEach(function (item) {
+                    const id = item.thanaId || item.ThanaId || '';
+                    const name = item.thanaName || item.ThanaName || '';
+                    $ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                $ddl.prop('disabled', false);
+                if (targetId) {
+                    $ddl.val(targetId);
+                    $('#hdnThanaId').val(''); // clear to allow changes
+                }
+                $ddl.trigger('change');
+            });
+        }
+
+        function loadOutlets() {
+            const $ddl = $('#ddlOutlet');
+            const targetVal = $('#hdnOutlet').val();
+            $ddl.empty().append('<option value="">Select or type Location/Area name</option>');
+
+            $.get('@Url.Action("GetOfficeAreaDDL", "ProviderEnrollment")', function (res) {
+                if (res && res.success) {
+                    const list = res.data || [];
+                    let found = false;
+                    list.forEach(function (item) {
+                        const name = item.areaOfficeName || item.AreaOfficeName || '';
+                        if (!name) return;
+                        const trimmed = name.trim();
+                        $ddl.append('<option value="' + escapeHtml(trimmed) + '">' + escapeHtml(trimmed) + '</option>');
+                        if (targetVal && targetVal.trim().toLowerCase() === trimmed.toLowerCase()) {
+                            found = true;
+                        }
+                    });
+
+                    if (targetVal && targetVal.trim()) {
+                        if (!found) {
+                            $ddl.append('<option value="' + escapeHtml(targetVal.trim()) + '">' + escapeHtml(targetVal.trim()) + '</option>');
+                        }
+                        $ddl.val(targetVal.trim());
+                    }
+                    $ddl.trigger('change');
+                }
+            });
+        }
+
+
+        // Dynamically populates and renders document requirements for the selected program
+        function loadProgramDocuments(programId) {
+            const $container = $('#dynamicDocsContainer');
+            $container.empty();
+
+            if (!programId) {
+                $('#documentSection').slideUp(200);
+                return;
+            }
+
+            $.get('@Url.Action("GetDocumentTypesByProgram", "ProviderEnrollment")', { programId: programId }, function (res) {
+                if (!(res && res.success)) return;
+
+                const list = res.data || [];
+                if (list.length === 0) {
+                    $('#documentSection').slideUp(200);
+                    return;
+                }
+
+                $('#documentSection').slideDown(200);
+
+                list.forEach(function (doc) {
+                    const id = doc.documentTypeId;
+                    const name = doc.documentTypeName;
+                    const code = String(doc.documentTypeCode).toUpperCase();
+
+                    let inputHtml = '';
+                    if (code === 'NID') {
+                        inputHtml = `
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label" for="txtDoc_${id}">${escapeHtml(name)} Number</label>
+                                <input type="text" id="txtDoc_${id}" class="form-control rounded-3 dynamic-doc-input" data-code="NID" data-name="${escapeHtml(name)}" placeholder="Enter NID Number" value="${escapeHtml($('#txtNid').val() || '')}" />
+                            </div>`;
+                    } else if (code === 'TRADE' || code === 'TRADE_LICENSE') {
+                        inputHtml = `
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label" for="txtDoc_${id}">${escapeHtml(name)} Number</label>
+                                <input type="text" id="txtDoc_${id}" class="form-control rounded-3 dynamic-doc-input" data-code="TRADE" data-name="${escapeHtml(name)}" placeholder="Enter Trade License Number" value="${escapeHtml($('#txtTradeLicense').val() || '')}" />
+                            </div>`;
+                    } else {
+                        inputHtml = `
+                            <div class="col-md-6 mb-2">
+                                <label class="form-label" for="txtDoc_${id}">${escapeHtml(name)} Reference/No</label>
+                                <input type="text" id="txtDoc_${id}" class="form-control rounded-3 dynamic-doc-input" data-code="${code}" data-name="${escapeHtml(name)}" placeholder="Enter ${escapeHtml(name)}" />
+                            </div>`;
+                    }
+
+                    $container.append(inputHtml);
+                });
+
+                // Sync existing NID/TradeLicense model values if in edit mode
+                const modelNid = '@(Model?.NID ?? "")';
+                const modelTrade = '@(Model?.TradeLicense ?? "")';
+                
+                $container.find('input[data-code="NID"]').val(modelNid);
+                $container.find('input[data-code="TRADE"]').val(modelTrade);
+            });
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // Submits the complete provider enrollment payload
+        function submitEnrollmentForm() {
+            const providerId = parseInt($('#hdnProviderId').val() || '0', 10);
+            const providerName = ($('#txtProviderName').val() || '').trim();
+            const programId = parseInt($('#ddlProgram').val() || '0', 10);
+            const providerGroupDescriptionId = parseInt($('#ddlProviderGroup').val() || '0', 10);
+            const mobileNo = ($('#txtMobileNo').val() || '').trim();
+
+            const basicTrainingDate = ($('#txtBasicTrainingDate').val() || '').trim();
+
+            if (!programId) {
+                showErrorMessage('Program Name is required.');
+                return;
+            }
+            if (!providerGroupDescriptionId) {
+                showErrorMessage('Group Type is required.');
+                return;
+            }
+            if (!providerName) {
+                showErrorMessage('Provider Name is required.');
+                return;
+            }
+            if (!mobileNo) {
+                showErrorMessage('Mobile Number is required.');
+                return;
+            }
+            if (mobileNo.length !== 11) {
+                showErrorMessage('Mobile Number must be exactly 11 digits.');
+                return;
+            }
+            if (!/^01[3-9]\d{8}$/.test(mobileNo)) {
+                showErrorMessage('Please enter a valid 11-digit mobile number (e.g. 017xxxxxxxx).');
+                return;
+            }
+            if (!basicTrainingDate) {
+                showErrorMessage('Basic Training Date is required.');
+                return;
+            }
+
+            const outletVal = ($('#ddlOutlet').val() || '').trim();
+            if (!outletVal) {
+                showErrorMessage('Location/Area name is required.');
+                return;
+            }
+
+            // Sync NID/TradeLicense from dynamic document inputs if they are visible
+            let nidVal = '';
+            let tradeVal = '';
+            $('.dynamic-doc-input').each(function () {
+                const code = $(this).data('code') || '';
+                const val = ($(this).val() || '').trim();
+                if (code === 'NID') {
+                    nidVal = val;
+                } else if (code === 'TRADE') {
+                    tradeVal = val;
+                }
+            });
+
+            const groupType = getSelectedGroupType();
+
+            // Conditional validation for Institute/NGO vs Individual/Doctor groups
+            if (groupType === 'institute' || groupType === 'ngo') {
+                const instFocalName = ($('#txtInstituteFocalPersonName').val() || '').trim();
+                const instFocalMobile = ($('#txtInstituteFocalPersonMobileNo').val() || '').trim();
+
+                if (!instFocalName) {
+                    showErrorMessage('Institute Focal Person Name is required.');
+                    return;
+                }
+                if (!instFocalMobile) {
+                    showErrorMessage('Institute Focal Person Mobile No is required.');
+                    return;
+                }
+                if (!/^\d{11}$/.test(instFocalMobile)) {
+                    showErrorMessage('Institute Focal Person Mobile No must be exactly 11 digits.');
+                    return;
+                }
+            } else {
+                const gender = ($('#ddlGender').val() || '').trim();
+                const dob = $('#txtDateOfBirth').val();
+                const academicId = $('#ddlAcademicQualification').val();
+                const professionalId = $('#ddlProfessionalQualification').val();
+
+                if (!gender) {
+                    showErrorMessage('Gender is required.');
+                    return;
+                }
+            }
+
+            const docValues = {};
+            $('.dynamic-doc-input').each(function () {
+                const docName = $(this).data('name') || '';
+                const val = ($(this).val() || '').trim();
+                if (docName) {
+                    docValues[docName] = val;
+                }
+            });
+
+            const payload = {
+                providerId: providerId,
+                providerName: providerName,
+                programId: programId,
+                providerGroupDescriptionId: providerGroupDescriptionId,
+                mobileNo: mobileNo,
+                basicTrainingDate: $('#txtBasicTrainingDate').val() || null,
+                presentAddress: ($('#txtAddress').val() || '').trim(),
+                
+                // Core Document numbers synced from dynamic panel
+                nid: nidVal,
+                tradeLicense: tradeVal,
+
+                // Personal Info (Individual only)
+                gender: groupType !== 'institute' && groupType !== 'ngo' ? ($('#ddlGender').val() || '').trim() : '',
+                dateOfBirth: groupType !== 'institute' && groupType !== 'ngo' ? ($('#txtDateOfBirth').val() || null) : null,
+                email: groupType !== 'institute' && groupType !== 'ngo' ? ($('#txtEmail').val() || '').trim() : '',
+                maritalStatus: groupType !== 'institute' && groupType !== 'ngo' ? ($('#ddlMaritalStatus').val() || '').trim() : '',
+                dateOfMarriage: groupType !== 'institute' && groupType !== 'ngo' ? ($('#txtDateOfMarriage').val() || null) : null,
+                academicQualificationId: groupType !== 'institute' && groupType !== 'ngo' ? parseNullableInt($('#ddlAcademicQualification').val()) : null,
+                academicQualificationName: groupType !== 'institute' && groupType !== 'ngo' ? ($('#ddlAcademicQualification option:selected').text() || '').trim() : '',
+                professionalQualificationId: groupType !== 'institute' && groupType !== 'ngo' ? parseNullableInt($('#ddlProfessionalQualification').val()) : null,
+                professionalQualificationName: groupType !== 'institute' && groupType !== 'ngo' ? ($('#ddlProfessionalQualification option:selected').text() || '').trim() : '',
+
+                // Doctor details (Doctor only)
+                doctorTypeId: groupType === 'doctor' || groupType === 'mbbs' ? parseNullableInt($('#ddlDoctorType').val()) : null,
+                doctorTypeText: groupType === 'doctor' || groupType === 'mbbs' ? ($('#ddlDoctorType option:selected').text() || '').trim() : '',
+                isTFOS: groupType === 'doctor' || groupType === 'mbbs' ? parseNullableBool($('#ddlTfos').val()) : null,
+                isTrainingRequired: (groupType === 'doctor' || groupType === 'mbbs') && $('#ddlTfos').val() === 'true' ? parseNullableBool($('#ddlIsTrainingRequired').val()) : null,
+                isOGSB: groupType === 'doctor' || groupType === 'mbbs' ? parseNullableBool($('#ddlIsOGSB').val()) : null,
+                focalPersonName: groupType === 'doctor' || groupType === 'mbbs' ? ($('#txtFocalPersonName').val() || '').trim() : '',
+                focalPersonMobileNo: groupType === 'doctor' || groupType === 'mbbs' ? ($('#txtFocalPersonMobileNo').val() || '').trim() : '',
+
+                // Institute details (Institute only)
+                instituteNGOAddress: '',
+                instituteFocalPersonName: groupType === 'institute' || groupType === 'ngo' ? ($('#txtInstituteFocalPersonName').val() || '').trim() : '',
+                instituteFocalPersonMobileNo: groupType === 'institute' || groupType === 'ngo' ? ($('#txtInstituteFocalPersonMobileNo').val() || '').trim() : '',
+
+                // GEO info
+                divisionId: parseNullableInt($('#ddlDivision').val()),
+                districtId: parseNullableInt($('#ddlDistrict').val()),
+                thanaId: parseNullableInt($('#ddlThana').val()),
+                thanaName: ($('#ddlThana option:selected').text() || '').trim(),
+                unionName: ($('#txtUnionName').val() || '').trim(),
+                ucc: ($('#txtUCC').val() || '').trim(),
+                outlet: outletVal,
+                wardOrMarket: ($('#txtWardOrMarket').val() || '').trim(),
+                outletName: ($('#txtOutletName').val() || '').trim(),
+
+                // Remarks
+                remarks: ($('#txtRemarks').val() || '').trim(),
+                isActive: true,
+
+                // Document Checklist values payload
+                documentTypeValuesJson: JSON.stringify(docValues)
+            };
+
+            // Validation checks based on toggled inputs
+            if (groupType === 'doctor' || groupType === 'mbbs') {
+                if (!payload.doctorTypeId) {
+                    showErrorMessage('Doctor Type is required.');
+                    return;
+                }
+                if (payload.focalPersonMobileNo && !/^\d{11}$/.test(payload.focalPersonMobileNo)) {
+                    showErrorMessage('Focal Person Mobile No must be exactly 11 digits.');
+                    return;
+                }
+            }
+
+            if (!$('#ddlDivision').val()) {
+                showErrorMessage('Division is required.');
+                return;
+            }
+
+            if (!$('#ddlDistrict').val()) {
+                showErrorMessage('District is required.');
+                return;
+            }
+
+            if (!payload.thanaId) {
+                showErrorMessage('Thana/Upazila is required.');
+                return;
+            }
+
+            const $btn = $('#btnSubmitEnrollment');
+            $btn.prop('disabled', true);
+
+            $.ajax({
+                url: '@Url.Action("SaveProviderEnrollment", "ProviderEnrollment")',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload)
+            }).done(function (res) {
+                const ok = !!(res && (res.success || res.Success));
+                let message = (res && (res.message || res.Message)) || (ok ? 'Provider enrollment saved successfully.' : 'Failed to save enrollment.');
+                
+                if (!ok) {
+                    const errs = (res && (res.errors || res.Errors)) || [];
+                    if (errs && errs.length > 0) {
+                        message += '\nDetails: ' + errs.join(', ');
+                    }
+                }
+
+                if (ok) {
+                    Swal.fire({
+                        icon: 'success',
+                        title: 'Success',
+                        text: message,
+                        timer: 1500,
+                        showConfirmButton: false
+                    }).then(function () {
+                        window.location.href = '@Url.Action("ProviderEnrollmentList", "ProviderEnrollment")';
+                    });
+                    return;
+                }
+
+                showErrorMessage(message);
+            }).fail(function () {
+                showErrorMessage('Failed to save provider enrollment due to connection issue.');
+            }).always(function () {
+                $btn.prop('disabled', false);
+            });
+        }
+
+        function parseNullableInt(value) {
+            const text = String(value ?? '').trim();
+            if (!text) return null;
+            const parsed = parseInt(text, 10);
+            return Number.isNaN(parsed) ? null : parsed;
+        }
+
+        function parseNullableBool(value) {
+            const text = String(value ?? '').trim().toLowerCase();
+            if (text === 'true') return true;
+            if (text === 'false') return false;
+            return null;
+        }
+
+        function showErrorMessage(msg) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Validation Error',
+                text: msg,
+                confirmButtonColor: '#ef4444'
+            });
+        }
+    </script>
+}

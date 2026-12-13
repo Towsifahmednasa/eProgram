@@ -1,0 +1,590 @@
+@{
+    ViewBag.Title = "E-Sales Product Information List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canView = ViewBag.CanView is bool value && value;
+    bool canEdit = ViewBag.CanEdit is bool editValue && editValue;
+}
+
+<style>
+    .espi-card { border: 1px solid #e1e9f3; border-radius: 8px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+    .espi-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .espi-filter-panel { padding: 16px; border: 1px solid #dfe5ed; border-radius: 6px; background: #f3f6f9; }
+    .espi-filter label { display: block; margin-bottom: 5px; color: #52657d; font-size: .76rem; font-weight: 700; }
+    .espi-table-wrap { position: relative; overflow-x: auto; }
+    .espi-table { margin-bottom: 0; }
+    .espi-table th, .espi-table td { padding: .25rem; vertical-align: middle; white-space: nowrap; }
+    .espi-table thead th { color: #fff !important; background-color: #5b6ecf !important; border-bottom-color: #4f61bd !important; font-weight: 600; }
+    .espi-table .espi-col-sl { width: 60px; text-align: center; }
+    .espi-table .espi-is-number { text-align: right; font-variant-numeric: tabular-nums; }
+    .espi-edit-btn { width: 24px; height: 24px; padding: 0; display: inline-flex; align-items: center; justify-content: center; }
+    .espi-column-menu { width: 300px; max-height: 390px; overflow: auto; }
+    .espi-column-option { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px dashed #e5eaf1; font-size: .8rem; }
+    .espi-column-option:last-child { border-bottom: 0; }
+    .espi-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .espi-pager { display: flex; align-items: center; gap: 8px; }
+    .espi-pager .form-select { width: 88px; }
+    .espi-page-btn { width: 36px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+    .espi-status { font-size: .8rem; }
+    .espi-status:empty { display: none; }
+    .espi-empty { padding: 1rem !important; color: #6c757d !important; text-align: center; }
+    .espi-table-loader { position: sticky; left: 0; bottom: 0; width: 100%; min-height: 340px; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #5b6b88; font-size: .88rem; font-weight: 600; background: linear-gradient(180deg, rgba(248, 251, 255, .98) 0%, rgba(255, 255, 255, .98) 100%); z-index: 11; }
+    .espi-table-loader.show { display: flex; }
+    .espi-loader-ring { width: 48px; height: 48px; display: inline-block; box-sizing: border-box; border: 4px solid #dfe6f3; border-top-color: #ff5b1f; border-radius: 50%; animation: espi-loader-rotation .8s linear infinite; }
+    @@keyframes espi-loader-rotation { to { transform: rotate(360deg); } }
+    @@media (max-width: 767.98px) {
+        .espi-toolbar { align-items: stretch; justify-content: stretch; }
+        .espi-toolbar > .btn, .espi-toolbar > .dropdown { flex: 1 1 auto; }
+        .espi-toolbar > .dropdown .btn { width: 100%; }
+    }
+</style>
+
+<div class="row justify-content-center py-3">
+    <div class="col-12">
+        <div class="espi-card">
+            <div class="p-3 p-lg-4">
+                @if (!canView)
+                {
+                    <div class="alert alert-warning mb-0">You do not have permission to view E-Sales product information.</div>
+                }
+                else
+                {
+                    <div class="espi-toolbar mb-2">
+                        <button type="button" id="espiResetFilter" class="btn btn-light btn-sm"><i class="ri-refresh-line me-1"></i> Reset</button>
+                        <button type="button" id="espiApplyFilter" class="btn btn-primary btn-sm"><i class="ri-filter-3-line me-1"></i> Apply Filters</button>
+                        <button type="button" id="espiExportCsv" class="btn btn-success btn-sm" disabled><i class="ri-file-excel-2-line me-1"></i> Excel</button>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end espi-column-menu p-2" id="espiColumnMenu"></div>
+                        </div>
+                    </div>
+
+                    <div class="espi-filter-panel mb-3">
+                        <div class="row g-3">
+                            <div class="col-lg-4 col-md-6">
+                                <div class="espi-filter">
+                                    <label for="espiFromDate">From Date</label>
+                                    <input type="date" id="espiFromDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <div class="col-lg-4 col-md-6">
+                                <div class="espi-filter">
+                                    <label for="espiToDate">To Date</label>
+                                    <input type="date" id="espiToDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row align-items-center mb-1">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                                <input type="text" id="espiSearchText" class="form-control border-0" maxlength="100" autocomplete="off"
+                                       placeholder="Search by Product Code / Product Name / Type / Brand / Category..." />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="espiFilterError" class="espi-status text-danger mb-2" role="alert"></div>
+
+                    <div class="table-responsive rounded-3 border espi-table-wrap">
+                        <table class="table table-sm table-hover align-middle mb-0 espi-table" id="espiTable">
+                            <thead><tr id="espiTableHead"></tr></thead>
+                            <tbody id="espiTableBody"></tbody>
+                        </table>
+                        <div class="espi-table-loader" id="espiTableLoader" role="status" aria-live="polite">
+                            <span class="espi-loader-ring" aria-hidden="true"></span>
+                            <span>Loading E-Sales product information...</span>
+                        </div>
+                    </div>
+
+                    <div class="espi-footer mt-3">
+                        <div id="espiShowing" class="text-muted small">Showing 0-0 of 0 records</div>
+                        <div class="espi-pager">
+                            <label for="espiPageSize" class="small text-muted mb-0">Rows per page</label>
+                            <select id="espiPageSize" class="form-select form-select-sm">
+                                <option value="10">10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                            </select>
+                            <button type="button" id="espiPrevPage" class="btn btn-outline-primary btn-sm espi-page-btn" title="Previous page" disabled><i class="ri-arrow-left-s-line"></i></button>
+                            <span id="espiPageInfo" class="small text-muted text-nowrap">Page 0 of 0</span>
+                            <button type="button" id="espiNextPage" class="btn btn-outline-primary btn-sm espi-page-btn" title="Next page" disabled><i class="ri-arrow-right-s-line"></i></button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canView && canEdit)
+{
+    <div class="modal fade" id="espiEditModal" tabindex="-1" aria-labelledby="espiEditModalLabel" aria-hidden="true">
+        <div class="modal-dialog modal-xl modal-dialog-scrollable">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h5 class="modal-title" id="espiEditModalLabel">Edit E-Sales Product Information</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body">
+                    <input type="hidden" id="espiEditId" />
+                    <div id="espiEditError" class="alert alert-danger d-none" role="alert"></div>
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label for="espiEditProductCode" class="form-label">Product Code</label>
+                            <input type="text" id="espiEditProductCode" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-6">
+                            <label for="espiEditProductName" class="form-label">Product Name</label>
+                            <input type="text" id="espiEditProductName" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditBaseUnit" class="form-label">Base Unit</label>
+                            <input type="text" id="espiEditBaseUnit" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditSalesUnit" class="form-label">Sales Unit</label>
+                            <input type="text" id="espiEditSalesUnit" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditProductType" class="form-label">Product Type</label>
+                            <input type="text" id="espiEditProductType" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditPackSize" class="form-label">Pack Size</label>
+                            <input type="text" id="espiEditPackSize" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditTPPrice" class="form-label">TP Price</label>
+                            <input type="number" id="espiEditTPPrice" class="form-control" min="0" step="0.01" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditMRPPrice" class="form-label">MRP Price</label>
+                            <input type="number" id="espiEditMRPPrice" class="form-control" min="0" step="0.01" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditCostPrice" class="form-label">TP Base</label>
+                            <input type="number" id="espiEditCostPrice" class="form-control" min="0" step="0.0001" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditConvertion" class="form-label">Convertion</label>
+                            <input type="number" id="espiEditConvertion" class="form-control" min="0" step="0.0001" />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditBrand" class="form-label">Brand</label>
+                            <input type="text" id="espiEditBrand" class="form-control bg-light" readonly />
+                        </div>
+                        <div class="col-md-3">
+                            <label for="espiEditProductCategory" class="form-label">Product Category</label>
+                            <input type="text" id="espiEditProductCategory" class="form-control bg-light" readonly />
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer">
+                    <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                    <button type="button" id="espiSaveEdit" class="btn btn-primary">
+                        <span id="espiSaveEditSpinner" class="spinner-border spinner-border-sm me-1 d-none" aria-hidden="true"></span>
+                        Update
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+}
+
+@if (canView)
+{
+<script>
+    (() => {
+        'use strict';
+
+        const endpoint = '@Url.Action("GetList", "ESalesProductInfo")';
+        const getByIdEndpoint = '@Url.Action("GetById", "ESalesProductInfo")';
+        const updateEndpoint = '@Url.Action("Update", "ESalesProductInfo")';
+        const canEdit = @(canEdit.ToString().ToLowerInvariant());
+        const columns = [
+            { id: 'sl', label: 'SL', width: 62, sticky: true },
+            { id: 'productCode', label: 'Product Code', width: 150 },
+            { id: 'productName', label: 'Product Name', width: 240 },
+            { id: 'baseUnit', label: 'Base Unit', width: 115 },
+            { id: 'salesUnit', label: 'Sales Unit', width: 115 },
+            { id: 'productType', label: 'Product Type', width: 150 },
+            { id: 'tpPrice', label: 'TP Price', width: 120, number: true },
+            { id: 'mrpPrice', label: 'MRP Price', width: 120, number: true },
+            { id: 'packSize', label: 'Pack Size', width: 125 },
+            { id: 'shippingCartonSize', label: 'Shipping Carton Size', width: 185 },
+            { id: 'perUnitCOGSPrice', label: 'Per Unit COGS Price', width: 175, number: true },
+            { id: 'createDateTime', label: 'Create Date Time', width: 165, dateTime: true },
+            { id: 'updateDateTime', label: 'Update Date Time', width: 165, dateTime: true },
+            { id: 'entryDate', label: 'Entry Date', width: 165, dateTime: true },
+            { id: 'costPrice', label: 'Cost Price', width: 120, number: true },
+            { id: 'convertion', label: 'Convertion', width: 120, number: true },
+            { id: 'brand', label: 'Brand', width: 160 },
+            { id: 'variant', label: 'Variant', width: 160 },
+            { id: 'productCategory', label: 'Product Category', width: 180 },
+            ...(canEdit ? [{ id: 'action', label: 'Action', width: 90, action: true }] : [])
+        ];
+
+        const state = {
+            pageNumber: 1,
+            pageSize: 10,
+            total: 0,
+            allRows: [],
+            filteredRows: [],
+            rows: [],
+            currentFilter: '',
+            request: null,
+            requestToken: 0
+        };
+        const visibleColumns = new Set(columns.map(column => column.id));
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDates();
+            renderColumnMenu();
+            renderHeader();
+            bindEvents();
+            loadRows();
+        });
+
+        function bindEvents() {
+            document.getElementById('espiApplyFilter').addEventListener('click', () => { state.pageNumber = 1; loadRows(); });
+            document.getElementById('espiResetFilter').addEventListener('click', () => {
+                initializeDates();
+                document.getElementById('espiSearchText').value = '';
+                state.currentFilter = '';
+                state.pageNumber = 1;
+                loadRows();
+            });
+            document.getElementById('espiSearchText').addEventListener('keyup', event => {
+                state.currentFilter = event.target.value.trim().toLowerCase();
+                state.pageNumber = 1;
+                applyFilterAndRender();
+            });
+            document.getElementById('espiPageSize').addEventListener('change', event => {
+                state.pageSize = Number(event.target.value) || 10;
+                state.pageNumber = 1;
+                applyFilterAndRender();
+            });
+            document.getElementById('espiPrevPage').addEventListener('click', () => {
+                if (state.pageNumber > 1) { state.pageNumber -= 1; applyFilterAndRender(); }
+            });
+            document.getElementById('espiNextPage').addEventListener('click', () => {
+                if (state.pageNumber < totalPages()) { state.pageNumber += 1; applyFilterAndRender(); }
+            });
+            document.getElementById('espiExportCsv').addEventListener('click', exportFilteredRows);
+            if (canEdit) {
+                document.getElementById('espiTableBody').addEventListener('click', event => {
+                    const button = event.target.closest('[data-edit-id]');
+                    if (button) openEditModal(Number(button.dataset.editId));
+                });
+                document.getElementById('espiSaveEdit').addEventListener('click', updateProductInfo);
+            }
+        }
+
+        function initializeDates() {
+            document.getElementById('espiFromDate').value = '';
+            document.getElementById('espiToDate').value = '';
+            setFilterError('');
+        }
+
+        function validateDateFilters() {
+            const fromDate = document.getElementById('espiFromDate').value;
+            const toDate = document.getElementById('espiToDate').value;
+            return fromDate && toDate && fromDate > toDate ? 'From Date cannot be greater than To Date.' : '';
+        }
+
+        function loadRows() {
+            const validationError = validateDateFilters();
+            setFilterError(validationError);
+            if (validationError) return;
+
+            if (state.request && state.request.readyState !== 4) state.request.abort();
+            const token = ++state.requestToken;
+            setLoading(true);
+
+            state.request = $.get(endpoint, {
+                fromDate: document.getElementById('espiFromDate').value || null,
+                toDate: document.getElementById('espiToDate').value || null
+            }).done(response => {
+                if (token !== state.requestToken) return;
+                const ok = response && (response.success ?? response.Success);
+                if (!ok) {
+                    clearRows();
+                    renderRows((response && (response.message || response.Message)) || 'Failed to load E-Sales product information.');
+                    renderPager();
+                    return;
+                }
+
+                const data = response.data || response.Data || {};
+                state.allRows = data.items || data.Items || [];
+                state.currentFilter = document.getElementById('espiSearchText').value.trim().toLowerCase();
+                state.pageNumber = 1;
+                applyFilterAndRender();
+            }).fail((_xhr, status) => {
+                if (status === 'abort' || token !== state.requestToken) return;
+                clearRows();
+                renderRows('Server error while loading E-Sales product information.');
+                renderPager();
+            }).always(() => {
+                if (token !== state.requestToken) return;
+                state.request = null;
+                setLoading(false);
+            });
+        }
+
+        function clearRows() {
+            state.allRows = [];
+            state.filteredRows = [];
+            state.rows = [];
+            state.total = 0;
+        }
+
+        function applyFilterAndRender() {
+            state.filteredRows = getFilteredRows();
+            state.total = state.filteredRows.length;
+            const pages = totalPages();
+            if (pages === 0) state.pageNumber = 1;
+            else if (state.pageNumber > pages) state.pageNumber = pages;
+            const start = (state.pageNumber - 1) * state.pageSize;
+            state.rows = state.filteredRows.slice(start, start + state.pageSize);
+            renderRows();
+            renderPager();
+        }
+
+        function getFilteredRows() {
+            if (!state.currentFilter) return state.allRows;
+            return state.allRows.filter(row => Object.keys(row || {}).map(key => {
+                const value = row[key];
+                return value == null ? '' : String(value);
+            }).join(' ').toLowerCase().includes(state.currentFilter));
+        }
+
+        function renderHeader() {
+            document.getElementById('espiTableHead').innerHTML = columns
+                .filter(column => visibleColumns.has(column.id))
+                .map(column => `<th data-col-id="${escapeHtml(column.id)}" class="${column.sticky ? 'espi-col-sl' : ''} ${column.number ? 'espi-is-number' : ''}" style="width:${column.width}px">${escapeHtml(column.label)}</th>`)
+                .join('');
+        }
+
+        function renderRows(message) {
+            const tbody = document.getElementById('espiTableBody');
+            const activeColumns = columns.filter(column => visibleColumns.has(column.id));
+            if (message || !state.rows.length) {
+                tbody.innerHTML = `<tr><td colspan="${Math.max(activeColumns.length, 1)}" class="espi-empty">${escapeHtml(message || 'No E-Sales product information found for the selected filters.')}</td></tr>`;
+                document.getElementById('espiExportCsv').disabled = true;
+                return;
+            }
+
+            const start = (state.pageNumber - 1) * state.pageSize;
+            tbody.innerHTML = state.rows.map((row, rowIndex) => `<tr>${activeColumns.map(column => {
+                if (column.action) {
+                    const id = Number(getValue(row, 'productMaterialInfoIntrigrationId')) || 0;
+                    return `<td data-col-id="action"><button type="button" class="btn btn-outline-primary btn-sm espi-edit-btn" data-edit-id="${id}" title="Edit"><i class="ri-edit-line"></i></button></td>`;
+                }
+                const rawValue = column.id === 'sl' ? start + rowIndex + 1 : getValue(row, column.id);
+                const displayValue = formatValue(rawValue, column);
+                const classes = `${column.sticky ? 'espi-col-sl' : ''} ${column.number ? 'espi-is-number' : ''}`;
+                return `<td data-col-id="${escapeHtml(column.id)}" class="${classes}" title="${escapeHtml(displayValue)}">${escapeHtml(displayValue)}</td>`;
+            }).join('')}</tr>`).join('');
+            document.getElementById('espiExportCsv').disabled = false;
+        }
+
+        function renderColumnMenu() {
+            const menu = document.getElementById('espiColumnMenu');
+            menu.innerHTML = columns.map(column => `
+                <label class="espi-column-option">
+                    <input type="checkbox" class="form-check-input mt-0" data-column-id="${escapeHtml(column.id)}" checked ${column.id === 'sl' || column.id === 'action' ? 'disabled' : ''} />
+                    <span>${escapeHtml(column.label)}</span>
+                </label>`).join('');
+
+            menu.addEventListener('change', event => {
+                const checkbox = event.target.closest('[data-column-id]');
+                if (!checkbox) return;
+                if (checkbox.checked) visibleColumns.add(checkbox.dataset.columnId);
+                else visibleColumns.delete(checkbox.dataset.columnId);
+                renderHeader();
+                renderRows();
+            });
+        }
+
+        function renderPager() {
+            const pages = totalPages();
+            const from = state.total === 0 ? 0 : ((state.pageNumber - 1) * state.pageSize) + 1;
+            const to = state.total === 0 ? 0 : Math.min(state.pageNumber * state.pageSize, state.total);
+            document.getElementById('espiShowing').textContent = `Showing ${from}-${to} of ${state.total.toLocaleString()} records`;
+            document.getElementById('espiPageInfo').textContent = `Page ${pages === 0 ? 0 : state.pageNumber} of ${pages}`;
+            document.getElementById('espiPrevPage').disabled = state.pageNumber <= 1;
+            document.getElementById('espiNextPage').disabled = pages === 0 || state.pageNumber >= pages;
+        }
+
+        function totalPages() { return state.total > 0 ? Math.ceil(state.total / state.pageSize) : 0; }
+
+        function setLoading(isLoading) {
+            document.getElementById('espiApplyFilter').disabled = isLoading;
+            document.getElementById('espiResetFilter').disabled = isLoading;
+            document.getElementById('espiTableLoader').classList.toggle('show', isLoading);
+            if (isLoading) document.getElementById('espiTableBody').innerHTML = '';
+        }
+
+        function exportFilteredRows() {
+            if (!state.filteredRows.length) return;
+            const activeColumns = columns.filter(column => visibleColumns.has(column.id) && !column.action);
+            const lines = [activeColumns.map(column => csvEscape(column.label)).join(',')];
+            state.filteredRows.forEach((row, index) => {
+                lines.push(activeColumns.map(column => {
+                    const raw = column.id === 'sl' ? index + 1 : getValue(row, column.id);
+                    return csvEscape(formatValue(raw, column));
+                }).join(','));
+            });
+
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ESalesProductInfo_${document.getElementById('espiFromDate').value || 'all'}_${document.getElementById('espiToDate').value || 'all'}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function openEditModal(id) {
+            if (!Number.isInteger(id) || id <= 0) return;
+            setEditError('');
+            setEditBusy(true);
+
+            $.get(getByIdEndpoint, { id }).done(response => {
+                const ok = response && (response.success ?? response.Success);
+                if (!ok) {
+                    showEditMessage((response && (response.message || response.Message)) || 'Failed to load product information.', 'error');
+                    return;
+                }
+
+                const row = response.data || response.Data;
+                if (!row) {
+                    showEditMessage('Product information was not found.', 'error');
+                    return;
+                }
+
+                populateEditModal(row);
+                bootstrap.Modal.getOrCreateInstance(document.getElementById('espiEditModal')).show();
+            }).fail(() => {
+                showEditMessage('Server error while loading product information.', 'error');
+            }).always(() => setEditBusy(false));
+        }
+
+        function populateEditModal(row) {
+            setInputValue('espiEditId', getValue(row, 'productMaterialInfoIntrigrationId'));
+            setInputValue('espiEditProductCode', getValue(row, 'productCode'));
+            setInputValue('espiEditProductName', getValue(row, 'productName'));
+            setInputValue('espiEditBaseUnit', getValue(row, 'baseUnit'));
+            setInputValue('espiEditSalesUnit', getValue(row, 'salesUnit'));
+            setInputValue('espiEditProductType', getValue(row, 'productType'));
+            setInputValue('espiEditTPPrice', getValue(row, 'tpPrice'));
+            setInputValue('espiEditMRPPrice', getValue(row, 'mrpPrice'));
+            setInputValue('espiEditPackSize', getValue(row, 'packSize'));
+            setInputValue('espiEditCostPrice', getValue(row, 'costPrice'));
+            setInputValue('espiEditConvertion', getValue(row, 'convertion'));
+            setInputValue('espiEditBrand', getValue(row, 'brand'));
+            setInputValue('espiEditProductCategory', getValue(row, 'productCategory'));
+        }
+
+        function updateProductInfo() {
+            const payload = {
+                productMaterialInfoIntrigrationId: Number(document.getElementById('espiEditId').value) || 0,
+                tpPrice: numberOrNull('espiEditTPPrice'),
+                mrpPrice: numberOrNull('espiEditMRPPrice'),
+                costPrice: numberOrNull('espiEditCostPrice'),
+                convertion: numberOrNull('espiEditConvertion')
+            };
+
+            if (payload.productMaterialInfoIntrigrationId <= 0) return setEditError('Invalid Product Material Info ID.');
+
+            setEditError('');
+            setEditBusy(true);
+            $.ajax({
+                url: updateEndpoint,
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload)
+            }).done(response => {
+                const ok = response && (response.success ?? response.Success);
+                if (!ok) {
+                    setEditError(getResponseMessage(response, 'Failed to update product information.'));
+                    return;
+                }
+
+                bootstrap.Modal.getInstance(document.getElementById('espiEditModal'))?.hide();
+                showEditMessage((response.message || response.Message) || 'Product information updated successfully.', 'success');
+                loadRows();
+            }).fail(() => {
+                setEditError('Server error while updating product information.');
+            }).always(() => setEditBusy(false));
+        }
+
+        function setEditBusy(isBusy) {
+            if (!canEdit) return;
+            document.getElementById('espiSaveEdit').disabled = isBusy;
+            document.getElementById('espiSaveEditSpinner').classList.toggle('d-none', !isBusy);
+        }
+
+        function setEditError(message) {
+            if (!canEdit) return;
+            const box = document.getElementById('espiEditError');
+            box.textContent = message || '';
+            box.classList.toggle('d-none', !message);
+        }
+
+        function getResponseMessage(response, fallback) {
+            const message = response && (response.message || response.Message);
+            const errors = response && (response.errors || response.Errors);
+            return Array.isArray(errors) && errors.length ? `${message || fallback} ${errors.join(' ')}` : (message || fallback);
+        }
+
+        function showEditMessage(message, icon) {
+            if (window.Swal) Swal.fire({ icon, text: message, timer: icon === 'success' ? 1800 : 3000, showConfirmButton: icon !== 'success' });
+            else window.alert(message);
+        }
+
+        function setInputValue(id, value) { document.getElementById(id).value = value ?? ''; }
+        function numberOrNull(id) {
+            const value = document.getElementById(id).value;
+            return value === '' ? null : Number(value);
+        }
+        function csvEscape(value) {
+            let text = String(value ?? '');
+            if (/^[=+\-@@\t\r]/.test(text)) text = "'" + text;
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        function formatValue(value, column) {
+            if (value === null || value === undefined || value === '') return '';
+            if (column.dateTime) return formatDate(value);
+            if (column.number && Number.isFinite(Number(value))) return Number(value).toLocaleString(undefined, { maximumFractionDigits: 4 });
+            return String(value);
+        }
+
+        function formatDate(value) {
+            if (!value) return '';
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return String(value || '');
+            return date.toLocaleString('en-GB', { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' });
+        }
+
+        function getValue(object, key) {
+            if (!object) return null;
+            if (Object.prototype.hasOwnProperty.call(object, key)) return object[key];
+            const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+            if (Object.prototype.hasOwnProperty.call(object, pascalKey)) return object[pascalKey];
+            const actualKey = Object.keys(object).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+            return actualKey ? object[actualKey] : null;
+        }
+
+        function setFilterError(message) { document.getElementById('espiFilterError').textContent = message || ''; }
+        function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    })();
+</script>
+}

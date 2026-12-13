@@ -1,0 +1,1591 @@
+@{
+    ViewBag.Title = "EDMS Summary & Details Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canView = ViewBag.CanView is bool value && value;
+}
+
+<style>
+    .edms-card { border: 1px solid #e1e9f3; border-radius: 8px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+    .edms-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .edms-filter-panel { padding: 16px; border: 1px solid #dfe5ed; border-radius: 6px; background: #f8fafc; }
+    .edms-filter label { display: block; margin-bottom: 5px; color: #52657d; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .edms-table-wrap { position: relative; overflow-x: auto; max-height: 650px; min-height: 380px; }
+    .edms-table { margin-bottom: 0; }
+    .edms-table th, .edms-table td { padding: .35rem .5rem; vertical-align: middle; white-space: nowrap; font-size: 0.82rem; }
+    .edms-table thead th { color: #fff !important; background-color: #4a5db5 !important; border-color: #3f4f9d !important; font-weight: 600; text-align: center; }
+    .edms-table thead th.sub-th { background-color: #5c6ec9 !important; font-size: 0.76rem; }
+    .edms-table .edms-col-sl { width: 50px; text-align: center; }
+    .edms-table .edms-is-number { text-align: right; font-variant-numeric: tabular-nums; font-family: 'Consolas', 'Courier New', monospace; font-weight: 500; }
+    .edms-table tfoot td, .edms-table tfoot th { background-color: #edf2f9; font-weight: 700; border-top: 2px solid #b7c7df; }
+    .edms-column-menu { width: 280px; max-height: 380px; overflow-y: auto; }
+    .edms-col-section-title { font-size: 0.72rem; font-weight: 700; color: #64748b; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 8px; background: #f1f5f9; border-radius: 4px; margin: 4px 0 3px 0; }
+    .edms-column-option { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px dashed #e5eaf1; font-size: .8rem; }
+    .edms-column-option:last-child { border-bottom: 0; }
+    .edms-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .edms-pager { display: flex; align-items: center; gap: 8px; }
+    .edms-pager .form-select { width: 88px; }
+    .edms-page-btn { width: 36px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+    .edms-status { font-size: .8rem; }
+    .edms-status:empty { display: none; }
+    .edms-empty { padding: 2rem !important; color: #6c757d !important; text-align: center; font-size: 0.9rem; }
+    .edms-table-loader { position: absolute; top: 0; left: 0; right: 0; bottom: 0; min-height: 320px; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 12px; color: #4a5db5; font-size: .92rem; font-weight: 600; background: rgba(255, 255, 255, .90); backdrop-filter: blur(2px); z-index: 50; transition: opacity 0.2s ease; }
+    .edms-table-loader.show { display: flex; }
+    .edms-loader-ring { width: 48px; height: 48px; display: inline-block; box-sizing: border-box; border: 4px solid #e2e8f0; border-top-color: #4a5db5; border-right-color: #4a5db5; border-radius: 50%; animation: edms-loader-rotation .75s linear infinite; }
+    @@keyframes edms-loader-rotation { to { transform: rotate(360deg); } }
+    
+    /* Product header group color accents */
+    .th-prod-grp-1 { background-color: #e5b800 !important; color: #111 !important; border-color: #cf9b00 !important; }
+    .th-prod-grp-2 { background-color: #3b82f6 !important; color: #fff !important; border-color: #2563eb !important; }
+    .th-prod-grp-3 { background-color: #f59e0b !important; color: #fff !important; border-color: #d97706 !important; }
+    .th-prod-grp-4 { background-color: #10b981 !important; color: #fff !important; border-color: #059669 !important; }
+    .th-prod-grp-5 { background-color: #8b5cf6 !important; color: #fff !important; border-color: #7c3aed !important; }
+    .th-prod-grp-holding { background-color: #2563eb !important; color: #fff !important; border-color: #1d4ed8 !important; }
+    .th-prod-grp-el { background-color: #059669 !important; color: #fff !important; border-color: #047857 !important; }
+    .th-prod-grp-pharma { background-color: #0d9488 !important; color: #fff !important; border-color: #0f766e !important; }
+    .th-prod-grp-total { background-color: #1e293b !important; color: #fff !important; border-color: #0f172a !important; }
+
+    .radio-card-group { display: flex; gap: 4px; align-items: center; width: 100%; }
+    .radio-pill { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 6px; border: 1px solid #ced4da; border-radius: 6px; font-weight: 500; font-size: 0.74rem; color: #495057; background: #fff; transition: all 0.2s ease; user-select: none; height: calc(1.5em + .5rem + 2px); white-space: nowrap; flex: 1 1 0; min-width: 0; }
+    .radio-pill input { display: none; }
+    .radio-pill:hover { border-color: #405189; color: #405189; }
+    .radio-pill.active { background: #405189; border-color: #405189; color: #fff; box-shadow: 0 2px 6px rgba(64, 81, 137, .2); }
+    .cursor-pointer { cursor: pointer; }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                @if (!canView)
+                {
+                    <div class="alert alert-warning mb-0">You do not have permission to view EDMS Reports.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0 text-primary fw-bold"><i class="ri-file-chart-line me-1"></i> EDMS Summary & Details Report</h5>
+                        <div class="d-flex align-items-center gap-2 ms-auto">
+                            <button class="btn btn-light btn-sm" type="button" id="edmsResetFilter">
+                                <i class="ri-refresh-line me-1"></i> Reset
+                            </button>
+                            <button class="btn btn-primary btn-sm" type="button" id="edmsApplyFilter">
+                                <i class="ri-filter-3-line me-1"></i> Apply Filters
+                            </button>
+                            <button class="btn btn-success btn-sm" type="button" id="edmsExportExcel">
+                                <i class="ri-file-excel-2-line me-1"></i> Excel
+                            </button>
+                            <div class="dropdown" id="edmsColumnsDropdownWrap">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                    <i class="ri-layout-column-line me-1"></i> Columns
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end edms-column-menu p-2" id="edmsColumnMenu"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Filter Panel (Provider Master Style) -->
+                    <div class="p-3 rounded-3 border bg-light mb-3">
+                        <div class="row g-3">
+                            <!-- Division, Program & From Date -->
+                            <div class="col-lg-4 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Division</label>
+                                    <select id="edmsDivision" class="form-select form-select-sm" data-placeholder="All divisions">
+                                        <option value="">All divisions</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Program</label>
+                                    <select id="edmsProgram" class="form-select form-select-sm" data-placeholder="All programs">
+                                        <option value="">All programs</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label mb-1">From Date</label>
+                                    <input type="date" id="edmsFromDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+
+                            <!-- District, PO & To Date -->
+                            <div class="col-lg-4 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">District</label>
+                                    <select id="edmsDistrict" class="form-select form-select-sm" data-placeholder="All districts">
+                                        <option value="">All districts</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Program Officer (PO)</label>
+                                    <select id="edmsPO" class="form-select form-select-sm" data-placeholder="All program officers">
+                                        <option value="">All program officers</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label mb-1">To Date</label>
+                                    <input type="date" id="edmsToDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+
+                            <!-- Thana & Report Type / Value / Volume -->
+                            <div class="col-lg-4 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Thana</label>
+                                    <select id="edmsThana" class="form-select form-select-sm" data-placeholder="All thanas">
+                                        <option value="">All thanas</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <div class="d-flex justify-content-between align-items-center mb-1">
+                                        <label class="form-label mb-0">Report Type</label>
+                                        <div class="d-flex align-items-center gap-3 d-none" id="edmsVolValContainer">
+                                            <div class="form-check form-check-inline mb-0 me-0">
+                                                <input class="form-check-input cursor-pointer" type="checkbox" id="chkShowVolume" checked />
+                                                <label class="form-check-label small fw-semibold cursor-pointer" for="chkShowVolume">Volume</label>
+                                            </div>
+                                            <div class="form-check form-check-inline mb-0 me-0">
+                                                <input class="form-check-input cursor-pointer" type="checkbox" id="chkShowValue" checked />
+                                                <label class="form-check-label small fw-semibold cursor-pointer" for="chkShowValue">Value</label>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="radio-card-group">
+                                        <label class="radio-pill active flex-fill" id="pillProviderList">
+                                            <input type="radio" name="edmsReportType" value="ProviderList" checked />
+                                            <i class="ri-user-star-line"></i> Provider List
+                                        </label>
+                                        <label class="radio-pill flex-fill" id="pillSummary">
+                                            <input type="radio" name="edmsReportType" value="Summary" />
+                                            <i class="ri-table-line"></i> Summary Report
+                                        </label>
+                                        <label class="radio-pill flex-fill" id="pillDetails">
+                                            <input type="radio" name="edmsReportType" value="Details" />
+                                            <i class="ri-list-check-2"></i> Details Report
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search (Provider Master Style) -->
+                    <div class="row align-items-center mb-3">
+                        <div class="col-md-8 mb-2 mb-md-0">
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0">
+                                    <i class="ri-search-line"></i>
+                                </span>
+                                <input type="text"
+                                       id="edmsSearchText"
+                                       class="form-control border-0"
+                                       placeholder="Search by Name / Code / Product / SO / Territory..." />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="edmsFilterError" class="edms-status text-danger mb-2" role="alert"></div>
+
+                    <!-- Table Container -->
+                    <div class="table-responsive rounded-3 border edms-table-wrap">
+                        <table class="table table-sm table-bordered table-hover align-middle mb-0 edms-table" id="edmsTable">
+                            <thead id="edmsTableHead"></thead>
+                            <tbody id="edmsTableBody"></tbody>
+                            <tfoot id="edmsTableFoot"></tfoot>
+                        </table>
+                        <div class="edms-table-loader show" id="edmsTableLoader" role="status" aria-live="polite">
+                            <span class="edms-loader-ring" aria-hidden="true"></span>
+                            <div class="text-center mt-1">
+                                <div class="fw-bold text-dark" id="edmsLoaderText" style="font-size: 0.95rem;">Loading EDMS Report Data...</div>
+                                <small class="text-muted" style="font-size: 0.78rem;">Please wait a moment</small>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Footer / Pagination -->
+                    <div class="edms-footer mt-3">
+                        <div id="edmsShowing" class="text-muted small">Showing 0-0 of 0 records</div>
+                        <div class="edms-pager">
+                            <label for="edmsPageSize" class="small text-muted mb-0">Rows per page</label>
+                            <select id="edmsPageSize" class="form-select form-select-sm">
+                                <option value="10">10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                            <button type="button" id="edmsPrevPage" class="btn btn-outline-primary btn-sm edms-page-btn" title="Previous page" disabled><i class="ri-arrow-left-s-line"></i></button>
+                            <span id="edmsPageInfo" class="small text-muted text-nowrap">Page 0 of 0</span>
+                            <button type="button" id="edmsNextPage" class="btn btn-outline-primary btn-sm edms-page-btn" title="Next page" disabled><i class="ri-arrow-right-s-line"></i></button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        'use strict';
+
+        const endpoints = {
+            getList: '@Url.Action("GetList", "EdmsSummaryReport")',
+            getDivisions: '@Url.Action("GetDivisions", "EdmsSummaryReport")',
+            getDistricts: '@Url.Action("GetDistricts", "EdmsSummaryReport")',
+            getThanas: '@Url.Action("GetThanas", "EdmsSummaryReport")',
+            getPrograms: '@Url.Action("GetPrograms", "EdmsSummaryReport")',
+            getProgramOfficers: '@Url.Action("GetProgramOfficers", "EdmsSummaryReport")'
+        };
+
+        let currentListRequest = null;
+
+        const state = {
+            reportType: 'ProviderList', // 'ProviderList', 'Summary', 'Details'
+            showValue: true,
+            showVolume: true,
+            fromDate: '',
+            toDate: '',
+            division: '',
+            district: '',
+            thana: '',
+            programId: null,
+            programOfficerId: '',
+            searchText: '',
+            pageNumber: 1,
+            pageSize: 10,
+            totalCount: 0,
+            totalPages: 0,
+            isLoading: false,
+            summaryData: null,
+            detailsData: null,
+            providerListData: null,
+            visibleDetailsCols: {
+                salesOffice: true,
+                name: true,
+                thana: true,
+                market: true,
+                outlet: true,
+                outletMobile: true,
+                code: true,
+                holdingProductValue: true,
+                elProductValue: true,
+                pharma: true,
+                total: true
+            },
+            hiddenDetailsProducts: {},
+            visibleProviderListCols: {
+                salesOffice: true,
+                pofName: true,
+                thanaName: true,
+                distMarketName: true,
+                distOutletName: true,
+                distOutletMobile: true,
+                code: true,
+                enrolledDate: true,
+                dropDate: true,
+                dropReason: true
+            }
+        };
+
+        const providerListColumnDefs = [
+            { key: 'salesOffice', label: 'Sales Office', num: false },
+            { key: 'pofName', label: 'POF Name', num: false },
+            { key: 'thanaName', label: 'Thana', num: false },
+            { key: 'distMarketName', label: 'DistMarket Name', num: false },
+            { key: 'distOutletName', label: 'DistOutlet Name', num: false },
+            { key: 'distOutletMobile', label: 'DistOutlet Mobile', num: false },
+            { key: 'code', label: 'Code', num: false },
+            { key: 'enrolledDate', label: 'Enrolled Date', num: false },
+            { key: 'dropDate', label: 'Drop Date', num: false },
+            { key: 'dropReason', label: 'Drop Reason', num: false }
+        ];
+
+        const prodColors = ['th-prod-grp-1', 'th-prod-grp-2', 'th-prod-grp-3', 'th-prod-grp-4', 'th-prod-grp-5'];
+
+        function init() {
+            bindEvents();
+            loadDivisions();
+            loadPrograms();
+            loadProgramOfficers();
+            updateReportTypeUI();
+            renderColumnsMenu();
+            fetchData();
+        }
+
+        function updateReportTypeUI() {
+            if (state.reportType === 'Summary') {
+                $('#edmsVolValContainer').addClass('d-none');
+                $('#edmsColumnsDropdownWrap').addClass('d-none');
+                $('#edmsSearchText').attr('placeholder', 'Search by Sales Office / POF Name / Thana...');
+            } else if (state.reportType === 'Details') {
+                $('#edmsVolValContainer').removeClass('d-none');
+                $('#edmsColumnsDropdownWrap').removeClass('d-none');
+                $('#edmsSearchText').attr('placeholder', 'Search by Name / Code / Product...');
+            } else { // ProviderList
+                $('#edmsVolValContainer').addClass('d-none');
+                $('#edmsColumnsDropdownWrap').removeClass('d-none');
+                $('#edmsSearchText').attr('placeholder', 'Search by Code / POF / Sales Office / Thana / Market / Outlet / Mobile...');
+            }
+        }
+
+        function bindEvents() {
+            // Radio toggle
+            $('input[name="edmsReportType"]').on('change', function () {
+                const newType = $(this).val();
+                state.reportType = newType;
+                $('.radio-pill').removeClass('active');
+                $(this).closest('.radio-pill').addClass('active');
+
+                // Abort any in-flight request immediately
+                if (currentListRequest && currentListRequest.readyState !== 4) {
+                    currentListRequest.abort();
+                }
+
+                // Immediately clear table to prevent showing stale rows/columns
+                $('#edmsTableHead').empty();
+                $('#edmsTableBody').empty();
+                $('#edmsTableFoot').empty();
+                updatePagination(0);
+
+                updateReportTypeUI();
+                renderColumnsMenu();
+
+                state.pageNumber = 1;
+                fetchData();
+            });
+
+            // Value / Volume checkboxes toggle (ONLY for Details Report)
+            $('#chkShowValue, #chkShowVolume').on('change', function () {
+                state.showValue = $('#chkShowValue').is(':checked');
+                state.showVolume = $('#chkShowVolume').is(':checked');
+
+                // Prevent unchecking both: at least one must remain checked
+                if (!state.showValue && !state.showVolume) {
+                    if (this.id === 'chkShowValue') {
+                        state.showVolume = true;
+                        $('#chkShowVolume').prop('checked', true);
+                    } else {
+                        state.showValue = true;
+                        $('#chkShowValue').prop('checked', true);
+                    }
+                }
+
+                // Re-render in-memory data instantly without server round-trip
+                if (state.reportType === 'Details' && state.detailsData) {
+                    renderDetailsTable(state.detailsData);
+                }
+            });
+
+            // Filter actions
+            $('#edmsApplyFilter').on('click', function () {
+                state.pageNumber = 1;
+                fetchData();
+            });
+
+            $('#edmsResetFilter').on('click', function () {
+                $('#edmsFromDate').val('');
+                $('#edmsToDate').val('');
+                $('#edmsDivision').val('');
+                $('#edmsDistrict').html('<option value="">All districts</option>');
+                $('#edmsThana').html('<option value="">All thanas</option>');
+                $('#edmsProgram').val('');
+                state.programId = null;
+                $('#edmsPO').val('');
+                state.programOfficerId = '';
+                $('#edmsSearchText').val('');
+                $('#chkShowValue').prop('checked', true);
+                $('#chkShowVolume').prop('checked', true);
+                state.showValue = true;
+                state.showVolume = true;
+                state.visibleDetailsCols = {
+                    salesOffice: true,
+                    name: true,
+                    thana: true,
+                    market: true,
+                    outlet: true,
+                    outletMobile: true,
+                    code: true,
+                    holdingProductValue: true,
+                    elProductValue: true,
+                    pharma: true,
+                    total: true
+                };
+                state.hiddenDetailsProducts = {};
+                state.visibleProviderListCols = {
+                    salesOffice: true,
+                    pofName: true,
+                    thanaName: true,
+                    distMarketName: true,
+                    distOutletName: true,
+                    distOutletMobile: true,
+                    code: true,
+                    enrolledDate: true,
+                    dropDate: true,
+                    dropReason: true
+                };
+
+                $('#pillProviderList input').prop('checked', true);
+                $('.radio-pill').removeClass('active');
+                $('#pillProviderList').addClass('active');
+                state.reportType = 'ProviderList';
+
+                updateReportTypeUI();
+                renderColumnsMenu();
+
+                state.pageNumber = 1;
+                state.pageSize = 10;
+                $('#edmsPageSize').val('10');
+                fetchData();
+            });
+
+            // Cascading dropdowns
+            $('#edmsDivision').on('change', function () {
+                const division = $(this).val();
+                loadDistricts(division);
+                $('#edmsThana').html('<option value="">All thanas</option>');
+            });
+
+            $('#edmsDistrict').on('change', function () {
+                const district = $(this).val();
+                loadThanas(district);
+            });
+
+            $('#edmsProgram').on('change', function () {
+                state.programId = parseInt($(this).val(), 10) || null;
+            });
+
+            $('#edmsPO').on('change', function () {
+                state.programOfficerId = $(this).val();
+            });
+
+            // Search debounce
+            let searchTimeout = null;
+            $('#edmsSearchText').on('input', function () {
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(function () {
+                    state.pageNumber = 1;
+                    fetchData();
+                }, 400);
+            });
+
+            // Pagination
+            $('#edmsPageSize').on('change', function () {
+                state.pageSize = parseInt($(this).val(), 10) || 10;
+                state.pageNumber = 1;
+                fetchData();
+            });
+
+            $('#edmsPrevPage').on('click', function () {
+                if (state.pageNumber > 1) {
+                    state.pageNumber--;
+                    fetchData();
+                }
+            });
+
+            $('#edmsNextPage').on('click', function () {
+                if (state.pageNumber < state.totalPages) {
+                    state.pageNumber++;
+                    fetchData();
+                }
+            });
+
+            // Excel Export
+            $('#edmsExportExcel').on('click', exportToExcelCsv);
+        }
+
+        function loadDivisions() {
+            $.getJSON(endpoints.getDivisions, function (res) {
+                const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                const list = (res && (res.data || res.Data)) || [];
+                if (ok && Array.isArray(list)) {
+                    let opts = '<option value="">All divisions</option>';
+                    list.forEach(function (d) {
+                        const val = d.value ?? d.Value ?? '';
+                        const txt = d.text ?? d.Text ?? val;
+                        opts += `<option value="${escapeHtml(val)}">${escapeHtml(txt)}</option>`;
+                    });
+                    $('#edmsDivision').html(opts);
+                }
+            }).fail(function(xhr) {
+                console.error('Error loading divisions:', xhr);
+            });
+        }
+
+        function loadDistricts(division) {
+            $.getJSON(endpoints.getDistricts, { division: division }, function (res) {
+                const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                const list = (res && (res.data || res.Data)) || [];
+                if (ok && Array.isArray(list)) {
+                    let opts = '<option value="">All districts</option>';
+                    list.forEach(function (d) {
+                        const val = d.value ?? d.Value ?? '';
+                        const txt = d.text ?? d.Text ?? val;
+                        opts += `<option value="${escapeHtml(val)}">${escapeHtml(txt)}</option>`;
+                    });
+                    $('#edmsDistrict').html(opts);
+                }
+            });
+        }
+
+        function loadThanas(district) {
+            $.getJSON(endpoints.getThanas, { district: district }, function (res) {
+                const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                const list = (res && (res.data || res.Data)) || [];
+                if (ok && Array.isArray(list)) {
+                    let opts = '<option value="">All thanas</option>';
+                    list.forEach(function (d) {
+                        const val = d.value ?? d.Value ?? '';
+                        const txt = d.text ?? d.Text ?? val;
+                        opts += `<option value="${escapeHtml(val)}">${escapeHtml(txt)}</option>`;
+                    });
+                    $('#edmsThana').html(opts);
+                }
+            });
+        }
+
+        function loadPrograms() {
+            $.getJSON(endpoints.getPrograms, function (res) {
+                const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                const list = (res && (res.data || res.Data)) || [];
+                if (ok && Array.isArray(list)) {
+                    let opts = '<option value="">All programs</option>';
+                    list.forEach(function (p) {
+                        const val = p.value ?? p.Value ?? '';
+                        const txt = p.text ?? p.Text ?? val;
+                        opts += `<option value="${escapeHtml(val)}">${escapeHtml(txt)}</option>`;
+                    });
+                    $('#edmsProgram').html(opts);
+                }
+            }).fail(function (xhr) {
+                console.error('Error loading programs:', xhr);
+            });
+        }
+
+        function loadProgramOfficers() {
+            $.getJSON(endpoints.getProgramOfficers, function (res) {
+                const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                const list = (res && (res.data || res.Data)) || [];
+                if (ok && Array.isArray(list)) {
+                    let opts = '<option value="">All program officers</option>';
+                    list.forEach(function (po) {
+                        const val = po.value ?? po.Value ?? '';
+                        const txt = po.text ?? po.Text ?? val;
+                        opts += `<option value="${escapeHtml(val)}">${escapeHtml(txt)}</option>`;
+                    });
+                    $('#edmsPO').html(opts);
+                }
+            }).fail(function (xhr) {
+                console.error('Error loading program officers:', xhr);
+            });
+        }
+
+        function fetchData() {
+            // Cancel any in-flight request immediately
+            if (currentListRequest && currentListRequest.readyState !== 4) {
+                currentListRequest.abort();
+            }
+
+            state.fromDate = $('#edmsFromDate').val();
+            state.toDate = $('#edmsToDate').val();
+            state.division = $('#edmsDivision').val();
+            state.district = $('#edmsDistrict').val();
+            state.thana = $('#edmsThana').val();
+            state.programId = parseInt($('#edmsProgram').val(), 10) || null;
+            state.programOfficerId = $('#edmsPO').val();
+            state.searchText = $('#edmsSearchText').val();
+
+            if (state.fromDate && state.toDate && state.fromDate > state.toDate) {
+                $('#edmsFilterError').text('From Date cannot be greater than To Date.').show();
+                return;
+            }
+            $('#edmsFilterError').hide().text('');
+
+            const requestedReportType = state.reportType;
+            setLoading(true);
+
+            if (requestedReportType === 'Summary') {
+                $('#edmsLoaderText').text('Loading Summary Report Data...');
+            } else if (requestedReportType === 'Details') {
+                $('#edmsLoaderText').text('Loading Details Matrix Report Data...');
+            } else {
+                $('#edmsLoaderText').text('Loading Provider List Data...');
+            }
+
+            const params = {
+                fromDate: state.fromDate || null,
+                toDate: state.toDate || null,
+                division: state.division || null,
+                district: state.district || null,
+                thana: state.thana || null,
+                programId: state.programId || null,
+                programOfficerId: state.programOfficerId || null,
+                reportType: requestedReportType,
+                searchText: state.searchText || null,
+                pageNumber: state.pageNumber,
+                pageSize: state.pageSize
+            };
+
+            currentListRequest = $.getJSON(endpoints.getList, params)
+                .done(function (res) {
+                    // Guard: Discard stale response if user switched tabs while this request was running
+                    if (requestedReportType !== state.reportType) {
+                        return;
+                    }
+
+                    const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                    const data = (res && (res.data || res.Data)) || {};
+                    const totalCount = data.totalCount ?? data.TotalCount ?? 0;
+
+                    if (ok) {
+                        if (state.reportType === 'Summary') {
+                            state.summaryData = data;
+                            renderSummaryTable(data);
+                        } else if (state.reportType === 'Details') {
+                            state.detailsData = data;
+                            renderDetailsTable(data);
+                        } else {
+                            state.providerListData = data;
+                            renderProviderListTable(data);
+                        }
+                        updatePagination(totalCount);
+                    } else {
+                        const errMsg = (res && (res.message || res.Message)) || 'Failed to load report data.';
+                        renderEmpty(errMsg);
+                    }
+                })
+                .fail(function (xhr, status) {
+                    if (status === 'abort') {
+                        return; // Intentionally aborted by tab switch or filter change
+                    }
+                    if (requestedReportType !== state.reportType) {
+                        return;
+                    }
+                    console.error('API Fail:', xhr);
+                    renderEmpty('Error loading data from server. Status: ' + xhr.status);
+                })
+                .always(function () {
+                    if (requestedReportType === state.reportType) {
+                        setLoading(false);
+                    }
+                });
+        }
+
+        // Summary Report (Operations summary from ProgramProviderReport)
+        function renderSummaryTable(data) {
+            if (state.reportType !== 'Summary') return;
+            if (data && (data.products || data.Products)) return;
+            const items = data.items || data.Items || [];
+
+            // Guard: ensure items match summary structure
+            if (items.length > 0 && items[0].salesOffice === undefined && items[0].SalesOffice === undefined) {
+                return;
+            }
+
+            // 1. Build Header
+            let theadHtml = `<tr>
+                <th class="edms-col-sl">SL</th>
+                <th>Sales Office</th>
+                <th>POF Name</th>
+                <th>Thana</th>
+                <th class="text-end">Active Provider</th>
+                <th class="text-end">Visited Provider</th>
+                <th class="text-end">Total Visit</th>
+                <th class="text-end">Total Revenue</th>
+                <th class="text-end">CYP</th>
+            </tr>`;
+            $('#edmsTableHead').html(theadHtml);
+
+            // 2. Build Body
+            if (items.length === 0) {
+                $('#edmsTableBody').html(`<tr><td colspan="9" class="edms-empty">No records found matching criteria.</td></tr>`);
+                $('#edmsTableFoot').empty();
+                return;
+            }
+
+            let tbodyHtml = '';
+            const startSl = (state.pageNumber - 1) * state.pageSize;
+            let sumActive = 0, sumVisited = 0, sumVisit = 0, sumRevenue = 0, sumCyp = 0;
+
+            items.forEach(function (row, idx) {
+                const sOffice = row.salesOffice ?? row.SalesOffice ?? '';
+                const pof = row.pofName ?? row.PofName ?? '';
+                const thana = row.thanaName ?? row.ThanaName ?? '';
+                const active = Number(row.activeProvider ?? row.ActiveProvider ?? 0);
+                const visited = Number(row.visitedProvider ?? row.VisitedProvider ?? 0);
+                const visit = Number(row.totalVisit ?? row.TotalVisit ?? 0);
+                const revenue = Number(row.totalRevenue ?? row.TotalRevenue ?? 0);
+                const cyp = Number(row.cyp ?? row.Cyp ?? 0);
+
+                sumActive += active;
+                sumVisited += visited;
+                sumVisit += visit;
+                sumRevenue += revenue;
+                sumCyp += cyp;
+
+                tbodyHtml += `<tr>
+                    <td class="edms-col-sl">${startSl + idx + 1}</td>
+                    <td>${escapeHtml(sOffice)}</td>
+                    <td class="fw-semibold">${escapeHtml(pof)}</td>
+                    <td>${escapeHtml(thana)}</td>
+                    <td class="edms-is-number">${formatNumber(active, 0)}</td>
+                    <td class="edms-is-number">${formatNumber(visited, 0)}</td>
+                    <td class="edms-is-number">${formatNumber(visit, 0)}</td>
+                    <td class="edms-is-number fw-bold text-primary">${formatNumber(revenue, 2)}</td>
+                    <td class="edms-is-number fw-bold text-success">${formatNumber(cyp, 2)}</td>
+                </tr>`;
+            });
+
+            $('#edmsTableBody').html(tbodyHtml);
+
+            // 3. Build Footer (Sum of page items)
+            let tfootHtml = `<tr>
+                <th colspan="4" class="text-center">Total</th>
+                <th class="edms-is-number">${formatNumber(sumActive, 0)}</th>
+                <th class="edms-is-number">${formatNumber(sumVisited, 0)}</th>
+                <th class="edms-is-number">${formatNumber(sumVisit, 0)}</th>
+                <th class="edms-is-number text-primary">${formatNumber(sumRevenue, 2)}</th>
+                <th class="edms-is-number text-success">${formatNumber(sumCyp, 2)}</th>
+            </tr>`;
+            $('#edmsTableFoot').html(tfootHtml);
+        }
+
+        // Details Report (Product matrix: Name, Code, Products, Pharma, Total)
+        function renderDetailsTable(data) {
+            if (state.reportType !== 'Details') return;
+
+            // Guard: Details report must contain products list or columnGrandTotals
+            if (!data || (!data.products && !data.Products && !data.columnGrandTotals && !data.ColumnGrandTotals)) {
+                return;
+            }
+
+            const allProducts = data.products || data.Products || [];
+            const visibleProducts = allProducts.filter(p => !state.hiddenDetailsProducts[p]);
+            const items = data.items || data.Items || [];
+
+            // Guard: ensure items match details matrix structure
+            if (items.length > 0 && (items[0].salesOffice !== undefined || items[0].SalesOffice !== undefined) && items[0].name === undefined && items[0].Name === undefined) {
+                return;
+            }
+
+            const colTotals = data.columnGrandTotals || data.ColumnGrandTotals || {};
+            const overallGrandTotalVal = data.overallGrandTotalValue ?? data.OverallGrandTotalValue ?? 0;
+            const overallGrandTotalVol = data.overallGrandTotalVolume ?? data.OverallGrandTotalVolume ?? 0;
+
+            const showVal = state.showValue;
+            const showVol = state.showVolume;
+            const metricCols = (showVal ? 1 : 0) + (showVol ? 1 : 0);
+
+            const showSalesOffice = state.visibleDetailsCols.salesOffice;
+            const showName = state.visibleDetailsCols.name;
+            const showThana = state.visibleDetailsCols.thana;
+            const showMarket = state.visibleDetailsCols.market;
+            const showOutlet = state.visibleDetailsCols.outlet;
+            const showOutletMobile = state.visibleDetailsCols.outletMobile;
+            const showCode = state.visibleDetailsCols.code;
+            const showHoldingProductValue = state.visibleDetailsCols.holdingProductValue;
+            const showElProductValue = state.visibleDetailsCols.elProductValue;
+            const showPharma = state.visibleDetailsCols.pharma;
+            const showTotal = state.visibleDetailsCols.total;
+
+            // Re-render columns menu if not open, to keep product list in sync
+            if (!$('#edmsColumnsDropdownWrap').hasClass('show')) {
+                renderColumnsMenu();
+            }
+
+            // 1. Build Header (2 rows)
+            let thRow1 = `<tr><th rowspan="2" class="edms-col-sl">SL</th>`;
+            if (showSalesOffice) thRow1 += `<th rowspan="2">Sales Office</th>`;
+            if (showName) thRow1 += `<th rowspan="2">Name</th>`;
+            if (showThana) thRow1 += `<th rowspan="2">Thana</th>`;
+            if (showMarket) thRow1 += `<th rowspan="2">Market</th>`;
+            if (showOutlet) thRow1 += `<th rowspan="2">Outlet</th>`;
+            if (showOutletMobile) thRow1 += `<th rowspan="2">Outlet Mobile</th>`;
+            if (showCode) thRow1 += `<th rowspan="2">Code</th>`;
+
+            visibleProducts.forEach(function (prod, idx) {
+                const colorClass = prodColors[idx % prodColors.length];
+                thRow1 += `<th colspan="${metricCols}" class="${colorClass}">${escapeHtml(prod)}</th>`;
+            });
+
+            if (showHoldingProductValue) {
+                thRow1 += `<th rowspan="2" class="th-prod-grp-holding">Holding Product Value</th>`;
+            }
+
+            if (showElProductValue) {
+                thRow1 += `<th rowspan="2" class="th-prod-grp-el">EL Product Value</th>`;
+            }
+
+            if (showPharma) {
+                thRow1 += `<th colspan="${metricCols}" class="th-prod-grp-pharma">Pharma</th>`;
+            }
+
+            if (showTotal) {
+                thRow1 += `<th colspan="${metricCols}" class="th-prod-grp-total">Total</th>`;
+            }
+            thRow1 += `</tr>`;
+
+            let thRow2 = `<tr>`;
+            visibleProducts.forEach(function () {
+                if (showVol) thRow2 += `<th class="sub-th">Volume</th>`;
+                if (showVal) thRow2 += `<th class="sub-th">Value</th>`;
+            });
+            if (showPharma) {
+                if (showVol) thRow2 += `<th class="sub-th">Volume</th>`;
+                if (showVal) thRow2 += `<th class="sub-th">Value</th>`;
+            }
+            if (showTotal) {
+                if (showVol) thRow2 += `<th class="sub-th">Total Volume</th>`;
+                if (showVal) thRow2 += `<th class="sub-th">Total Revenue</th>`;
+            }
+            thRow2 += `</tr>`;
+
+            $('#edmsTableHead').html(thRow1 + thRow2);
+
+            // Calculate Colspans
+            const baseColCount = 1
+                + (showSalesOffice ? 1 : 0)
+                + (showName ? 1 : 0)
+                + (showThana ? 1 : 0)
+                + (showMarket ? 1 : 0)
+                + (showOutlet ? 1 : 0)
+                + (showOutletMobile ? 1 : 0)
+                + (showCode ? 1 : 0);
+            const totalColspan = baseColCount
+                + (visibleProducts.length * metricCols)
+                + (showHoldingProductValue ? 1 : 0)
+                + (showElProductValue ? 1 : 0)
+                + (showPharma ? metricCols : 0)
+                + (showTotal ? metricCols : 0);
+
+            // 2. Build Body
+            if (items.length === 0) {
+                $('#edmsTableBody').html(`<tr><td colspan="${totalColspan}" class="edms-empty">No records found matching criteria.</td></tr>`);
+                $('#edmsTableFoot').empty();
+                return;
+            }
+
+            let tbodyHtml = '';
+            const startSl = (state.pageNumber - 1) * state.pageSize;
+
+            items.forEach(function (row, idx) {
+                const rSalesOffice = row.salesOffice ?? row.SalesOffice ?? '';
+                const rName = row.name ?? row.Name ?? '';
+                const rThana = row.thana ?? row.Thana ?? '';
+                const rMarket = row.market ?? row.Market ?? '';
+                const rOutlet = row.outlet ?? row.Outlet ?? '';
+                const rOutletMobile = row.outletMobile ?? row.OutletMobile ?? '';
+                const rCode = row.code ?? row.Code ?? '';
+                const prodVals = row.productValues ?? row.ProductValues ?? {};
+                const rTotalVal = row.totalRowValue ?? row.TotalRowValue ?? 0;
+                const rTotalVol = row.totalRowVolume ?? row.TotalRowVolume ?? 0;
+
+                tbodyHtml += `<tr><td class="edms-col-sl">${startSl + idx + 1}</td>`;
+                if (showSalesOffice) tbodyHtml += `<td>${escapeHtml(rSalesOffice)}</td>`;
+                if (showName) tbodyHtml += `<td class="fw-semibold">${escapeHtml(rName)}</td>`;
+                if (showThana) tbodyHtml += `<td>${escapeHtml(rThana)}</td>`;
+                if (showMarket) tbodyHtml += `<td>${escapeHtml(rMarket)}</td>`;
+                if (showOutlet) tbodyHtml += `<td>${escapeHtml(rOutlet)}</td>`;
+                if (showOutletMobile) tbodyHtml += `<td>${escapeHtml(rOutletMobile)}</td>`;
+                if (showCode) tbodyHtml += `<td><span class="badge bg-light text-dark border">${escapeHtml(rCode)}</span></td>`;
+
+                let rowHoldingVal = 0;
+                visibleProducts.forEach(function (prod) {
+                    const prodData = prodVals[prod] || { value: 0, volume: 0, Value: 0, Volume: 0 };
+                    const val = prodData.value ?? prodData.Value ?? 0;
+                    const vol = prodData.volume ?? prodData.Volume ?? 0;
+                    rowHoldingVal += Number(val);
+                    if (showVol) {
+                        tbodyHtml += `<td class="edms-is-number">${vol > 0 ? formatNumber(vol, 0) : '-'}</td>`;
+                    }
+                    if (showVal) {
+                        tbodyHtml += `<td class="edms-is-number">${val > 0 ? formatNumber(val, 0) : '-'}</td>`;
+                    }
+                });
+
+                if (showHoldingProductValue) {
+                    const hVal = Number((row.holdingProductValue ?? row.HoldingProductValue) || rowHoldingVal || 0);
+                    tbodyHtml += `<td class="edms-is-number fw-semibold" style="color: #1d4ed8;">${hVal > 0 ? formatNumber(hVal, 0) : '-'}</td>`;
+                }
+                if (showElProductValue) {
+                    const elVal = Number((row.elProductValue ?? row.ElProductValue) || 0);
+                    tbodyHtml += `<td class="edms-is-number fw-semibold" style="color: #047857;">${elVal > 0 ? formatNumber(elVal, 0) : '-'}</td>`;
+                }
+
+                if (showPharma) {
+                    const pharmaData = prodVals['Pharma'] || row.pharma || { value: 0, volume: 0, Value: 0, Volume: 0 };
+                    const pVol = pharmaData.volume ?? pharmaData.Volume ?? (row.pharmaVolume ?? 0);
+                    const pVal = pharmaData.value ?? pharmaData.Value ?? (row.pharmaValue ?? 0);
+                    if (showVol) {
+                        tbodyHtml += `<td class="edms-is-number fw-semibold" style="color: #0f766e;">${pVol > 0 ? formatNumber(pVol, 0) : '-'}</td>`;
+                    }
+                    if (showVal) {
+                        tbodyHtml += `<td class="edms-is-number fw-semibold" style="color: #0f766e;">${pVal > 0 ? formatNumber(pVal, 0) : '-'}</td>`;
+                    }
+                }
+
+                if (showTotal) {
+                    if (showVol) {
+                        tbodyHtml += `<td class="edms-is-number fw-bold text-success">${formatNumber(rTotalVol, 0)}</td>`;
+                    }
+                    if (showVal) {
+                        tbodyHtml += `<td class="edms-is-number fw-bold text-primary">${formatNumber(rTotalVal, 0)}</td>`;
+                    }
+                }
+                tbodyHtml += `</tr>`;
+            });
+
+            $('#edmsTableBody').html(tbodyHtml);
+
+            // 3. Build Footer (Grand Totals)
+            let tfootHtml = `<tr><th colspan="${baseColCount}" class="text-center">Grand Total</th>`;
+
+            let grandTotalHoldingVal = 0;
+            visibleProducts.forEach(function (prod) {
+                const gTot = colTotals[prod] || { value: 0, volume: 0, Value: 0, Volume: 0 };
+                const gVal = gTot.value ?? gTot.Value ?? 0;
+                const gVol = gTot.volume ?? gTot.Volume ?? 0;
+                grandTotalHoldingVal += Number(gVal);
+                if (showVol) {
+                    tfootHtml += `<th class="edms-is-number">${formatNumber(gVol, 0)}</th>`;
+                }
+                if (showVal) {
+                    tfootHtml += `<th class="edms-is-number">${formatNumber(gVal, 0)}</th>`;
+                }
+            });
+
+            if (showHoldingProductValue) {
+                const gHolding = Number((data.grandTotalHoldingProductValue ?? data.GrandTotalHoldingProductValue) || grandTotalHoldingVal || 0);
+                tfootHtml += `<th class="edms-is-number" style="color: #1d4ed8;">${gHolding > 0 ? formatNumber(gHolding, 0) : '-'}</th>`;
+            }
+            if (showElProductValue) {
+                const gEl = Number((data.grandTotalElProductValue ?? data.GrandTotalElProductValue) || 0);
+                tfootHtml += `<th class="edms-is-number" style="color: #047857;">${gEl > 0 ? formatNumber(gEl, 0) : '-'}</th>`;
+            }
+
+            if (showPharma) {
+                const gPharma = colTotals['Pharma'] || (data.pharmaGrandTotal || { value: 0, volume: 0, Value: 0, Volume: 0 });
+                const gpVol = gPharma.volume ?? gPharma.Volume ?? 0;
+                const gpVal = gPharma.value ?? gPharma.Value ?? 0;
+                if (showVol) {
+                    tfootHtml += `<th class="edms-is-number" style="color: #0f766e;">${formatNumber(gpVol, 0)}</th>`;
+                }
+                if (showVal) {
+                    tfootHtml += `<th class="edms-is-number" style="color: #0f766e;">${formatNumber(gpVal, 0)}</th>`;
+                }
+            }
+
+            if (showTotal) {
+                if (showVol) {
+                    tfootHtml += `<th class="edms-is-number text-success">${formatNumber(overallGrandTotalVol, 0)}</th>`;
+                }
+                if (showVal) {
+                    tfootHtml += `<th class="edms-is-number text-primary">${formatNumber(overallGrandTotalVal, 0)}</th>`;
+                }
+            }
+            tfootHtml += `</tr>`;
+
+            $('#edmsTableFoot').html(tfootHtml);
+        }
+
+        // Provider List (Provider Detail Report from ProgramProviderReport)
+        function renderProviderListTable(data) {
+            if (state.reportType !== 'ProviderList') return;
+            if (data && (data.products || data.Products)) return;
+            const items = data.items || data.Items || [];
+
+            // Guard: ensure items match provider detail structure (not summary which has activeProvider)
+            if (items.length > 0 && (items[0].activeProvider !== undefined || items[0].ActiveProvider !== undefined)) {
+                return;
+            }
+
+            // 1. Build Header
+            let theadHtml = `<tr><th class="edms-col-sl">SL</th>`;
+            providerListColumnDefs.forEach(function (col) {
+                if (state.visibleProviderListCols[col.key]) {
+                    theadHtml += `<th>${col.label}</th>`;
+                }
+            });
+            theadHtml += `</tr>`;
+            $('#edmsTableHead').html(theadHtml);
+
+            // 2. Build Body
+            if (items.length === 0) {
+                const totalColspan = Object.values(state.visibleProviderListCols).filter(Boolean).length + 1;
+                $('#edmsTableBody').html(`<tr><td colspan="${totalColspan}" class="edms-empty">No records found matching criteria.</td></tr>`);
+                $('#edmsTableFoot').empty();
+                return;
+            }
+
+            let tbodyHtml = '';
+            const startSl = (state.pageNumber - 1) * state.pageSize;
+
+            items.forEach(function (row, idx) {
+                const salesOffice = row.salesOffice ?? row.SalesOffice ?? '';
+                const pofName = row.pofName ?? row.PofName ?? '';
+                const thanaName = row.thanaName ?? row.ThanaName ?? '';
+                const distMarketName = row.distMarketName ?? row.DistMarketName ?? '';
+                const distOutletName = row.distOutletName ?? row.DistOutletName ?? '';
+                const distOutletMobile = row.distOutletMobile ?? row.DistOutletMobile ?? '';
+                const code = row.code ?? row.Code ?? '';
+                const enrolledDate = row.enrolledDate ?? row.EnrolledDate;
+                const dropDate = row.dropDate ?? row.DropDate;
+                const dropReason = row.dropReason ?? row.DropReason ?? '';
+
+                tbodyHtml += `<tr><td class="edms-col-sl">${startSl + idx + 1}</td>`;
+
+                if (state.visibleProviderListCols.salesOffice) tbodyHtml += `<td>${escapeHtml(salesOffice)}</td>`;
+                if (state.visibleProviderListCols.pofName) tbodyHtml += `<td class="fw-semibold">${escapeHtml(pofName)}</td>`;
+                if (state.visibleProviderListCols.thanaName) tbodyHtml += `<td>${escapeHtml(thanaName)}</td>`;
+                if (state.visibleProviderListCols.distMarketName) tbodyHtml += `<td>${escapeHtml(distMarketName)}</td>`;
+                if (state.visibleProviderListCols.distOutletName) tbodyHtml += `<td>${escapeHtml(distOutletName)}</td>`;
+                if (state.visibleProviderListCols.distOutletMobile) tbodyHtml += `<td>${escapeHtml(distOutletMobile)}</td>`;
+                if (state.visibleProviderListCols.code) tbodyHtml += `<td><span class="badge bg-light text-dark border">${escapeHtml(code)}</span></td>`;
+                if (state.visibleProviderListCols.enrolledDate) tbodyHtml += `<td>${formatDate(enrolledDate)}</td>`;
+                if (state.visibleProviderListCols.dropDate) tbodyHtml += `<td>${formatDate(dropDate)}</td>`;
+                if (state.visibleProviderListCols.dropReason) tbodyHtml += `<td>${escapeHtml(dropReason)}</td>`;
+
+                tbodyHtml += `</tr>`;
+            });
+
+            $('#edmsTableBody').html(tbodyHtml);
+            $('#edmsTableFoot').empty();
+        }
+
+        function renderColumnsMenu() {
+            let menuHtml = '';
+
+            if (state.reportType === 'Summary') {
+                $('#edmsColumnMenu').empty();
+                return;
+            }
+
+            if (state.reportType === 'Details') {
+                // Base Columns
+                menuHtml += `
+                    <div class="edms-col-section-title">Base Columns</div>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="salesOffice" ${state.visibleDetailsCols.salesOffice ? 'checked' : ''} />
+                        <span>Sales Office</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="name" ${state.visibleDetailsCols.name ? 'checked' : ''} />
+                        <span>Name</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="thana" ${state.visibleDetailsCols.thana ? 'checked' : ''} />
+                        <span>Thana</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="market" ${state.visibleDetailsCols.market ? 'checked' : ''} />
+                        <span>Market</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="outlet" ${state.visibleDetailsCols.outlet ? 'checked' : ''} />
+                        <span>Outlet</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="outletMobile" ${state.visibleDetailsCols.outletMobile ? 'checked' : ''} />
+                        <span>Outlet Mobile</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="code" ${state.visibleDetailsCols.code ? 'checked' : ''} />
+                        <span>Code</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="holdingProductValue" ${state.visibleDetailsCols.holdingProductValue ? 'checked' : ''} />
+                        <span>Holding Product Value</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="elProductValue" ${state.visibleDetailsCols.elProductValue ? 'checked' : ''} />
+                        <span>EL Product Value</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="pharma" ${state.visibleDetailsCols.pharma ? 'checked' : ''} />
+                        <span>Pharma</span>
+                    </label>
+                    <label class="edms-column-option">
+                        <input type="checkbox" class="form-check-input col-toggle-details-base" data-col="total" ${state.visibleDetailsCols.total ? 'checked' : ''} />
+                        <span>Total Column</span>
+                    </label>
+                `;
+
+                // Dynamic Product Columns
+                const products = (state.detailsData && (state.detailsData.products || state.detailsData.Products)) || [];
+                if (products.length > 0) {
+                    const allChecked = products.every(p => !state.hiddenDetailsProducts[p]);
+                    menuHtml += `
+                        <div class="d-flex justify-content-between align-items-center edms-col-section-title mt-2">
+                            <span>Products (${products.length})</span>
+                            <a href="javascript:void(0)" class="text-primary text-decoration-none fw-semibold" id="btnToggleAllDetailsProducts" style="font-size: 0.72rem;">
+                                ${allChecked ? 'Hide All' : 'Show All'}
+                            </a>
+                        </div>
+                    `;
+
+                    products.forEach(function (prod) {
+                        const isChecked = !state.hiddenDetailsProducts[prod] ? 'checked' : '';
+                        menuHtml += `
+                            <label class="edms-column-option">
+                                <input type="checkbox" class="form-check-input col-toggle-details-prod" data-prod="${escapeHtml(prod)}" ${isChecked} />
+                                <span class="text-truncate" title="${escapeHtml(prod)}">${escapeHtml(prod)}</span>
+                            </label>
+                        `;
+                    });
+                }
+
+                $('#edmsColumnMenu').html(menuHtml);
+
+                $('.col-toggle-details-base').off('change').on('change', function () {
+                    const colKey = $(this).data('col');
+                    state.visibleDetailsCols[colKey] = $(this).is(':checked');
+                    if (state.detailsData) {
+                        renderDetailsTable(state.detailsData);
+                    }
+                });
+
+                $('.col-toggle-details-prod').off('change').on('change', function () {
+                    const prodName = $(this).data('prod');
+                    if ($(this).is(':checked')) {
+                        delete state.hiddenDetailsProducts[prodName];
+                    } else {
+                        state.hiddenDetailsProducts[prodName] = true;
+                    }
+                    if (state.detailsData) {
+                        renderDetailsTable(state.detailsData);
+                    }
+                });
+
+                $('#btnToggleAllDetailsProducts').off('click').on('click', function (e) {
+                    e.preventDefault();
+                    const allChecked = products.every(p => !state.hiddenDetailsProducts[p]);
+                    if (allChecked) {
+                        products.forEach(p => state.hiddenDetailsProducts[p] = true);
+                    } else {
+                        state.hiddenDetailsProducts = {};
+                    }
+                    renderColumnsMenu();
+                    if (state.detailsData) {
+                        renderDetailsTable(state.detailsData);
+                    }
+                });
+
+            } else if (state.reportType === 'ProviderList') {
+                providerListColumnDefs.forEach(function (col) {
+                    const checked = state.visibleProviderListCols[col.key] ? 'checked' : '';
+                    menuHtml += `
+                        <label class="edms-column-option">
+                            <input type="checkbox" class="form-check-input col-toggle-provider-chk" data-col="${col.key}" ${checked} />
+                            <span>${col.label}</span>
+                        </label>`;
+                });
+
+                $('#edmsColumnMenu').html(menuHtml);
+
+                $('.col-toggle-provider-chk').off('change').on('change', function () {
+                    const colKey = $(this).data('col');
+                    state.visibleProviderListCols[colKey] = $(this).is(':checked');
+                    if (state.providerListData) {
+                        renderProviderListTable(state.providerListData);
+                    }
+                });
+            }
+        }
+
+        function renderEmpty(msg) {
+            $('#edmsTableHead').empty();
+            $('#edmsTableBody').html(`<tr><td class="edms-empty">${escapeHtml(msg || 'No data available.')}</td></tr>`);
+            $('#edmsTableFoot').empty();
+            updatePagination(0);
+        }
+
+        function updatePagination(totalCount) {
+            state.totalCount = totalCount;
+            state.totalPages = Math.ceil(totalCount / state.pageSize) || 0;
+
+            const start = totalCount === 0 ? 0 : (state.pageNumber - 1) * state.pageSize + 1;
+            const end = Math.min(state.pageNumber * state.pageSize, totalCount);
+
+            $('#edmsShowing').text(`Showing ${start}-${end} of ${totalCount} records`);
+            $('#edmsPageInfo').text(`Page ${totalCount === 0 ? 0 : state.pageNumber} of ${state.totalPages}`);
+
+            $('#edmsPrevPage').prop('disabled', state.pageNumber <= 1);
+            $('#edmsNextPage').prop('disabled', state.pageNumber >= state.totalPages || state.totalPages === 0);
+        }
+
+        function setLoading(isLoading) {
+            state.isLoading = isLoading;
+            if (isLoading) {
+                $('#edmsTableLoader').addClass('show');
+            } else {
+                $('#edmsTableLoader').removeClass('show');
+            }
+        }
+
+        function exportToExcelCsv() {
+            if (state.reportType === 'Details' && !state.showValue && !state.showVolume) {
+                alert('Please check at least Value or Volume before exporting.');
+                return;
+            }
+
+            const $btn = $('#edmsExportExcel');
+            $btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1" role="status" aria-hidden="true"></span> Exporting...');
+
+            const params = {
+                fromDate: state.fromDate || null,
+                toDate: state.toDate || null,
+                division: state.division || null,
+                district: state.district || null,
+                thana: state.thana || null,
+                programId: state.programId || null,
+                programOfficerId: state.programOfficerId || null,
+                reportType: state.reportType,
+                searchText: state.searchText || null,
+                pageNumber: 1,
+                pageSize: 10,
+                isExport: true
+            };
+
+            setLoading(true);
+            $('#edmsLoaderText').text('Generating Excel CSV file...');
+
+            $.getJSON(endpoints.getList, params)
+                .done(function (res) {
+                    const ok = res && (res.success ?? res.Success ?? res.isSuccess);
+                    const data = (res && (res.data || res.Data)) || {};
+
+                    if (!ok || !data) {
+                        alert((res && (res.message || res.Message)) || 'No data to export.');
+                        return;
+                    }
+
+                    if (state.reportType === 'Summary') {
+                        exportSummaryCsv(data);
+                    } else if (state.reportType === 'Details') {
+                        exportDetailsMatrixCsv(data);
+                    } else {
+                        exportProviderListCsv(data);
+                    }
+                })
+                .fail(function () {
+                    alert('Failed to generate export file.');
+                })
+                .always(function () {
+                    $('#edmsLoaderText').text('Loading EDMS Report Data...');
+                    setLoading(false);
+                    $btn.prop('disabled', false).html('<i class="ri-file-excel-2-line me-1"></i> Excel');
+                });
+        }
+
+        function exportSummaryCsv(data) {
+            const items = data.items || data.Items || [];
+            if (items.length === 0) {
+                alert('No records found to export.');
+                return;
+            }
+
+            const lines = [];
+            const headers = ['SL', 'Sales Office', 'POF Name', 'Thana', 'Active Provider', 'Visited Provider', 'Total Visit', 'Total Revenue', 'CYP'];
+            lines.push(headers.map(csvEscape).join(','));
+
+            let sumActive = 0, sumVisited = 0, sumVisit = 0, sumRevenue = 0, sumCyp = 0;
+
+            items.forEach(function (row, idx) {
+                const sOffice = row.salesOffice ?? row.SalesOffice ?? '';
+                const pof = row.pofName ?? row.PofName ?? '';
+                const thana = row.thanaName ?? row.ThanaName ?? '';
+                const active = Number(row.activeProvider ?? row.ActiveProvider ?? 0);
+                const visited = Number(row.visitedProvider ?? row.VisitedProvider ?? 0);
+                const visit = Number(row.totalVisit ?? row.TotalVisit ?? 0);
+                const revenue = Number(row.totalRevenue ?? row.TotalRevenue ?? 0);
+                const cyp = Number(row.cyp ?? row.Cyp ?? 0);
+
+                sumActive += active;
+                sumVisited += visited;
+                sumVisit += visit;
+                sumRevenue += revenue;
+                sumCyp += cyp;
+
+                const rowCols = [
+                    idx + 1,
+                    sOffice,
+                    pof,
+                    thana,
+                    active,
+                    visited,
+                    visit,
+                    revenue.toFixed(2),
+                    cyp.toFixed(2)
+                ];
+                lines.push(rowCols.map(csvEscape).join(','));
+            });
+
+            const gCols = ['Grand Total', '', '', '', sumActive, sumVisited, sumVisit, sumRevenue.toFixed(2), sumCyp.toFixed(2)];
+            lines.push(gCols.map(csvEscape).join(','));
+
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            downloadCsvFile(csvContent, `EDMS_Summary_Report_${formatDateForFile(new Date())}.csv`);
+        }
+
+        function exportDetailsMatrixCsv(data) {
+            const allProducts = data.products || data.Products || [];
+            const visibleProducts = allProducts.filter(p => !state.hiddenDetailsProducts[p]);
+            const items = data.items || data.Items || [];
+            const colTotals = data.columnGrandTotals || data.ColumnGrandTotals || {};
+            const overallVal = data.overallGrandTotalValue ?? data.OverallGrandTotalValue ?? 0;
+            const overallVol = data.overallGrandTotalVolume ?? data.OverallGrandTotalVolume ?? 0;
+            const showVal = state.showValue;
+            const showVol = state.showVolume;
+
+            if (items.length === 0) {
+                alert('No records found to export.');
+                return;
+            }
+
+            const showSalesOffice = state.visibleDetailsCols.salesOffice;
+            const showName = state.visibleDetailsCols.name;
+            const showThana = state.visibleDetailsCols.thana;
+            const showMarket = state.visibleDetailsCols.market;
+            const showOutlet = state.visibleDetailsCols.outlet;
+            const showOutletMobile = state.visibleDetailsCols.outletMobile;
+            const showCode = state.visibleDetailsCols.code;
+            const showHoldingProductValue = state.visibleDetailsCols.holdingProductValue;
+            const showElProductValue = state.visibleDetailsCols.elProductValue;
+            const showPharma = state.visibleDetailsCols.pharma;
+            const showTotal = state.visibleDetailsCols.total;
+
+            const lines = [];
+
+            // Header Row
+            const headers = ['SL'];
+            if (showSalesOffice) headers.push('Sales Office');
+            if (showName) headers.push('Name');
+            if (showThana) headers.push('Thana');
+            if (showMarket) headers.push('Market');
+            if (showOutlet) headers.push('Outlet');
+            if (showOutletMobile) headers.push('Outlet Mobile');
+            if (showCode) headers.push('Code');
+
+            visibleProducts.forEach(function (prod) {
+                if (showVol) headers.push(`${prod} (Volume)`);
+                if (showVal) headers.push(`${prod} (Value)`);
+            });
+
+            if (showHoldingProductValue) headers.push('Holding Product Value');
+            if (showElProductValue) headers.push('EL Product Value');
+
+            if (showPharma) {
+                if (showVol) headers.push('Pharma (Volume)');
+                if (showVal) headers.push('Pharma (Value)');
+            }
+
+            if (showTotal) {
+                if (showVol) headers.push('Total Volume');
+                if (showVal) headers.push('Total Revenue');
+            }
+
+            lines.push(headers.map(csvEscape).join(','));
+
+            // Data rows
+            items.forEach(function (row, idx) {
+                const rSalesOffice = row.salesOffice ?? row.SalesOffice ?? '';
+                const rName = row.name ?? row.Name ?? '';
+                const rThana = row.thana ?? row.Thana ?? '';
+                const rMarket = row.market ?? row.Market ?? '';
+                const rOutlet = row.outlet ?? row.Outlet ?? '';
+                const rOutletMobile = row.outletMobile ?? row.OutletMobile ?? '';
+                const rCode = row.code ?? row.Code ?? '';
+                const prodVals = row.productValues ?? row.ProductValues ?? {};
+                const rTotalVal = row.totalRowValue ?? row.TotalRowValue ?? 0;
+                const rTotalVol = row.totalRowVolume ?? row.TotalRowVolume ?? 0;
+
+                const rowCols = [idx + 1];
+                if (showSalesOffice) rowCols.push(rSalesOffice);
+                if (showName) rowCols.push(rName);
+                if (showThana) rowCols.push(rThana);
+                if (showMarket) rowCols.push(rMarket);
+                if (showOutlet) rowCols.push(rOutlet);
+                if (showOutletMobile) rowCols.push(rOutletMobile);
+                if (showCode) rowCols.push(rCode);
+
+                let rowHoldingVal = 0;
+                visibleProducts.forEach(function (prod) {
+                    const prodData = prodVals[prod] || { value: 0, volume: 0, Value: 0, Volume: 0 };
+                    const val = prodData.value ?? prodData.Value ?? 0;
+                    const vol = prodData.volume ?? prodData.Volume ?? 0;
+                    rowHoldingVal += Number(val);
+
+                    if (showVol) rowCols.push(Math.round(vol));
+                    if (showVal) rowCols.push(Math.round(val));
+                });
+
+                if (showHoldingProductValue) {
+                    const hVal = Number((row.holdingProductValue ?? row.HoldingProductValue) || rowHoldingVal || 0);
+                    rowCols.push(Math.round(hVal));
+                }
+                if (showElProductValue) {
+                    const elVal = Number((row.elProductValue ?? row.ElProductValue) || 0);
+                    rowCols.push(Math.round(elVal));
+                }
+
+                if (showPharma) {
+                    const pharmaData = prodVals['Pharma'] || row.pharma || { value: 0, volume: 0, Value: 0, Volume: 0 };
+                    const pVol = pharmaData.volume ?? pharmaData.Volume ?? (row.pharmaVolume ?? 0);
+                    const pVal = pharmaData.value ?? pharmaData.Value ?? (row.pharmaValue ?? 0);
+                    if (showVol) rowCols.push(Math.round(pVol));
+                    if (showVal) rowCols.push(Math.round(pVal));
+                }
+
+                if (showTotal) {
+                    if (showVol) rowCols.push(Math.round(rTotalVol));
+                    if (showVal) rowCols.push(Math.round(rTotalVal));
+                }
+
+                lines.push(rowCols.map(csvEscape).join(','));
+            });
+
+            // Grand Total row
+            const gCols = ['Grand Total'];
+            if (showSalesOffice) gCols.push('');
+            if (showName) gCols.push('');
+            if (showThana) gCols.push('');
+            if (showMarket) gCols.push('');
+            if (showOutlet) gCols.push('');
+            if (showOutletMobile) gCols.push('');
+            if (showCode) gCols.push('');
+
+            let grandTotalHoldingVal = 0;
+            visibleProducts.forEach(function (prod) {
+                const gTot = colTotals[prod] || { value: 0, volume: 0, Value: 0, Volume: 0 };
+                const gVal = gTot.value ?? gTot.Value ?? 0;
+                const gVol = gTot.volume ?? gTot.Volume ?? 0;
+                grandTotalHoldingVal += Number(gVal);
+
+                if (showVol) gCols.push(Math.round(gVol));
+                if (showVal) gCols.push(Math.round(gVal));
+            });
+
+            if (showHoldingProductValue) {
+                const gHolding = Number((data.grandTotalHoldingProductValue ?? data.GrandTotalHoldingProductValue) || grandTotalHoldingVal || 0);
+                gCols.push(Math.round(gHolding));
+            }
+            if (showElProductValue) {
+                const gEl = Number((data.grandTotalElProductValue ?? data.GrandTotalElProductValue) || 0);
+                gCols.push(Math.round(gEl));
+            }
+
+            if (showPharma) {
+                const gPharma = colTotals['Pharma'] || (data.pharmaGrandTotal || { value: 0, volume: 0, Value: 0, Volume: 0 });
+                const gpVol = gPharma.volume ?? gPharma.Volume ?? 0;
+                const gpVal = gPharma.value ?? gPharma.Value ?? 0;
+                if (showVol) gCols.push(Math.round(gpVol));
+                if (showVal) gCols.push(Math.round(gpVal));
+            }
+
+            if (showTotal) {
+                if (showVol) gCols.push(Math.round(overallVol));
+                if (showVal) gCols.push(Math.round(overallVal));
+            }
+
+            lines.push(gCols.map(csvEscape).join(','));
+
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            downloadCsvFile(csvContent, `EDMS_Details_Report_${formatDateForFile(new Date())}.csv`);
+        }
+
+        function exportProviderListCsv(data) {
+            const items = data.items || data.Items || [];
+            if (items.length === 0) {
+                alert('No records found to export.');
+                return;
+            }
+
+            const activeCols = providerListColumnDefs.filter(col => state.visibleProviderListCols[col.key]);
+            const headers = ['SL', ...activeCols.map(c => c.label)];
+            const lines = [];
+            lines.push(headers.map(csvEscape).join(','));
+
+            items.forEach(function (row, idx) {
+                const cols = [idx + 1];
+                activeCols.forEach(function (col) {
+                    let val = row[col.key] ?? row[col.key.charAt(0).toUpperCase() + col.key.slice(1)];
+                    if (col.key === 'enrolledDate' || col.key === 'dropDate') {
+                        val = formatDate(val);
+                    } else if (val === undefined || val === null) {
+                        val = '';
+                    }
+                    cols.push(val);
+                });
+                lines.push(cols.map(csvEscape).join(','));
+            });
+
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            downloadCsvFile(csvContent, `EDMS_Provider_Report_${formatDateForFile(new Date())}.csv`);
+        }
+
+        function csvEscape(val) {
+            if (val === null || val === undefined) return '""';
+            const s = String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return '"' + s + '"';
+        }
+
+        function downloadCsvFile(content, fileName) {
+            const blob = new Blob([content], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            const url = URL.createObjectURL(blob);
+            link.setAttribute('href', url);
+            link.setAttribute('download', fileName);
+            link.style.visibility = 'hidden';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function formatNumber(val, decimals) {
+            if (val === null || val === undefined || isNaN(val)) return '0';
+            return Number(val).toLocaleString('en-US', {
+                minimumFractionDigits: decimals,
+                maximumFractionDigits: decimals
+            });
+        }
+
+        function formatDate(dateStr) {
+            if (!dateStr) return '';
+            const d = new Date(dateStr);
+            if (isNaN(d.getTime())) return dateStr;
+            const day = String(d.getDate()).padStart(2, '0');
+            const monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+            const month = monthNames[d.getMonth()];
+            const year = d.getFullYear();
+            return `${day} ${month} ${year}`;
+        }
+
+        function formatDateForFile(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}${month}${day}`;
+        }
+
+        function escapeHtml(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        if (typeof $ !== 'undefined') {
+            $(document).ready(init);
+        } else if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', init);
+        } else {
+            init();
+        }
+    })();
+</script>
+}

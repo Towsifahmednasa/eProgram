@@ -1,0 +1,324 @@
+﻿@{
+    ViewBag.Title = "Project Key Indicator List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1 soft-3d">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by indicator or remarks..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("ProjectKeyIndicatorEntry", "ProjectKeyIndicator")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Indicator
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblIndicators">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Indicator Name</th>
+                            <th style="width: 260px;">Remarks</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 180px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination (ProviderGroup style) -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">
+                    Showing 0–0 of 0 indicators
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize"
+                                class="form-select form-select-sm"
+                                style="width: auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                id="btnPrevPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                        <button type="button"
+                                id="btnNextPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+       
+
+        .epg-action-btn {
+            min-width: 32px;
+        }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        // ===== NORMALIZED DATA & PAGINATION STATE (ProviderGroup style) =====
+        let rawRows = [];
+        let filteredRows = [];
+
+        let pageSize = 10;
+        let currentPage = 1;  // 1-based
+        let currentFilter = "";
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadIndicators();
+
+            // search
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            // rows per page
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            // prev / next page
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+        });
+
+        // ========================== LOAD & FILTER ==========================
+
+        function loadIndicators() {
+            $('#listMessage').text('Loading indicators...');
+
+            $.get('@Url.Action("GetAll", "ProjectKeyIndicator")', { onlyActive: false }, function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load indicators.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    return;
+                }
+
+                const data = res.data || res.Data || [];
+
+                // Normalize like ProviderGroup (include HasProgram flags if returned by SP)
+                rawRows = data.map(function (r) {
+                    return {
+                        id: r.projectKeyIndicatorId ?? r.ProjectKeyIndicatorId ?? 0,
+                        name: r.indicatorName ?? r.IndicatorName ?? '',
+                        // shortName kept (optional) but UI removed
+                        shortName: r.shortName ?? r.ShortName ?? '',
+                        remarks: r.remarks ?? r.Remarks ?? '',
+                        isActive: r.isActive ?? r.IsActive ?? true,
+
+                        // these must come from updated GetAll SP
+                        hasProgram: r.hasProgram ?? r.HasProgram ?? false,
+                        hasActiveProgram: r.hasActiveProgram ?? r.HasActiveProgram ?? false
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                applyFilters();
+            })
+            .fail(function () {
+                $('#listMessage').text('Server error while loading indicators.');
+                rawRows = [];
+                filteredRows = [];
+                renderTable();
+            });
+        }
+
+        function applyFilters() {
+            const keyword = currentFilter || '';
+
+            filteredRows = rawRows.filter(function (r) {
+                if (!keyword) return true;
+
+                // ? ShortName removed from search
+                const hay = ((r.name || '') + ' ' + (r.remarks || '')).toLowerCase();
+                return hay.indexOf(keyword) !== -1;
+            });
+
+            renderTable();
+        }
+
+        // ========================== TABLE RENDER ==========================
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblIndicators tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                // ? total columns now = 5
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+                const isActive = !!r.isActive;
+
+                const remarksFull = r.remarks || '';
+                const remarksShort = remarksFull.length > 80
+                    ? remarksFull.substring(0, 77) + '...'
+                    : remarksFull;
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const editButtonHtml = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editItem(${r.id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                const tr = `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        <td title="${escapeHtml(remarksFull)}">${escapeHtml(remarksShort)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${editButtonHtml}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            }
+
+            updatePagerInfo();
+            initTooltips();
+        }
+
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0–0 of 0 indicators');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}–${endIndex} of ${total} indicators`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        // ========================== ACTIONS ==========================
+
+        function editItem(id) {
+            if (!id) return;
+            window.location.href =
+                '@Url.Action("ProjectKeyIndicatorEntry", "ProjectKeyIndicator")' + '?id=' + id;
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}
+
+
+

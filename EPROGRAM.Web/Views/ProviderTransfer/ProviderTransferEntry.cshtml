@@ -1,0 +1,957 @@
+@{
+    ViewBag.Title = "Provider Transfer";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .pt-card {
+        border-radius: 14px;
+        border: 1px solid #e6edf7;
+        box-shadow: 0 10px 22px rgba(16,24,40,.06);
+    }
+    .pt-section-title {
+        font-size: .95rem;
+        font-weight: 600;
+    }
+    .pt-table-wrap {
+        max-height: 420px;
+        overflow: auto;
+    }
+    .pt-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #5b6ecf;
+        color: #fff;
+        border-bottom: 0;
+        font-weight: 600;
+        white-space: nowrap;
+    }
+    .pt-chip {
+        background: #eef2ff;
+        color: #4338ca;
+        border-radius: 999px;
+        padding: 2px 10px;
+        font-size: .75rem;
+        font-weight: 600;
+    }
+    .pt-stat-card {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 4px 10px;
+        border-radius: 8px;
+        font-size: 0.8rem;
+        font-weight: 500;
+        background: #fff;
+        border: 1px solid #e2e8f0;
+        box-shadow: 0 1px 2px rgba(0,0,0,0.04);
+        white-space: nowrap;
+        min-height: 31px;
+    }
+    .pt-stat-card i {
+        font-size: 0.95rem;
+    }
+    .pt-stat-card .pt-stat-label {
+        font-size: 0.78rem;
+    }
+    .pt-stat-card .pt-stat-val {
+        font-weight: 700;
+        font-size: 0.86rem;
+    }
+    .pt-stat-card.total {
+        background: #f0f7ff;
+        border-color: #bae6fd;
+        color: #0369a1;
+    }
+    .pt-stat-card.total .pt-stat-label {
+        color: #0284c7;
+    }
+    .pt-stat-card.total .pt-stat-val {
+        color: #0369a1;
+    }
+    .pt-stat-card.selected {
+        background: #f0fdf4;
+        border-color: #bbf7d0;
+        color: #15803d;
+    }
+    .pt-stat-card.selected .pt-stat-label {
+        color: #16a34a;
+    }
+    .pt-stat-card.selected .pt-stat-val {
+        color: #15803d;
+    }
+    .pt-search-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        border: 1px solid #dce7f6;
+        border-radius: 12px;
+        padding: 8px 12px;
+        background: #fff;
+        box-shadow: 0 6px 14px rgba(17, 24, 39, 0.04);
+        margin: 8px 0 12px;
+    }
+    .pt-search-bar i {
+        color: #6b7a99;
+    }
+    .pt-search-input {
+        border: 0;
+        outline: 0;
+        width: 100%;
+        font-size: .92rem;
+    }
+    .pt-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 18px;
+    }
+    .pt-field label {
+        font-weight: 600;
+        font-size: .9rem;
+    }
+    .pt-search-wrap {
+        display: flex;
+        justify-content: center;
+        margin-top: 8px;
+    }
+    .pt-search-wrap.align-left {
+        justify-content: flex-start;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem);
+        padding-left: 0;
+        padding-right: 0;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem + 2px);
+        right: .5rem;
+    }
+    .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+    }
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card pt-card mb-3">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <h5 class="mb-1">Provider Transfer</h5>
+                        <small class="text-muted">Load providers assigned to a selected user and choose for transfer.</small>
+                    </div>
+                    <span class="pt-chip" id="lblSelectedCount">0 Selected</span>
+                </div>
+
+                <div class="pt-row">
+                    <div class="pt-field">
+                        <label class="form-label" for="ddlFromUser">From User <span class="text-danger">*</span></label>
+                        <select id="ddlFromUser" class="form-select form-select-sm select2">
+                            <option value="">-- Select user --</option>
+                        </select>
+                        <div class="pt-search-wrap align-left">
+                            <button type="button" class="btn btn-primary btn-sm px-4" id="btnSearch">
+                                <i class="ri-search-line me-1"></i> Search
+                            </button>
+                        </div>
+                    </div>
+                    <div class="pt-field">
+                        <label class="form-label" for="ddlToUser">To User <span class="text-danger">*</span></label>
+                        <select id="ddlToUser" class="form-select form-select-sm select2">
+                            <option value="">-- Select user --</option>
+                        </select>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="card pt-card mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center justify-content-between">
+                    <div class="pt-section-title">Assigned Providers</div>
+                    <div class="d-flex align-items-center gap-2">
+                        <input type="file" id="fileProviderCodes" accept=".csv, .txt" class="form-control form-control-sm" style="max-width: 220px;" />
+                        <a class="btn btn-outline-secondary btn-sm" href="@Url.Action("DownloadProviderTransferFormat", "ProviderTransfer")">
+                            <i class="ri-download-2-line me-1"></i> Download Format
+                        </a>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnUploadCodes">
+                            <i class="ri-upload-2-line me-1"></i> Select Provider
+                        </button>
+                        <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 6 Dropdown Filters (Office & Geo Hierarchy) -->
+                <div class="p-3 rounded-3 border bg-light my-3">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <span class="fw-semibold text-secondary small"><i class="ri-filter-3-line me-1"></i> Filter Assigned Providers</span>
+                        <div class="d-flex align-items-center gap-2 ms-auto">
+                            <div class="pt-stat-card total" title="Total providers in list">
+                                <i class="ri-user-3-line"></i>
+                                <span class="pt-stat-label">Total Providers:</span>
+                                <span class="pt-stat-val" id="lblTotalProvidersCount">0</span>
+                            </div>
+                            <div class="pt-stat-card selected" title="Selected rows">
+                                <i class="ri-checkbox-circle-line"></i>
+                                <span class="pt-stat-label">Selected:</span>
+                                <span class="pt-stat-val" id="lblSelectedProvidersCount">0</span>
+                            </div>
+                            <button class="btn btn-light btn-sm" type="button" id="btnResetFilters">
+                                <i class="ri-refresh-line me-1"></i> Reset
+                            </button>
+                            <button class="btn btn-primary btn-sm" type="button" id="btnApplyFilters">
+                                <i class="ri-filter-3-line me-1"></i> Apply Filters
+                            </button>
+                        </div>
+                    </div>
+                    <div class="row g-2">
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1 small fw-semibold">Divisional Office</label>
+                            <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                <option value="">All divisional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1 small fw-semibold">Regional Office</label>
+                            <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                <option value="">All regional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1 small fw-semibold">Area Office</label>
+                            <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                <option value="">All area offices</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1 small fw-semibold">Division</label>
+                            <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions">
+                                <option value="">All divisions</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1 small fw-semibold">District</label>
+                            <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts">
+                                <option value="">All districts</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1 small fw-semibold">Thana</label>
+                            <select id="ddlGeoThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas">
+                                <option value="">All thanas</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="pt-search-bar">
+                    <i class="ri-search-line"></i>
+                    <input type="text" id="txtProviderSearch" class="pt-search-input"
+                           placeholder="Search by provider / program / mobile / location..." />
+                </div>
+
+                <div class="table-responsive rounded-3 border pt-table-wrap">
+                    <table class="table table-sm align-middle mb-0 pt-table" id="tblProviderList">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL#</th>
+                                <th style="width:50px;" class="text-center">
+                                    <input type="checkbox" id="chkProviderAll" />
+                                </th>
+                                <th style="width:140px;">Provider Code</th>
+                                <th style="width:160px;">Provider Name</th>
+                                <th style="width:140px;">Mobile No</th>
+                                <th style="width:220px;">Address</th>
+                                <th style="width:180px;">Program</th>
+                                <th style="width:160px;">Area Office</th>
+                                <th style="width:150px;">Thana</th>
+                                <th style="width:150px;">District</th>
+                                <th style="width:150px;">Division</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="d-flex justify-content-between gap-2">
+            <button type="button" class="btn btn-soft-secondary w-50" id="btnReset">
+                <i class="ri-arrow-go-back-line me-1"></i> Reset
+            </button>
+            <button type="button" class="btn btn-primary w-50" id="btnSave">
+                <i class="ri-save-3-line me-1"></i> Save
+            </button>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script>
+        let permittedFilters = {
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+        let providerLookup = [];
+        let filteredProviders = [];
+        const selectedProviderIds = new Set();
+        let appliedDdlFilters = {
+            divisionalOfficeId: 0,
+            regionalOfficeId: 0,
+            areaOfficeId: 0,
+            divisionId: 0,
+            districtId: 0,
+            thanaId: 0
+        };
+
+        $(function () {
+            initSelect2();
+            bindEvents();
+            loadUsers();
+            loadPermittedDropdowns();
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+
+        function bindEvents() {
+            $('#btnSearch').on('click', function () {
+                const userId = parseInt($('#ddlFromUser').val() || '0');
+                if (!userId) {
+                    renderProviderEmpty('Please select a From User.');
+                    return;
+                }
+                loadProviders(userId);
+            });
+
+            $('#txtProviderSearch').on('keyup', function () {
+                applyFilters();
+            });
+
+            // Office Cascading
+            $('#ddlDivisionalOffice').on('change', function () {
+                populateRegionalOffices();
+                populateAreaOffices();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                populateAreaOffices();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                populateGeoDistricts();
+                populateGeoThanas();
+            });
+
+            // Geo Cascading
+            $('#ddlGeoDivision').on('change', function () {
+                populateGeoDistricts();
+                populateGeoThanas();
+            });
+
+            $('#ddlGeoDistrict').on('change', function () {
+                populateGeoThanas();
+            });
+
+            // Apply & Reset Filters (DDL filters only take effect when Apply Filters is clicked)
+            $('#btnApplyFilters').on('click', function () {
+                appliedDdlFilters = {
+                    divisionalOfficeId: toInt($('#ddlDivisionalOffice').val()),
+                    regionalOfficeId: toInt($('#ddlRegionalOffice').val()),
+                    areaOfficeId: toInt($('#ddlAreaOffice').val()),
+                    divisionId: toInt($('#ddlGeoDivision').val()),
+                    districtId: toInt($('#ddlGeoDistrict').val()),
+                    thanaId: toInt($('#ddlGeoThana').val())
+                };
+                applyFilters();
+            });
+
+            $('#btnResetFilters').on('click', function () {
+                appliedDdlFilters = {
+                    divisionalOfficeId: 0,
+                    regionalOfficeId: 0,
+                    areaOfficeId: 0,
+                    divisionId: 0,
+                    districtId: 0,
+                    thanaId: 0
+                };
+                resetProviderDropdowns();
+                applyFilters();
+            });
+
+            $('#btnDownloadExcel').on('click', function () {
+                downloadAssignedProviders();
+            });
+
+            $('#btnUploadCodes').on('click', function () {
+                const file = $('#fileProviderCodes')[0].files[0];
+                if (!file) {
+                    Swal.fire('Validation', 'Please choose a ProviderCode file.', 'warning');
+                    return;
+                }
+                readProviderCodes(file);
+            });
+
+            $('#chkProviderAll').on('change', function () {
+                const checked = $(this).is(':checked');
+                $('#tblProviderList tbody input.provider-check:visible:not(:disabled)').each(function () {
+                    $(this).prop('checked', checked);
+                    const id = parseInt($(this).closest('tr').data('providerid') || '0');
+                    if (id) {
+                        if (checked) selectedProviderIds.add(id);
+                        else selectedProviderIds.delete(id);
+                    }
+                });
+                syncSelected();
+            });
+
+            $(document).on('change', '.provider-check', function () {
+                const checked = $(this).is(':checked');
+                const id = parseInt($(this).closest('tr').data('providerid') || '0');
+                if (id) {
+                    if (checked) selectedProviderIds.add(id);
+                    else selectedProviderIds.delete(id);
+                }
+                syncSelected();
+            });
+
+            $('#btnReset').on('click', function () {
+                $('#ddlFromUser').val('');
+                $('#ddlToUser').val('');
+                if ($.fn.select2) {
+                    $('#ddlFromUser').trigger('change.select2');
+                    $('#ddlToUser').trigger('change.select2');
+                }
+                appliedDdlFilters = {
+                    divisionalOfficeId: 0,
+                    regionalOfficeId: 0,
+                    areaOfficeId: 0,
+                    divisionId: 0,
+                    districtId: 0,
+                    thanaId: 0
+                };
+                resetProviderDropdowns();
+                providerLookup = [];
+                filteredProviders = [];
+                selectedProviderIds.clear();
+                $('#lblSelectedCount').text('0 Selected');
+                $('#lblSelectedProvidersCount').text('0');
+                $('#lblTotalProvidersCount').text('0');
+                renderProviderEmpty('Please select a From User.');
+            });
+
+            $('#btnSave').on('click', function () {
+                const fromUserId = parseInt($('#ddlFromUser').val() || '0');
+                const toUserId = parseInt($('#ddlToUser').val() || '0');
+
+                if (!fromUserId) {
+                    Swal.fire('Validation', 'Please select From User.', 'warning');
+                    return;
+                }
+                if (!toUserId) {
+                    Swal.fire('Validation', 'Please select To User.', 'warning');
+                    return;
+                }
+                if (fromUserId === toUserId) {
+                    Swal.fire('Validation', 'From User and To User must be different.', 'warning');
+                    return;
+                }
+
+                const providerIds = Array.from(selectedProviderIds);
+                if (!providerIds.length) {
+                    Swal.fire('Validation', 'Please select at least one provider.', 'warning');
+                    return;
+                }
+
+                Swal.fire({
+                    icon: 'question',
+                    title: 'Transfer selected providers?',
+                    text: 'Selected providers will be moved to the To User.',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Transfer',
+                    cancelButtonText: 'Cancel'
+                }).then(function (result) {
+                    if (!result.isConfirmed) return;
+
+                    Swal.fire({ title: 'Saving…', showConfirmButton: false, didOpen: () => Swal.showLoading() });
+
+                    $.ajax({
+                        url: '@Url.Action("Transfer", "ProviderTransfer")',
+                        type: 'POST',
+                        contentType: 'application/json; charset=utf-8',
+                        data: JSON.stringify({
+                            FromUserId: fromUserId,
+                            ToUserId: toUserId,
+                            ProgramId: 0,
+                            ProviderIds: providerIds
+                        }),
+                        success: function (res) {
+                            if (res && res.success) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    title: 'Transferred',
+                                    text: res.message || 'Providers transferred successfully.',
+                                    showConfirmButton: false,
+                                    timer: 1200
+                                }).then(function () {
+                                    loadProviders(fromUserId);
+                                    selectedProviderIds.clear();
+                                    $('#lblSelectedCount').text('0 Selected');
+                                    $('#lblSelectedProvidersCount').text('0');
+                                });
+                            } else {
+                                Swal.fire('Error', (res && res.message) || 'Transfer failed.', 'error');
+                            }
+                        },
+                        error: function () {
+                            Swal.fire('Server error', 'Something went wrong. Please try again later.', 'error');
+                        }
+                    });
+                });
+            });
+        }
+
+        function resetProviderDropdowns() {
+            $('#txtProviderSearch').val('');
+            $('#ddlDivisionalOffice').val('');
+            $('#ddlRegionalOffice').val('');
+            $('#ddlAreaOffice').val('');
+            $('#ddlGeoDivision').val('');
+            $('#ddlGeoDistrict').val('');
+            $('#ddlGeoThana').val('');
+            if ($.fn.select2) {
+                $('#ddlDivisionalOffice').trigger('change.select2');
+                $('#ddlRegionalOffice').trigger('change.select2');
+                $('#ddlAreaOffice').trigger('change.select2');
+                $('#ddlGeoDivision').trigger('change.select2');
+                $('#ddlGeoDistrict').trigger('change.select2');
+                $('#ddlGeoThana').trigger('change.select2');
+            }
+            populateRegionalOffices();
+            populateAreaOffices();
+            populateGeoDistricts();
+            populateGeoThanas();
+        }
+
+        function syncSelected() {
+            const visibleChecks = $('#tblProviderList tbody input.provider-check:visible');
+            const checkedChecks = visibleChecks.filter(':checked');
+            $('#chkProviderAll').prop('checked', visibleChecks.length > 0 && visibleChecks.length === checkedChecks.length);
+            $('#lblSelectedCount').text(selectedProviderIds.size + ' Selected');
+            $('#lblSelectedProvidersCount').text(selectedProviderIds.size);
+        }
+
+        function loadUsers() {
+            return $.get('@Url.Action("GetUserLookup", "ProviderTransfer")', function (res) {
+                if (!res || !res.success) return;
+                const users = res.data || [];
+                const ddlFrom = $('#ddlFromUser');
+                const ddlTo = $('#ddlToUser');
+                ddlFrom.empty().append('<option value="">-- Select user --</option>');
+                ddlTo.empty().append('<option value="">-- Select user --</option>');
+                users.forEach(function (u) {
+                    const id = u.userId || u.UserId;
+                    const name = u.userName || u.UserName || u.loginName || u.LoginName || '';
+                    ddlFrom.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                    ddlTo.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+                if ($.fn.select2) {
+                    ddlFrom.trigger('change.select2');
+                    ddlTo.trigger('change.select2');
+                }
+            });
+        }
+
+        function loadPermittedDropdowns() {
+            return $.get('@Url.Action("GetPermittedDropdowns", "ProviderTransfer")', function (res) {
+                if (!res || !res.success) return;
+                const data = res.data || {};
+                permittedFilters = {
+                    divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                    regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                    areaOffices: data.areaOffices || data.AreaOffices || [],
+                    divisions: data.divisions || data.Divisions || [],
+                    districts: data.districts || data.Districts || [],
+                    thanas: data.thanas || data.Thanas || []
+                };
+                populateDivisionalOffices();
+                populateRegionalOffices();
+                populateAreaOffices();
+                populateGeoDivisions();
+                populateGeoDistricts();
+                populateGeoThanas();
+            });
+        }
+
+        function populateDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+            (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function populateRegionalOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = $('#ddlRegionalOffice').val();
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+
+            (permittedFilters.regionalOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedRegionalId);
+        }
+
+        function populateAreaOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt($('#ddlRegionalOffice').val());
+            const selectedAreaOfficeId = $('#ddlAreaOffice').val();
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+
+            (permittedFilters.areaOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const regionalId = item.regionalOfficeId ?? item.RegionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                if (selectedRegionalId && Number(regionalId) !== selectedRegionalId) return;
+                const id = item.areaOfficeId ?? item.AreaOfficeId;
+                const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedAreaOfficeId);
+        }
+
+        function populateGeoDivisions() {
+            const $ddl = $('#ddlGeoDivision');
+            $ddl.empty().append('<option value="">All divisions</option>');
+
+            (permittedFilters.divisions || []).forEach(function (item) {
+                const id = item.divisionId ?? item.DivisionId;
+                const name = item.divisionName ?? item.DivisionName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function populateGeoDistricts() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const selectedDistrictId = $('#ddlGeoDistrict').val();
+            const $ddl = $('#ddlGeoDistrict');
+            $ddl.empty().append('<option value="">All districts</option>');
+
+            const added = new Set();
+            (permittedFilters.districts || []).forEach(function (item) {
+                const divisionId = item.divisionId ?? item.DivisionId;
+                const areaOfficeId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = item.districtId ?? item.DistrictId;
+                const name = item.districtName ?? item.DistrictName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedDistrictId);
+        }
+
+        function populateGeoThanas() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedDistrictId = toInt($('#ddlGeoDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const selectedThanaId = $('#ddlGeoThana').val();
+            const $ddl = $('#ddlGeoThana');
+            $ddl.empty().append('<option value="">All thanas</option>');
+
+            const added = new Set();
+            (permittedFilters.thanas || []).forEach(function (item) {
+                const divisionId = item.divisionId ?? item.DivisionId;
+                const districtId = item.districtId ?? item.DistrictId;
+                const areaOfficeId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedDistrictId && Number(districtId) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = item.thanaId ?? item.ThanaId;
+                const name = item.thanaName ?? item.ThanaName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedThanaId);
+        }
+
+        function keepValueIfExists($ddl, value) {
+            if (value && $ddl.find('option[value="' + value + '"]').length) {
+                $ddl.val(value);
+            } else {
+                $ddl.val('');
+            }
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function toInt(value) {
+            const n = parseInt(value, 10);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function loadProviders(userId) {
+            return $.get('@Url.Action("GetByFromUser", "ProviderTransfer")', { userId: userId }, function (res) {
+                if (!res || !res.success) {
+                    renderProviderEmpty((res && res.message) || 'Failed to load providers.');
+                    return;
+                }
+                providerLookup = res.data || [];
+                appliedDdlFilters = {
+                    divisionalOfficeId: 0,
+                    regionalOfficeId: 0,
+                    areaOfficeId: 0,
+                    divisionId: 0,
+                    districtId: 0,
+                    thanaId: 0
+                };
+                resetProviderDropdowns();
+                applyFilters();
+            }).fail(function () {
+                renderProviderEmpty('Server error while loading providers.');
+            });
+        }
+
+        function applyFilters() {
+            filteredProviders = filterProviders();
+            renderProviderTable(filteredProviders);
+            syncSelected();
+        }
+
+        function filterProviders() {
+            const term = ($('#txtProviderSearch').val() || '').trim().toLowerCase();
+            const divOfficeId = appliedDdlFilters.divisionalOfficeId;
+            const regOfficeId = appliedDdlFilters.regionalOfficeId;
+            const areaOfficeId = appliedDdlFilters.areaOfficeId;
+            const divisionId = appliedDdlFilters.divisionId;
+            const districtId = appliedDdlFilters.districtId;
+            const thanaId = appliedDdlFilters.thanaId;
+
+            return providerLookup.filter(function (p) {
+                const pDivOffice = toInt(p.divisionalOfficeId ?? p.DivisionalOfficeId);
+                const pRegOffice = toInt(p.regionalOfficeId ?? p.RegionalOfficeId);
+                const pAreaOffice = toInt(p.areaOfficeId ?? p.AreaOfficeId);
+
+                const pDivision = toInt(p.divisionId ?? p.DivisionId);
+                const pDistrict = toInt(p.districtId ?? p.DistrictId);
+                const pThana = toInt(p.thanaId ?? p.ThanaId);
+
+                if (divOfficeId && pDivOffice !== divOfficeId) return false;
+                if (regOfficeId && pRegOffice !== regOfficeId) return false;
+                if (areaOfficeId && pAreaOffice !== areaOfficeId) return false;
+                if (divisionId && pDivision !== divisionId) return false;
+                if (districtId && pDistrict !== districtId) return false;
+                if (thanaId && pThana !== thanaId) return false;
+
+                if (term) {
+                    const code = (p.providerCode ?? p.ProviderCode ?? '').toLowerCase();
+                    const name = (p.providerName ?? p.ProviderName ?? '').toLowerCase();
+                    const mobile = (p.mobileNo ?? p.MobileNo ?? '').toLowerCase();
+                    const address = (p.address ?? p.Address ?? '').toLowerCase();
+                    const program = (p.programName ?? p.ProgramName ?? '').toLowerCase();
+                    const thana = (p.thanaName ?? p.ThanaName ?? '').toLowerCase();
+                    const district = (p.districtName ?? p.DistrictName ?? '').toLowerCase();
+                    const division = (p.divisionName ?? p.DivisionName ?? '').toLowerCase();
+                    const divOffice = (p.divisionalOfficeName ?? p.DivisionalOfficeName ?? '').toLowerCase();
+                    const regOffice = (p.regionalOfficeName ?? p.RegionalOfficeName ?? '').toLowerCase();
+                    const areaOffice = (p.areaOfficeName ?? p.AreaOfficeName ?? '').toLowerCase();
+
+                    const matchesText = code.includes(term)
+                        || name.includes(term)
+                        || mobile.includes(term)
+                        || address.includes(term)
+                        || program.includes(term)
+                        || thana.includes(term)
+                        || district.includes(term)
+                        || division.includes(term)
+                        || divOffice.includes(term)
+                        || regOffice.includes(term)
+                        || areaOffice.includes(term);
+
+                    if (!matchesText) return false;
+                }
+
+                return true;
+            });
+        }
+
+        function renderProviderTable(items) {
+            const tbody = $('#tblProviderList tbody');
+            tbody.empty();
+            const count = (items && items.length) ? items.length : 0;
+            $('#lblTotalProvidersCount').text(count);
+            if (!items || !items.length) {
+                renderProviderEmpty('No providers found.');
+                $('#chkProviderAll').prop('checked', false);
+                return;
+            }
+            items.forEach(function (p, idx) {
+                const id = p.providerId ?? p.ProviderId ?? 0;
+                const isChecked = selectedProviderIds.has(id);
+                const checkedAttr = isChecked ? 'checked' : '';
+                const code = (p.providerCode ?? p.ProviderCode ?? '').toString();
+                const tr = `
+                    <tr data-providerid="${id}" data-providercode="${escapeHtml(code)}">
+                        <td>${idx + 1}</td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input provider-check" ${checkedAttr} />
+                        </td>
+                        <td>${escapeHtml(p.providerCode ?? p.ProviderCode ?? '')}</td>
+                        <td>${escapeHtml(p.providerName ?? p.ProviderName ?? '')}</td>
+                        <td>${escapeHtml(p.mobileNo ?? p.MobileNo ?? '')}</td>
+                        <td>${escapeHtml(p.address ?? p.Address ?? '')}</td>
+                        <td>${escapeHtml(p.programName ?? p.ProgramName ?? '')}</td>
+                        <td>${escapeHtml(p.areaOfficeName ?? p.AreaOfficeName ?? '')}</td>
+                        <td>${escapeHtml(p.thanaName ?? p.ThanaName ?? '')}</td>
+                        <td>${escapeHtml(p.districtName ?? p.DistrictName ?? '')}</td>
+                        <td>${escapeHtml(p.divisionName ?? p.DivisionName ?? '')}</td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            const allChecked = items.length > 0 && items.every(p => selectedProviderIds.has(p.providerId ?? p.ProviderId ?? 0));
+            $('#chkProviderAll').prop('checked', allChecked);
+        }
+
+        function renderProviderEmpty(msg) {
+            $('#tblProviderList tbody').html('<tr><td colspan="11" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>');
+            $('#chkProviderAll').prop('checked', false);
+            $('#lblTotalProvidersCount').text('0');
+        }
+
+        function downloadAssignedProviders() {
+            const dataToExport = filteredProviders && filteredProviders.length ? filteredProviders : providerLookup;
+            if (!dataToExport || !dataToExport.length) {
+                Swal.fire('Info', 'No providers to export.', 'info');
+                return;
+            }
+            const header = ['ProviderCode', 'ProviderName', 'MobileNo', 'Address', 'Program', 'AreaOffice', 'Thana', 'District', 'Division'];
+            const rows = dataToExport.map(function (p) {
+                return [
+                    p.providerCode ?? p.ProviderCode ?? '',
+                    p.providerName ?? p.ProviderName ?? '',
+                    p.mobileNo ?? p.MobileNo ?? '',
+                    p.address ?? p.Address ?? '',
+                    p.programName ?? p.ProgramName ?? '',
+                    p.areaOfficeName ?? p.AreaOfficeName ?? '',
+                    p.thanaName ?? p.ThanaName ?? '',
+                    p.districtName ?? p.DistrictName ?? '',
+                    p.divisionName ?? p.DivisionName ?? ''
+                ];
+            });
+            const csv = [header].concat(rows)
+                .map(r => r.map(x => `"${String(x).replace(/"/g, '""')}"`).join(','))
+                .join('\r\n');
+
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'AssignedProviders.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function readProviderCodes(file) {
+            const reader = new FileReader();
+            reader.onload = function (e) {
+                const text = (e.target.result || '').toString();
+                const codes = text
+                    .split(/\r?\n/)
+                    .map(x => x.split(',')[0].trim())
+                    .filter(x => x);
+
+                if (!codes.length) {
+                    Swal.fire('Validation', 'No ProviderCode found in file.', 'warning');
+                    return;
+                }
+
+                selectByProviderCodes(codes);
+            };
+            reader.readAsText(file);
+        }
+
+        function selectByProviderCodes(codes) {
+            const set = new Set(codes.map(c => c.toLowerCase()));
+            let matched = 0;
+            providerLookup.forEach(function (p) {
+                const code = (p.providerCode ?? p.ProviderCode ?? '').toString().toLowerCase();
+                if (set.has(code)) {
+                    const id = p.providerId ?? p.ProviderId ?? 0;
+                    if (id) {
+                        selectedProviderIds.add(id);
+                        matched++;
+                    }
+                }
+            });
+            renderProviderTable(filteredProviders);
+            syncSelected();
+            Swal.fire('Done', matched + ' provider(s) selected from upload.', 'success');
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}

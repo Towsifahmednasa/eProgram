@@ -1,0 +1,158 @@
+@{
+    ViewBag.Title = "User Auth Role Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.RoleId as int?;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card soft-3d shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">User Auth Role</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0
+                                ? "Update existing role."
+                                : "Create a new role.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("UserAuthRoleList", "UserAuthRole")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnRoleId" value="@editId.GetValueOrDefault()" />
+
+                <div class="mb-4">
+                    <label for="txtRoleName" class="form-label fw-semibold">
+                        Role Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="txtRoleName"
+                           placeholder="e.g. Area Supervisor" />
+                    <small class="text-muted">Only role name is required. Role code will be auto-generated.</small>
+                </div>
+
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button"
+                            id="btnReset"
+                            class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+
+                    @if ((ViewBag.CanAdd is bool canAdd && canAdd && !editId.HasValue) || (ViewBag.CanEdit is bool canEdit && canEdit && editId.HasValue))
+                    {
+                        <button type="button"
+                                id="btnSave"
+                                class="btn btn-primary flex-fill rounded-3">
+                            <i class="ri-save-3-line me-1"></i> Save
+                        </button>
+                    }
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        $(function () {
+            const id = parseInt($('#hdnRoleId').val() || '0', 10);
+
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                loadById(id);
+            }
+
+            // Only bind save if button exists (permission)
+            if ($('#btnSave').length) {
+                $('#btnSave').on('click', saveRole);
+            }
+
+            $('#btnReset').on('click', function () {
+                const roleId = parseInt($('#hdnRoleId').val() || '0', 10);
+                if (roleId > 0) {
+                    loadById(roleId);
+                } else {
+                    $('#txtRoleName').val('');
+                }
+            });
+        });
+
+        function loadById(id) {
+            $.get('@Url.Action("GetById", "UserAuthRole")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Failed', (res && res.message) || 'Failed to load role.', 'error');
+                    return;
+                }
+
+                const d = res.data;
+                $('#hdnRoleId').val(d.roleId ?? d.RoleId ?? id);
+                $('#txtRoleName').val(d.roleName ?? d.RoleName ?? '');
+            });
+        }
+
+        function saveRole() {
+            const payload = {
+                roleId: parseInt($('#hdnRoleId').val() || '0', 10),
+                roleName: ($('#txtRoleName').val() || '').trim()
+            };
+
+            if (!payload.roleName) {
+                Swal.fire('Validation', 'Role Name is required.', 'warning');
+                $('#txtRoleName').focus();
+                return;
+            }
+
+            const isUpdate = payload.roleId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                title: isUpdate ? 'Do you want to update this role?' : 'Do you want to save this role?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                $.ajax({
+                    url: '@Url.Action("Save", "UserAuthRole")',
+                    type: 'POST',
+                    data: payload,
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Role saved successfully.',
+                                timer: 1200,
+                                showConfirmButton: false
+                            }).then(function () {
+                                window.location.href = '@Url.Action("UserAuthRoleList", "UserAuthRole")';
+                            });
+                        } else {
+                            let msg = (res && res.message) || 'Unable to save.';
+                            if (res && res.errors && res.errors.length) {
+                                msg += '\n' + res.errors.join('\n');
+                            }
+                            Swal.fire('Failed', msg, 'error');
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('Server error', 'Something went wrong. Please try again.', 'error');
+                    }
+                });
+            });
+        }
+    </script>
+}

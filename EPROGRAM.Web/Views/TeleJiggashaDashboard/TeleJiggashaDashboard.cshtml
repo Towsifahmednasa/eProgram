@@ -1,0 +1,380 @@
+﻿@{
+    ViewBag.Title = "TeleJiggasha Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --tjd-blue:#2f6eb6; --tjd-orange:#f28b2c; --tjd-green:#2ea66a; --tjd-navy:#18335d;
+        --tjd-soft:#7f8aa3; --tjd-bg:#f3f7ff; --tjd-border:#dce5f4;
+    }
+    .tjd-page{background:radial-gradient(circle at 10% -10%,#fff,var(--tjd-bg) 50%,#eaf0fb 100%);border:1px solid #e1e8f5;border-radius:18px;padding:18px}
+    .tjd-title,.tjd-panel-title,.tjd-pie-title{font-family:"Poppins","Segoe UI",Tahoma,sans-serif}
+    .tjd-title{margin:0;color:var(--tjd-navy);font-size:1.35rem;font-weight:700}.tjd-subtitle,.tjd-panel-subtitle,.tjd-pie-subtitle{color:var(--tjd-soft)}
+    .tjd-head{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:16px}.tjd-head-right{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:flex-end}.tjd-filter{display:flex;align-items:end;gap:10px;padding:10px 12px;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(246,250,255,.94));border:1px solid var(--tjd-border);box-shadow:0 8px 18px rgba(16,24,40,.06)}.tjd-filter-group{display:flex;flex-direction:column;gap:5px}.tjd-filter-group label{font-size:.72rem;font-weight:700;color:#486484;text-transform:uppercase;letter-spacing:.2px}.tjd-filter-group input{min-width:148px;height:36px;border:1px solid #cfe0f5;border-radius:10px;padding:0 10px;color:#244266;background:#fff}.tjd-filter-actions{display:flex;gap:8px}.tjd-filter-btn{height:36px;border:0;border-radius:10px;padding:0 14px;font-size:.82rem;font-weight:700}.tjd-filter-btn-apply{background:linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);color:#fff}.tjd-filter-btn-reset{background:#edf4ff;color:#2f6eb6;border:1px solid #cfe0f5}
+    .tjd-chip{display:inline-flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:linear-gradient(135deg,rgba(47,110,182,.12),rgba(83,162,223,.15));color:var(--tjd-blue);font-size:.82rem;font-weight:700;border:1px solid rgba(83,162,223,.24)}
+    .tjd-kpi-grid,.tjd-pies-grid{display:grid;gap:16px}.tjd-kpi-grid{grid-template-columns:repeat(4,minmax(180px,1fr))}
+    .tjd-kpi{padding:16px;border-radius:16px;color:#fff;position:relative;overflow:hidden;box-shadow:0 12px 24px rgba(21,36,66,.14)}
+    .tjd-kpi::after{content:"";position:absolute;right:-16px;bottom:-18px;width:86px;height:86px;border-radius:50%;background:rgba(255,255,255,.13)}
+    .tjd-kpi:nth-child(1){background:linear-gradient(135deg,#1f6dc1 0%,#39a3e6 100%)} .tjd-kpi:nth-child(2){background:linear-gradient(135deg,#1f9368 0%,#32c28c 100%)} .tjd-kpi:nth-child(3){background:linear-gradient(135deg,#d46a1c 0%,#f39a3d 100%)} .tjd-kpi:nth-child(4){background:linear-gradient(135deg,#334155 0%,#64748b 100%)}
+    .tjd-kpi-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.2px}.tjd-kpi-value{font-size:2rem;font-weight:700;line-height:1.1;margin-top:12px}.tjd-kpi-note{font-size:.84rem;margin-top:10px;opacity:.94}
+    .tjd-main-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin:16px 0}
+    .tjd-panel,.tjd-pie-card,.tjd-messaging-card{border:1px solid var(--tjd-border);border-radius:16px;background:linear-gradient(180deg,rgba(255,255,255,.97),rgba(246,250,255,.95));box-shadow:0 10px 22px rgba(16,24,40,.08)}
+    .tjd-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 0}.tjd-panel-title,.tjd-pie-title{margin:0;color:var(--tjd-navy);font-size:1rem;font-weight:700}
+    .tjd-panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:14px 16px 0}.tjd-panel-title,.tjd-pie-title{margin:0;color:var(--tjd-navy);font-size:1rem;font-weight:700}
+    .tjd-chart,.tjd-pie-chart{height:320px;padding:0 8px 8px}.tjd-follow-chart{height:360px;padding:6px 10px 12px}
+    .tjd-stat-row,.tjd-legend-item{display:flex;justify-content:space-between;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:#f7faff;border:1px solid #e4ecf9}
+    .tjd-stat-label{color:#385176;font-weight:600}.tjd-stat-value,.tjd-legend-value{color:var(--tjd-navy);font-weight:700}
+    .tjd-pies-grid{grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:16px}.tjd-pie-head{padding:14px 16px 0}.tjd-pie-chart{height:250px;padding:0 8px 0}.tjd-legend-left{display:inline-flex;align-items:center;gap:8px;min-width:0}.tjd-dot{width:10px;height:10px;border-radius:50%;flex:0 0 auto}.tjd-legend-name{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.tjd-bottom-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;margin-top:16px}.tjd-card-note{margin-top:10px;padding:8px 10px;border-radius:10px;background:#f8fbff;border:1px dashed #d3e0f3;color:#70809d;font-size:.76rem;line-height:1.45}
+    .tjd-messaging-card{margin-top:16px;padding:16px}.tjd-messaging-head{display:flex;justify-content:space-between;gap:14px;align-items:flex-start;margin-bottom:12px}.tjd-messaging-wrap{overflow:hidden;border:1px solid #dbe5f3;border-radius:14px}.tjd-messaging-table{width:100%;table-layout:fixed;margin-bottom:0}.tjd-messaging-table thead th{background:linear-gradient(180deg,#edf7e6 0%,#e1f0d6 100%);color:#1f3556;border:1px solid #cddbbf;font-size:.84rem;font-weight:700;text-transform:none}.tjd-messaging-table tbody td{border:1px solid #e3ebf6;background:#fff;color:#2f3e5e;font-size:.9rem;vertical-align:top}.tjd-messaging-table .tjd-sms-col{white-space:normal;line-height:1.55;word-break:break-word}.tjd-messaging-empty{padding:28px;text-align:center;color:#70809d;background:#fff}
+    .tjd-survey-card{margin-top:16px;padding:16px}.tjd-survey-wrap{overflow:hidden;border:1px solid #d7e2f0;border-radius:14px}.tjd-survey-table{width:100%;table-layout:fixed;margin-bottom:0}.tjd-survey-table thead th{background:linear-gradient(180deg,#17346b 0%,#0f2a5c 100%);color:#fff;border:1px solid #294b85;font-size:.98rem;font-weight:700;vertical-align:middle}.tjd-survey-table tbody td{border:1px solid #dfe7f3;background:#fff;color:#213657;font-size:.96rem;vertical-align:top}.tjd-survey-table .tjd-sample-col{text-align:center;white-space:nowrap}.tjd-survey-table .tjd-objective-col{font-weight:600;line-height:1.6;white-space:normal;word-break:break-word}.tjd-survey-empty{padding:26px;text-align:center;color:#70809d;background:#fff}
+    .tjd-empty{text-align:center;padding:24px;border:1px dashed #cad6eb;border-radius:10px;color:#7a86a0;background:#fff}
+    @@media (max-width:1399.98px){.tjd-kpi-grid,.tjd-pies-grid{grid-template-columns:repeat(2,minmax(220px,1fr))}}
+    @@media (max-width:1199.98px){.tjd-kpi-grid,.tjd-pies-grid,.tjd-main-grid,.tjd-bottom-grid{grid-template-columns:1fr}}
+    @@media (max-width:767.98px){.tjd-page{padding:14px;border-radius:14px}.tjd-kpi-grid,.tjd-pies-grid{grid-template-columns:1fr}.tjd-chart{height:300px}.tjd-pie-chart{height:220px}.tjd-head-right,.tjd-filter{width:100%}.tjd-filter{flex-wrap:wrap}.tjd-filter-group,.tjd-filter-group input{width:100%}.tjd-messaging-head{flex-direction:column}}
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="tjd-page">
+            <div class="tjd-head">
+                <div>
+                    <h5 class="tjd-title">TeleJiggasha Dashboard</h5>
+                    <div class="tjd-subtitle">Month-wise call trend, caller demography and counselor preference overview</div>
+                </div>
+                <div class="tjd-head-right">
+                    <div class="tjd-filter">
+                        <div class="tjd-filter-group">
+                            <label for="filterFromDate">From Date</label>
+                            <input type="date" id="filterFromDate" />
+                        </div>
+                        <div class="tjd-filter-group">
+                            <label for="filterToDate">To Date</label>
+                            <input type="date" id="filterToDate" />
+                        </div>
+                        <div class="tjd-filter-actions">
+                            <button type="button" id="btnApplyDateFilter" class="tjd-filter-btn tjd-filter-btn-apply">Apply</button>
+                            <button type="button" id="btnResetDateFilter" class="tjd-filter-btn tjd-filter-btn-reset">Reset</button>
+                        </div>
+                    </div>
+                    <span class="tjd-chip"><i class="ri-phone-line"></i> TeleJiggasha Insights</span>
+                </div>
+            </div>
+
+            <div id="teleKpiGrid" class="tjd-kpi-grid"></div>
+
+            <div class="tjd-main-grid">
+                <div class="tjd-panel">
+                    <div class="tjd-panel-head">
+                        <div>
+                            <h6 id="teleMonthlyChartTitle" class="tjd-panel-title">Month Wise Inbound Call Status</h6>
+                            <div id="teleMonthlyChartSubtitle" class="tjd-panel-subtitle">Male counselor, female counselor and total inbound calls by month</div>
+                        </div>
+                    </div>
+                    <div id="teleMonthlyChart" class="tjd-chart"></div>
+                </div>
+            </div>
+
+            <div class="tjd-panel" style="margin-top:16px; margin-bottom:16px;">
+                <div class="tjd-panel-head">
+                    <div>
+                        <h6 class="tjd-panel-title">Month Wise Follow Up Call Status of Pregnant Women</h6>
+                        <div class="tjd-panel-subtitle">1st to 6th follow-up call status by month</div>
+                    </div>
+                </div>
+                <div id="telePregnantFollowUpChart" class="tjd-follow-chart"></div>
+            </div>
+
+            <div class="tjd-pies-grid">
+                <div class="tjd-pie-card"><div class="tjd-pie-head"><h6 class="tjd-pie-title">Callers Gender</h6><div class="tjd-pie-subtitle">Overall gender mix of callers</div></div><div id="teleGenderChart" class="tjd-pie-chart"></div><div id="teleGenderLegend" class="tjd-pie-legend"></div></div>
+                <div class="tjd-pie-card"><div class="tjd-pie-head"><h6 class="tjd-pie-title">Marital Status</h6><div class="tjd-pie-subtitle">Caller marital profile breakdown</div></div><div id="teleMaritalChart" class="tjd-pie-chart"></div><div id="teleMaritalLegend" class="tjd-pie-legend"></div></div>
+                <div class="tjd-pie-card"><div class="tjd-pie-head"><h6 class="tjd-pie-title">Education Level</h6><div class="tjd-pie-subtitle">Academic qualification mix</div></div><div id="teleEducationChart" class="tjd-pie-chart"></div><div id="teleEducationLegend" class="tjd-pie-legend"></div></div>
+                <div class="tjd-pie-card"><div class="tjd-pie-head"><h6 class="tjd-pie-title">Occupation of Callers</h6><div class="tjd-pie-subtitle">Top occupation categories</div></div><div id="teleOccupationChart" class="tjd-pie-chart"></div><div id="teleOccupationLegend" class="tjd-pie-legend"></div></div>
+                <div class="tjd-pie-card"><div class="tjd-pie-head"><h6 class="tjd-pie-title">Age Category</h6><div class="tjd-pie-subtitle">Age-group wise caller split</div></div><div id="teleAgeChart" class="tjd-pie-chart"></div><div id="teleAgeLegend" class="tjd-pie-legend"></div></div>
+                <div class="tjd-pie-card"><div class="tjd-pie-head"><h6 class="tjd-pie-title">Counselor Selection by Callers</h6><div class="tjd-pie-subtitle">Preferred counselor gender</div></div><div id="teleCounselorChart" class="tjd-pie-chart"></div><div id="teleCounselorLegend" class="tjd-pie-legend"></div></div>
+            </div>
+
+            <div class="tjd-bottom-grid">
+            <div class="tjd-messaging-card">
+                <div class="tjd-messaging-head">
+                    <div>
+                        <h6 class="tjd-panel-title mb-1">Messaging Status through TeleJiggasha</h6>
+                    </div>
+                </div>
+                <div class="tjd-messaging-wrap">
+                    <table class="table tjd-messaging-table">
+                        <thead>
+                            <tr>
+                                <th style="width:18%;">Network</th>
+                                <th style="width:22%;">Type Of SMS</th>
+                                <th style="width:34%;">Content Of SMS</th>
+                                <th style="width:14%;">Month</th>
+                                <th style="width:12%;">Year</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teleMessagingTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="tjd-card-note">Note: Selecting any date within a month in From Date or To Date will apply the filter to the entire month.</div>
+            </div>
+
+            <div class="tjd-survey-card tjd-panel">
+                <div class="tjd-messaging-head">
+                    <div>
+                        <h6 class="tjd-panel-title mb-1">Network Wise Outbound Survey Conduction Status</h6>
+                    </div>
+                </div>
+                <div class="tjd-survey-wrap">
+                    <table class="table tjd-survey-table">
+                        <thead>
+                            <tr>
+                                <th style="width:18%;">Network</th>
+                                <th style="width:14%;">Sample Size</th>
+                                <th style="width:34%;">Objective of Survey</th>
+                                <th style="width:18%;">Month</th>
+                                <th style="width:16%;">Year</th>
+                            </tr>
+                        </thead>
+                        <tbody id="teleOutboundSurveyTableBody"></tbody>
+                    </table>
+                </div>
+                <div class="tjd-card-note">Note: Selecting any date within a month in From Date or To Date will apply the filter to the entire month.</div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/echarts/echarts.min.js"></script>
+    <script>
+        const teleCharts = {};
+        const telePalette = ['#2f6eb6', '#f28b2c', '#2ea66a', '#64748b', '#8b5cf6', '#14b8a6', '#e11d48', '#0f766e'];
+        $(function () {
+            initializeDateRange();
+            bindDateFilterActions();
+            loadDashboardData(getSelectedFromDate(), getSelectedToDate());
+            $(window).on('resize', function () {
+                Object.keys(teleCharts).forEach(function (k) { if (teleCharts[k] && teleCharts[k].resize) teleCharts[k].resize(); });
+            });
+        });
+
+        function loadDashboardData(fromDate, toDate) {
+            $.get('@Url.Action("GetDashboardData", "TeleJiggashaDashboard")', { fromDate: fromDate, toDate: toDate }, function (res) {
+                if (!(res && res.success) || !res.data) return renderTeleEmpty(res?.message || 'Failed to load TeleJiggasha dashboard data.');
+                renderTeleDashboard(res.data);
+            }).fail(function () { renderTeleEmpty('Server error while loading TeleJiggasha dashboard data.'); });
+        }
+
+        function initializeDateRange() {
+            const today = new Date();
+            const end = formatDateInput(today);
+            const startDate = new Date(today.getFullYear(), 0, 1);
+            $('#filterFromDate').val(formatDateInput(startDate));
+            $('#filterToDate').val(end);
+        }
+
+        function bindDateFilterActions() {
+            $('#btnApplyDateFilter').on('click', function () {
+                const fromDate = getSelectedFromDate();
+                const toDate = getSelectedToDate();
+                if (fromDate && toDate && fromDate > toDate) {
+                    const temp = fromDate;
+                    $('#filterFromDate').val(toDate);
+                    $('#filterToDate').val(temp);
+                }
+                loadDashboardData(getSelectedFromDate(), getSelectedToDate());
+            });
+
+            $('#btnResetDateFilter').on('click', function () {
+                initializeDateRange();
+                loadDashboardData(getSelectedFromDate(), getSelectedToDate());
+            });
+        }
+
+        function getSelectedFromDate() { return $('#filterFromDate').val() || null; }
+        function getSelectedToDate() { return $('#filterToDate').val() || null; }
+        function formatDateInput(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return year + '-' + month + '-' + day;
+        }
+
+        function renderTeleDashboard(data) {
+            const o = data.overview || {};
+            const monthly = normalizeArray(data.monthlyCallStatus);
+            const gsum = normalizeArray(data.callerGenderSummary);
+            const msum = normalizeArray(data.maritalStatusSummary);
+            const messagingRows = normalizeArray(data.messagingStatusRows);
+            const outboundSurveyRows = normalizeArray(data.networkWiseOutboundSurveyRows);
+            const pregnantFollowRows = normalizeArray(data.callStatusPregnantWomenRows);
+            renderTeleKpis(o);
+            renderMonthlyCallChart(monthly);
+            renderSummaryPie('teleGenderChart', 'teleGenderLegend', gsum);
+            renderSummaryPie('teleMaritalChart', 'teleMaritalLegend', msum);
+            renderSummaryPie('teleEducationChart', 'teleEducationLegend', normalizeArray(data.educationLevelSummary));
+            renderSummaryPie('teleOccupationChart', 'teleOccupationLegend', normalizeArray(data.occupationSummary));
+            renderSummaryPie('teleAgeChart', 'teleAgeLegend', normalizeArray(data.ageCategorySummary));
+            renderSummaryPie('teleCounselorChart', 'teleCounselorLegend', normalizeArray(data.counselorSelectionSummary));
+            renderMessagingStatusTable(messagingRows);
+            renderOutboundSurveyTable(outboundSurveyRows);
+            renderPregnantFollowUpChart(pregnantFollowRows);
+        }
+
+        function renderTeleKpis(o) {
+            const items = [
+                { label: 'Total Calls', value: getNumber(o, 'TotalCalls'), note: 'All recorded TeleJiggasha calls' },
+                { label: 'Inbound Calls', value: getNumber(o, 'InboundCalls'), note: 'Call status grouped as inbound' },
+                { label: 'Outbound Calls', value: getNumber(o, 'OutboundCalls'), note: 'Call status grouped as outbound' },
+                { label: 'Current Month Calls', value: getNumber(o, 'CurrentMonthCalls'), note: 'Month-to-date call volume' }
+            ];
+            $('#teleKpiGrid').html(items.map(function (x) { return `<div class="tjd-kpi"><div class="tjd-kpi-label">${escapeHtml(x.label)}</div><div class="tjd-kpi-value">${escapeHtml(numberFmt(x.value))}</div><div class="tjd-kpi-note">${escapeHtml(x.note)}</div></div>`; }).join(''));
+        }
+
+        function renderMonthlyCallChart(rows) {
+            const el = document.getElementById('teleMonthlyChart');
+            if (!el || typeof echarts === 'undefined') return;
+            if (!teleCharts.monthly) teleCharts.monthly = echarts.init(el);
+            $('#teleMonthlyChartTitle').text('Month Wise Inbound Call Status');
+            $('#teleMonthlyChartSubtitle').text('Male counselor, female counselor and total inbound calls by month');
+            teleCharts.monthly.setOption({ tooltip: { trigger: 'axis' }, legend: { top: 8, textStyle: { color: '#395273' } }, grid: { left: 42, right: 16, top: 52, bottom: 26, containLabel: true }, xAxis: { type: 'category', data: rows.map(r => safe(getValue(r, 'MonthLabel'))), axisLine: { lineStyle: { color: '#d6e0ef' } }, axisLabel: { color: '#59708f' } }, yAxis: { type: 'value', splitLine: { lineStyle: { color: '#e7edf8' } }, axisLabel: { color: '#59708f' } }, series: [{ name: 'Male Counselor', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#2f6eb6', borderRadius: [6, 6, 0, 0] }, data: rows.map(r => getNumber(r, 'MaleCounselor')) }, { name: 'Female Counselor', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#f28b2c', borderRadius: [6, 6, 0, 0] }, data: rows.map(r => getNumber(r, 'FemaleCounselor')) }, { name: 'Inbound Total', type: 'bar', barMaxWidth: 18, itemStyle: { color: '#8b97a8', borderRadius: [6, 6, 0, 0] }, data: rows.map(r => getNumber(r, 'InboundCalls')), label: { show: true, position: 'top', color: '#314766', fontWeight: 700 } }] });
+        }
+
+        function renderPregnantFollowUpChart(rows) {
+            const el = document.getElementById('telePregnantFollowUpChart');
+            if (!el || typeof echarts === 'undefined') return;
+            teleCharts.pregnantFollowUp = echarts.getInstanceByDom(el) || teleCharts.pregnantFollowUp || echarts.init(el);
+
+            const monthMap = new Map();
+            rows.forEach(function (r) {
+                const label = safe(getValue(r, 'MonthLabel')) || 'N/A';
+                if (!monthMap.has(label)) {
+                    monthMap.set(label, { label: label, first: 0, second: 0, third: 0, fourth: 0, fifth: 0, sixth: 0 });
+                }
+                const item = monthMap.get(label);
+                item.first += getNumber(r, 'FirstFollowUp');
+                item.second += getNumber(r, 'SecondFollowUp');
+                item.third += getNumber(r, 'ThirdFollowUp');
+                item.fourth += getNumber(r, 'FourthFollowUp');
+                item.fifth += getNumber(r, 'FifthFollowUp');
+                item.sixth += getNumber(r, 'SixthFollowUp');
+            });
+
+            const aggregated = Array.from(monthMap.values());
+            const labels = aggregated.map(x => x.label);
+            const hasData = aggregated.length > 0;
+
+            teleCharts.pregnantFollowUp.clear();
+            teleCharts.pregnantFollowUp.setOption({
+                backgroundColor: 'transparent',
+                color: ['#2f6eb6', '#f28b2c', '#2ea66a', '#8b5cf6', '#ef4444', '#06b6d4'],
+                tooltip: hasData ? {
+                    trigger: 'axis',
+                    backgroundColor: 'rgba(18, 34, 64, 0.92)',
+                    borderWidth: 0,
+                    textStyle: { color: '#fff' },
+                    axisPointer: { type: 'shadow', shadowStyle: { color: 'rgba(47,110,182,0.08)' } }
+                } : undefined,
+                legend: {
+                    top: 8,
+                    itemWidth: 18,
+                    itemHeight: 10,
+                    textStyle: { color: '#395273', fontSize: 12, fontWeight: 600 }
+                },
+                grid: { left: 42, right: 20, top: 58, bottom: 40, containLabel: true },
+                xAxis: {
+                    type: 'category',
+                    data: labels,
+                    axisTick: { show: false },
+                    axisLine: { lineStyle: { color: '#d6e0ef' } },
+                    axisLabel: { color: '#59708f', fontSize: 12, rotate: labels.length > 8 ? 30 : 0, margin: 14 }
+                },
+                yAxis: {
+                    type: 'value',
+                    minInterval: 1,
+                    splitNumber: 6,
+                    axisLine: { show: false },
+                    axisTick: { show: false },
+                    splitLine: { lineStyle: { color: '#e7edf8' } },
+                    axisLabel: { color: '#59708f', fontSize: 12 }
+                },
+                graphic: !hasData ? [{
+                    type: 'text',
+                    left: 'center',
+                    top: 'middle',
+                    style: {
+                        text: 'No pregnant women follow-up status found for the selected date range.',
+                        fill: '#70809d',
+                        fontSize: 14,
+                        fontWeight: 600
+                    }
+                }] : [],
+                series: [
+                    { name: '1st Follow Up', type: 'bar', barMaxWidth: 22, barGap: '18%', itemStyle: { borderRadius: [8, 8, 0, 0] }, emphasis: { focus: 'series' }, data: hasData ? aggregated.map(x => x.first) : [] },
+                    { name: '2nd Follow Up', type: 'bar', barMaxWidth: 22, itemStyle: { borderRadius: [8, 8, 0, 0] }, emphasis: { focus: 'series' }, data: hasData ? aggregated.map(x => x.second) : [] },
+                    { name: '3rd Follow Up', type: 'bar', barMaxWidth: 22, itemStyle: { borderRadius: [8, 8, 0, 0] }, emphasis: { focus: 'series' }, data: hasData ? aggregated.map(x => x.third) : [] },
+                    { name: '4th Follow Up', type: 'bar', barMaxWidth: 22, itemStyle: { borderRadius: [8, 8, 0, 0] }, emphasis: { focus: 'series' }, data: hasData ? aggregated.map(x => x.fourth) : [] },
+                    { name: '5th Follow Up', type: 'bar', barMaxWidth: 22, itemStyle: { borderRadius: [8, 8, 0, 0] }, emphasis: { focus: 'series' }, data: hasData ? aggregated.map(x => x.fifth) : [] },
+                    { name: '6th Follow Up', type: 'bar', barMaxWidth: 22, itemStyle: { borderRadius: [8, 8, 0, 0] }, emphasis: { focus: 'series' }, data: hasData ? aggregated.map(x => x.sixth) : [] }
+                ]
+            });
+        }
+
+        function renderSummaryPie(chartId, legendId, rows) {
+            const el = document.getElementById(chartId);
+            if (!el || typeof echarts === 'undefined') return;
+            if (!teleCharts[chartId]) teleCharts[chartId] = echarts.init(el);
+            const safeRows = rows.length ? rows : [{ categoryName: 'No Data', totalCount: 0, percentage: 0 }];
+            teleCharts[chartId].setOption({ tooltip: { trigger: 'item', formatter: '{b}<br/>{c} ({d}%)' }, legend: { show: false }, series: [{ type: 'pie', radius: ['34%', '58%'], center: ['50%', '46%'], label: { color: '#28405f', formatter: function (p) { return p.percent ? p.percent + '%' : ''; }, fontWeight: 700 }, labelLine: { length: 8, length2: 6 }, itemStyle: { borderColor: '#fff', borderWidth: 2 }, data: safeRows.map((r, i) => ({ name: safe(getValue(r, 'CategoryName')), value: getNumber(r, 'TotalCount'), itemStyle: { color: telePalette[i % telePalette.length] } })) }] });
+            $('#' + legendId).html(safeRows.map(function (r, i) { const pct = formatDecimal(getNumber(r, 'Percentage')); return `<div class="tjd-legend-item"><div class="tjd-legend-left"><span class="tjd-dot" style="background:${telePalette[i % telePalette.length]}"></span><span class="tjd-legend-name">${escapeHtml(safe(getValue(r, 'CategoryName')))}</span></div><span class="tjd-legend-value">${escapeHtml(numberFmt(getNumber(r, 'TotalCount')))} ${pct ? `| ${escapeHtml(pct)}%` : ''}</span></div>`; }).join(''));
+        }
+
+        function renderMessagingStatusTable(rows) {
+            const html = rows.length
+                ? rows.map(function (r) {
+                    return `<tr><td>${escapeHtml(safe(getValue(r, 'ProgramName')))}</td><td>${escapeHtml(safe(getValue(r, 'TypeOfSMSName')))}</td><td class="tjd-sms-col">${escapeHtml(safe(getValue(r, 'ContentOfSMS')))}</td><td>${escapeHtml(safe(getValue(r, 'MonthName')))}</td><td>${escapeHtml(safe(getValue(r, 'Year')))}</td></tr>`;
+                }).join('')
+                : '<tr><td colspan="5" class="tjd-messaging-empty">No messaging status found for the selected date range.</td></tr>';
+            $('#teleMessagingTableBody').html(html);
+        }
+
+        function renderOutboundSurveyTable(rows) {
+            const html = rows.length
+                ? rows.map(function (r) {
+                    return `<tr><td>${escapeHtml(safe(getValue(r, 'ProgramName')))}</td><td class="tjd-sample-col">${escapeHtml(safe(getValue(r, 'SampleSize')))}</td><td class="tjd-objective-col">${escapeHtml(safe(getValue(r, 'ObjectiveOfSurvey')))}</td><td>${escapeHtml(safe(getValue(r, 'MonthName')))}</td><td>${escapeHtml(safe(getValue(r, 'Year')))}</td></tr>`;
+                }).join('')
+                : '<tr><td colspan="5" class="tjd-survey-empty">No outbound survey status found for the selected date range.</td></tr>';
+            $('#teleOutboundSurveyTableBody').html(html);
+        }
+
+        function renderTeleEmpty(message) {
+            $('#teleKpiGrid').html(`<div class="tjd-empty w-100" style="grid-column:1/-1;">${escapeHtml(message)}</div>`);
+            $('#teleMessagingTableBody').html(`<tr><td colspan="5" class="tjd-messaging-empty">${escapeHtml(message)}</td></tr>`);
+            $('#teleOutboundSurveyTableBody').html(`<tr><td colspan="5" class="tjd-survey-empty">${escapeHtml(message)}</td></tr>`);
+        }
+
+        function getTopCategory(rows) { if (!rows.length) return { name: 'N/A', percentage: '' }; const first = rows.slice().sort((a, b) => getNumber(b, 'TotalCount') - getNumber(a, 'TotalCount'))[0]; return { name: safe(getValue(first, 'CategoryName')) || 'N/A', percentage: formatDecimal(getValue(first, 'Percentage')) }; }
+        function getValue(row, key) { if (!row || !key) return null; if (row[key] !== undefined && row[key] !== null) return row[key]; const target = String(key).toLowerCase(); const hit = Object.keys(row).find(k => String(k).toLowerCase() === target); return hit ? row[hit] : null; }
+        function getNumber(row, key) { const value = Number(getValue(row, key) || 0); return isFinite(value) ? value : 0; }
+        function normalizeArray(value) { return Array.isArray(value) ? value : []; }
+        function numberFmt(value) { const n = Number(value || 0); return isFinite(n) ? n.toLocaleString() : '0'; }
+        function formatDecimal(value) { const n = Number(value || 0); if (!isFinite(n) || n <= 0) return ''; return n % 1 === 0 ? String(n) : n.toFixed(1); }
+        function safe(value) { return value === null || value === undefined ? '' : String(value); }
+        function escapeHtml(text) { return String(text ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    </script>
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+

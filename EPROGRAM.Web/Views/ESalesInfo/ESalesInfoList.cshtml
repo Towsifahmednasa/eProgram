@@ -1,0 +1,441 @@
+@{
+    ViewBag.Title = "E-Sales Information List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canView = ViewBag.CanView is bool value && value;
+}
+
+<style>
+    .esi-card { border: 1px solid #e1e9f3; border-radius: 8px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+    .esi-toolbar { display: flex; align-items: center; justify-content: flex-end; gap: 8px; flex-wrap: wrap; }
+    .esi-filter-panel { padding: 16px; border: 1px solid #dfe5ed; border-radius: 6px; background: #f3f6f9; }
+    .esi-filter { min-width: 0; }
+    .esi-filter label { display: block; margin-bottom: 5px; color: #52657d; font-size: .76rem; font-weight: 700; }
+    .esi-table-wrap { position: relative; min-height: 380px; max-height: 560px; overflow: auto; border: 1px solid #e4eaf2; border-radius: 6px; }
+    .esi-table { margin: 0; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+    .esi-table th, .esi-table td { min-width: 150px; max-width: 260px; padding: 9px 10px; border-bottom: 1px solid #e8edf4; color: #263b56; font-size: .78rem; vertical-align: middle; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .esi-table thead th { position: sticky; top: 0; z-index: 3; color: #fff; background: #5b6ecf; border-color: #4f38c9; font-weight: 600; }
+    .esi-table .esi-col-sl { left: 0; z-index: 5; min-width: 62px; width: 62px; max-width: 62px; text-align: center; }
+    .esi-table tbody .esi-col-sl { position: sticky; left: 0; z-index: 2; background: #fff; }
+    .esi-table tbody tr:nth-child(even) td { background-color: #f8fafd; }
+    .esi-table tbody tr:nth-child(even) .esi-col-sl { background-color: #f8fafd; }
+    .esi-table tbody tr:hover td { background-color: #f0f6ff; }
+    .esi-table tbody tr:hover .esi-col-sl { background-color: #f0f6ff; }
+    .esi-table .esi-is-number { text-align: right; font-variant-numeric: tabular-nums; }
+    .esi-column-menu { width: 300px; max-height: 390px; overflow: auto; }
+    .esi-column-option { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-bottom: 1px dashed #e5eaf1; font-size: .8rem; }
+    .esi-column-option:last-child { border-bottom: 0; }
+    .esi-footer { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; }
+    .esi-pager { display: flex; align-items: center; gap: 8px; }
+    .esi-pager .form-select { width: 88px; }
+    .esi-page-btn { width: 36px; height: 34px; display: inline-flex; align-items: center; justify-content: center; }
+    .esi-status { font-size: .8rem; }
+    .esi-status:empty { display: none; }
+    .esi-empty { padding: 54px 16px !important; color: #728198 !important; text-align: center; }
+    .esi-table-loader { position: sticky; left: 0; bottom: 0; width: 100%; min-height: 340px; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; color: #5b6b88; font-size: .88rem; font-weight: 600; background: linear-gradient(180deg, rgba(248, 251, 255, .98) 0%, rgba(255, 255, 255, .98) 100%); z-index: 11; }
+    .esi-table-loader.show { display: flex; }
+    .esi-loader-ring { width: 48px; height: 48px; display: inline-block; position: relative; box-sizing: border-box; border: 4px solid #dfe6f3; border-top-color: #ff5b1f; border-radius: 50%; animation: esi-loader-rotation .8s linear infinite; }
+    @@keyframes esi-loader-rotation { to { transform: rotate(360deg); } }
+    @@media (max-width: 767.98px) {
+        .esi-toolbar { align-items: stretch; justify-content: stretch; }
+        .esi-toolbar > .btn, .esi-toolbar > .dropdown { flex: 1 1 auto; }
+        .esi-toolbar > .dropdown .btn { width: 100%; }
+    }
+</style>
+
+<div class="row justify-content-center py-3">
+    <div class="col-12">
+        <div class="esi-card">
+            <div class="p-3 p-lg-4">
+                @if (!canView)
+                {
+                    <div class="alert alert-warning mb-0">You do not have permission to view E-Sales information.</div>
+                }
+                else
+                {
+                    <div class="esi-toolbar mb-2">
+                        <button type="button" id="esiResetFilter" class="btn btn-light btn-sm"><i class="ri-refresh-line me-1"></i> Reset</button>
+                        <button type="button" id="esiApplyFilter" class="btn btn-primary btn-sm"><i class="ri-filter-3-line me-1"></i> Apply Filters</button>
+                        <button type="button" id="esiExportCsv" class="btn btn-success btn-sm" disabled><i class="ri-file-excel-2-line me-1"></i> Excel</button>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end esi-column-menu p-2" id="esiColumnMenu"></div>
+                        </div>
+                    </div>
+
+                    <div class="esi-filter-panel mb-3">
+                        <div class="row g-3">
+                            <div class="col-lg-4 col-md-6">
+                                <div class="esi-filter">
+                                    <label for="esiFromDate">From Date</label>
+                                    <input type="date" id="esiFromDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                            <div class="col-lg-4 col-md-6">
+                                <div class="esi-filter">
+                                    <label for="esiToDate">To Date</label>
+                                    <input type="date" id="esiToDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="row align-items-center mb-1">
+                        <div class="col-md-8">
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0">
+                                    <i class="ri-search-line"></i>
+                                </span>
+                                <input type="text"
+                                       id="esiSearchText"
+                                       class="form-control border-0"
+                                       maxlength="100"
+                                       autocomplete="off"
+                                       placeholder="Search by Office / Territory / SO / Program Officer / Product / Outlet..." />
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="esiFilterError" class="esi-status text-danger mb-2" role="alert"></div>
+
+                    <div class="esi-table-wrap">
+                        <table class="table table-sm table-hover align-middle esi-table" id="esiTable">
+                            <thead><tr id="esiTableHead"></tr></thead>
+                            <tbody id="esiTableBody"></tbody>
+                        </table>
+                        <div class="esi-table-loader" id="esiTableLoader" role="status" aria-live="polite">
+                            <span class="esi-loader-ring" aria-hidden="true"></span>
+                            <span>Loading E-Sales information...</span>
+                        </div>
+                    </div>
+
+                    <div class="esi-footer mt-3">
+                        <div id="esiShowing" class="text-muted small">Showing 0-0 of 0 records</div>
+                        <div class="esi-pager">
+                            <label for="esiPageSize" class="small text-muted mb-0">Rows per page</label>
+                            <select id="esiPageSize" class="form-select form-select-sm">
+                                <option value="10">10</option>
+                                <option value="20">20</option>
+                                <option value="50">50</option>
+                            </select>
+                            <button type="button" id="esiPrevPage" class="btn btn-outline-primary btn-sm esi-page-btn" title="Previous page" disabled><i class="ri-arrow-left-s-line"></i></button>
+                            <span id="esiPageInfo" class="small text-muted text-nowrap">Page 0 of 0</span>
+                            <button type="button" id="esiNextPage" class="btn btn-outline-primary btn-sm esi-page-btn" title="Next page" disabled><i class="ri-arrow-right-s-line"></i></button>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@if (canView)
+{
+<script>
+    (() => {
+        'use strict';
+
+        const endpoint = '@Url.Action("GetList", "ESalesInfo")';
+        const columns = [
+            { id: 'sl', label: 'SL', width: 62, sticky: true },
+            { id: 'salesSalesInfoId', label: 'Sales Info ID', width: 110, number: true },
+            { id: 'memoDate', label: 'Memo Date', width: 120, date: true },
+            { id: 'officeCode', label: 'Office Code', width: 130 },
+            { id: 'office', label: 'Office', width: 180 },
+            { id: 'territoryCode', label: 'Territory Code', width: 140 },
+            { id: 'territory', label: 'Territory', width: 180 },
+            { id: 'soId', label: 'SO ID', width: 120 },
+            { id: 'so', label: 'SO', width: 180 },
+            { id: 'soSapEmpCode', label: 'SO SAP Emp Code', width: 150 },
+            { id: 'programOfficerId', label: 'Program Officer ID', width: 160 },
+            { id: 'programOfficer', label: 'Program Officer', width: 190 },
+            { id: 'product', label: 'Product', width: 220 },
+            { id: 'productCode', label: 'Product Code', width: 140 },
+            { id: 'qty', label: 'Qty', width: 110, number: true },
+            { id: 'value', label: 'Value', width: 130, number: true },
+            { id: 'unit', label: 'Unit', width: 100 },
+            { id: 'code', label: 'Code', width: 130 },
+            { id: 'outletId', label: 'Outlet ID', width: 130 },
+            { id: 'outletName', label: 'Outlet Name', width: 220 },
+            { id: 'programSales', label: 'Program Sales', width: 140 },
+            { id: 'systemName', label: 'System Name', width: 140 },
+            { id: 'providerType', label: 'Provider Type', width: 150 },
+            { id: 'entryDate', label: 'Entry Date', width: 155, dateTime: true },
+            { id: 'division', label: 'Division', width: 150 },
+            { id: 'district', label: 'District', width: 150 },
+            { id: 'thana', label: 'Thana', width: 150 },
+            { id: 'otherSales', label: 'Other Sales', width: 115, number: true }
+        ];
+
+        const state = {
+            pageNumber: 1,
+            pageSize: 10,
+            total: 0,
+            allRows: [],
+            filteredRows: [],
+            rows: [],
+            currentFilter: '',
+            request: null,
+            requestToken: 0
+        };
+        const visibleColumns = new Set(columns.map(column => column.id));
+
+        document.addEventListener('DOMContentLoaded', () => {
+            initializeDates();
+            renderColumnMenu();
+            renderHeader();
+            bindEvents();
+            loadRows();
+        });
+
+        function bindEvents() {
+            document.getElementById('esiApplyFilter').addEventListener('click', () => { state.pageNumber = 1; loadRows(); });
+            document.getElementById('esiResetFilter').addEventListener('click', () => {
+                initializeDates();
+                document.getElementById('esiSearchText').value = '';
+                state.currentFilter = '';
+                state.pageNumber = 1;
+                loadRows();
+            });
+            document.getElementById('esiSearchText').addEventListener('keyup', event => {
+                state.currentFilter = event.target.value.trim().toLowerCase();
+                state.pageNumber = 1;
+                applyFilterAndRender();
+            });
+            document.getElementById('esiPageSize').addEventListener('change', event => {
+                state.pageSize = Number(event.target.value) || 10;
+                state.pageNumber = 1;
+                applyFilterAndRender();
+            });
+            document.getElementById('esiPrevPage').addEventListener('click', () => {
+                if (state.pageNumber > 1) { state.pageNumber -= 1; applyFilterAndRender(); }
+            });
+            document.getElementById('esiNextPage').addEventListener('click', () => {
+                if (state.pageNumber < totalPages()) { state.pageNumber += 1; applyFilterAndRender(); }
+            });
+            document.getElementById('esiExportCsv').addEventListener('click', exportFilteredRows);
+        }
+
+        function initializeDates() {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            document.getElementById('esiFromDate').value = formatInputDate(firstDay);
+            document.getElementById('esiToDate').value = formatInputDate(today);
+            setFilterError('');
+        }
+
+        function validateDateFilters() {
+            const fromDate = document.getElementById('esiFromDate').value;
+            const toDate = document.getElementById('esiToDate').value;
+            if (fromDate && toDate && fromDate > toDate) return 'From Date cannot be greater than To Date.';
+            return '';
+        }
+
+        function loadRows() {
+            const validationError = validateDateFilters();
+            setFilterError(validationError);
+            if (validationError) return;
+
+            if (state.request && state.request.readyState !== 4) state.request.abort();
+            const token = ++state.requestToken;
+            setLoading(true);
+
+            state.request = $.get(endpoint, {
+                fromDate: document.getElementById('esiFromDate').value || null,
+                toDate: document.getElementById('esiToDate').value || null
+            }).done(response => {
+                if (token !== state.requestToken) return;
+                const ok = response && (response.success ?? response.Success);
+                if (!ok) {
+                    state.allRows = [];
+                    state.filteredRows = [];
+                    state.rows = [];
+                    state.total = 0;
+                    renderRows((response && (response.message || response.Message)) || 'Failed to load E-Sales information.');
+                    renderPager();
+                    return;
+                }
+
+                const data = response.data || response.Data || {};
+                state.allRows = data.items || data.Items || [];
+                state.currentFilter = document.getElementById('esiSearchText').value.trim().toLowerCase();
+                state.pageNumber = 1;
+                applyFilterAndRender();
+            }).fail((_xhr, status) => {
+                if (status === 'abort' || token !== state.requestToken) return;
+                state.allRows = [];
+                state.filteredRows = [];
+                state.rows = [];
+                state.total = 0;
+                renderRows('Server error while loading E-Sales information.');
+                renderPager();
+            }).always(() => {
+                if (token !== state.requestToken) return;
+                state.request = null;
+                setLoading(false);
+            });
+        }
+
+        function applyFilterAndRender() {
+            state.filteredRows = getFilteredRows();
+            state.total = state.filteredRows.length;
+
+            const pages = totalPages();
+            if (pages === 0) state.pageNumber = 1;
+            else if (state.pageNumber > pages) state.pageNumber = pages;
+
+            const start = (state.pageNumber - 1) * state.pageSize;
+            state.rows = state.filteredRows.slice(start, start + state.pageSize);
+            renderRows();
+            renderPager();
+        }
+
+        function getFilteredRows() {
+            if (!state.currentFilter) return state.allRows;
+
+            return state.allRows.filter(row => {
+                const haystack = Object.keys(row || {}).map(key => {
+                    const value = row[key];
+                    return value == null ? '' : String(value);
+                }).join(' ').toLowerCase();
+                return haystack.includes(state.currentFilter);
+            });
+        }
+
+        function renderHeader() {
+            document.getElementById('esiTableHead').innerHTML = columns
+                .filter(column => visibleColumns.has(column.id))
+                .map(column => `<th data-col-id="${escapeHtml(column.id)}" class="${column.sticky ? 'esi-col-sl' : ''} ${column.number ? 'esi-is-number' : ''}" style="min-width:${column.width}px;width:${column.width}px;max-width:${column.width}px">${escapeHtml(column.label)}</th>`)
+                .join('');
+        }
+
+        function renderRows(message) {
+            const tbody = document.getElementById('esiTableBody');
+            const activeColumns = columns.filter(column => visibleColumns.has(column.id));
+            if (message || !state.rows.length) {
+                tbody.innerHTML = `<tr><td colspan="${Math.max(activeColumns.length, 1)}" class="esi-empty">${escapeHtml(message || 'No E-Sales information found for the selected filters.')}</td></tr>`;
+                document.getElementById('esiExportCsv').disabled = true;
+                return;
+            }
+
+            const start = (state.pageNumber - 1) * state.pageSize;
+            tbody.innerHTML = state.rows.map((row, rowIndex) => {
+                const cells = activeColumns.map(column => {
+                    const rawValue = column.id === 'sl' ? start + rowIndex + 1 : getValue(row, column.id);
+                    const displayValue = formatValue(rawValue, column);
+                    const classes = `${column.sticky ? 'esi-col-sl' : ''} ${column.number ? 'esi-is-number' : ''}`;
+                    return `<td data-col-id="${escapeHtml(column.id)}" class="${classes}" title="${escapeHtml(displayValue)}">${escapeHtml(displayValue)}</td>`;
+                }).join('');
+                return `<tr>${cells}</tr>`;
+            }).join('');
+            document.getElementById('esiExportCsv').disabled = false;
+        }
+
+        function renderColumnMenu() {
+            const menu = document.getElementById('esiColumnMenu');
+            menu.innerHTML = columns.map(column => `
+                <label class="esi-column-option">
+                    <input type="checkbox" class="form-check-input mt-0" data-column-id="${escapeHtml(column.id)}" checked ${column.id === 'sl' ? 'disabled' : ''} />
+                    <span>${escapeHtml(column.label)}</span>
+                </label>`).join('');
+
+            menu.addEventListener('change', event => {
+                const checkbox = event.target.closest('[data-column-id]');
+                if (!checkbox) return;
+                if (checkbox.checked) visibleColumns.add(checkbox.dataset.columnId);
+                else visibleColumns.delete(checkbox.dataset.columnId);
+                renderHeader();
+                renderRows();
+            });
+        }
+
+        function renderPager() {
+            const pages = totalPages();
+            if (pages > 0 && state.pageNumber > pages) state.pageNumber = pages;
+            const from = state.total === 0 ? 0 : ((state.pageNumber - 1) * state.pageSize) + 1;
+            const to = state.total === 0 ? 0 : Math.min(state.pageNumber * state.pageSize, state.total);
+            document.getElementById('esiShowing').textContent = `Showing ${from}-${to} of ${state.total.toLocaleString()} records`;
+            document.getElementById('esiPageInfo').textContent = `Page ${pages === 0 ? 0 : state.pageNumber} of ${pages}`;
+            document.getElementById('esiPrevPage').disabled = state.pageNumber <= 1;
+            document.getElementById('esiNextPage').disabled = pages === 0 || state.pageNumber >= pages;
+        }
+
+        function totalPages() { return state.total > 0 ? Math.ceil(state.total / state.pageSize) : 0; }
+
+        function setLoading(isLoading) {
+            document.getElementById('esiApplyFilter').disabled = isLoading;
+            document.getElementById('esiResetFilter').disabled = isLoading;
+            document.getElementById('esiTableLoader').classList.toggle('show', isLoading);
+            if (isLoading) {
+                document.getElementById('esiTableBody').innerHTML = '';
+            }
+        }
+
+        function exportFilteredRows() {
+            if (!state.filteredRows.length) return;
+            const activeColumns = columns.filter(column => visibleColumns.has(column.id));
+            const lines = [activeColumns.map(column => csvEscape(column.label)).join(',')];
+            state.filteredRows.forEach((row, index) => {
+                const values = activeColumns.map(column => {
+                    const raw = column.id === 'sl' ? index + 1 : getValue(row, column.id);
+                    return csvEscape(formatValue(raw, column));
+                });
+                lines.push(values.join(','));
+            });
+
+            const blob = new Blob(['\uFEFF' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = `ESalesInfo_${document.getElementById('esiFromDate').value || 'all'}_${document.getElementById('esiToDate').value || 'all'}.csv`;
+            document.body.appendChild(link);
+            link.click();
+            link.remove();
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(value) {
+            let text = String(value ?? '');
+            if (/^[=+\-@@\t\r]/.test(text)) text = "'" + text;
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        function formatValue(value, column) {
+            if (value === null || value === undefined || value === '') return '';
+            if (column.date) return formatDate(value, false);
+            if (column.dateTime) return formatDate(value, true);
+            if (column.number && Number.isFinite(Number(value))) return Number(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+            return String(value);
+        }
+
+        function formatDate(value, includeTime) {
+            const date = new Date(value);
+            if (Number.isNaN(date.getTime())) return String(value || '');
+            const options = includeTime
+                ? { year: 'numeric', month: 'short', day: '2-digit', hour: '2-digit', minute: '2-digit' }
+                : { year: 'numeric', month: 'short', day: '2-digit' };
+            return date.toLocaleString('en-GB', options);
+        }
+
+        function formatInputDate(date) {
+            const year = date.getFullYear();
+            const month = String(date.getMonth() + 1).padStart(2, '0');
+            const day = String(date.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function getValue(object, key) {
+            if (!object) return null;
+            if (Object.prototype.hasOwnProperty.call(object, key)) return object[key];
+            const pascalKey = key.charAt(0).toUpperCase() + key.slice(1);
+            if (Object.prototype.hasOwnProperty.call(object, pascalKey)) return object[pascalKey];
+            const actualKey = Object.keys(object).find(candidate => candidate.toLowerCase() === key.toLowerCase());
+            return actualKey ? object[actualKey] : null;
+        }
+
+        function setFilterError(message) { document.getElementById('esiFilterError').textContent = message || ''; }
+        function escapeHtml(value) { return String(value ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+    })();
+</script>
+}

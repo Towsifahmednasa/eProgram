@@ -1,0 +1,2138 @@
+@{
+    ViewBag.Title = "Provider List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .epg-list-search .input-group-text {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-right: 0;
+    }
+
+    .epg-list-search .form-control {
+        border: 1px solid #e5e7eb;
+        border-left: 0;
+    }
+
+    .epg-pager-btn {
+        width: 36px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .epg-pager-select {
+        width: 90px;
+    }
+
+    .epg-col-tools .dropdown-menu {
+        width: 320px;
+    }
+
+    .epg-col-tools-list {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .epg-col-tools-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .epg-col-tools-item:last-child {
+        border-bottom: 0;
+    }
+
+    .epg-table-wrap {
+        max-height: 470px;
+        min-height: 320px;
+        overflow: auto;
+        position: relative;
+    }
+
+    .epg-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        box-shadow: inset 0 -1px 0 #dee2e6;
+    }
+
+    .epg-table-wrap table {
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+    }
+
+    .epg-table-wrap th,
+    .epg-table-wrap td {
+        white-space: normal;
+    }
+
+    .epg-table-wrap thead th[data-col-id="sl"],
+    .epg-table-wrap tbody td[data-col-id="sl"] {
+        min-width: 60px;
+        width: 60px;
+        max-width: 60px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="providerCode"],
+    .epg-table-wrap tbody td[data-col-id="providerCode"] {
+        min-width: 140px;
+        width: 140px;
+        max-width: 140px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="providerName"],
+    .epg-table-wrap tbody td[data-col-id="providerName"] {
+        min-width: 180px;
+        width: 180px;
+        max-width: 180px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="basicTrainingDate"],
+    .epg-table-wrap tbody td[data-col-id="basicTrainingDate"] {
+        min-width: 160px;
+        width: 160px;
+        max-width: 160px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="programName"],
+    .epg-table-wrap tbody td[data-col-id="programName"] {
+        min-width: 180px;
+        width: 180px;
+        max-width: 180px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="assignIn"],
+    .epg-table-wrap tbody td[data-col-id="assignIn"] {
+        min-width: 220px;
+        width: 220px;
+        max-width: 220px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="mobileNo"],
+    .epg-table-wrap tbody td[data-col-id="mobileNo"] {
+        min-width: 140px;
+        width: 140px;
+        max-width: 140px;
+    }
+
+    .epg-table-wrap thead th[data-col-id="presentAddress"],
+    .epg-table-wrap tbody td[data-col-id="presentAddress"] {
+        min-width: 220px;
+        width: 220px;
+        max-width: 220px;
+    }
+
+    .epg-table-wrap .epg-sticky-col {
+        position: sticky;
+        background-clip: padding-box;
+    }
+
+    .epg-table-wrap tbody .epg-sticky-col {
+        background: #fff;
+        z-index: 2;
+    }
+
+    .epg-table-wrap thead .epg-sticky-col {
+        z-index: 7;
+    }
+
+    .epg-table-wrap .epg-sticky-col-last {
+        box-shadow: 1px 0 0 #dee2e6, 8px 0 18px rgba(15, 23, 42, 0.04);
+    }
+
+    .epg-table-wrap tbody tr:hover .epg-sticky-col {
+        background: #f8fbff;
+    }
+
+    .epg-action-col,
+    .epg-action-cell {
+        width: 64px !important;
+        min-width: 64px !important;
+        max-width: 64px !important;
+        text-align: center;
+        padding-left: .35rem !important;
+        padding-right: .35rem !important;
+    }
+
+    .loader {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-block;
+        position: relative;
+        border-top: 4px solid #ffffff;
+        border-right: 4px solid transparent;
+        box-sizing: border-box;
+        animation: rotation 1s linear infinite;
+    }
+
+    .loader::after {
+        content: '';
+        box-sizing: border-box;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border-left: 4px solid #ff5b1f;
+        border-bottom: 4px solid transparent;
+        animation: rotation .5s linear infinite reverse;
+    }
+
+    .epg-table-loading-cell {
+        padding: 0 !important;
+        background: linear-gradient(180deg, #f8fbff 0%, #ffffff 100%) !important;
+        border-top: 0 !important;
+        height: 260px;
+        vertical-align: middle;
+    }
+
+    .epg-table-loading-wrap {
+        min-height: 260px;
+        width: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+    }
+
+    .epg-table-loading-text {
+        color: #5b6b88;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+
+    .epg-body-loader {
+        position: sticky;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        min-height: 260px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        background: linear-gradient(180deg, rgba(248, 251, 255, 0.98) 0%, rgba(255, 255, 255, 0.98) 100%);
+        z-index: 11;
+        border-top: 1px solid #dbe3f1;
+    }
+
+    .epg-body-loader.show {
+        display: flex;
+    }
+
+    @@keyframes rotation {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+
+    .epg-col-tools-handle {
+        cursor: move;
+        color: #6b7280;
+    }
+
+    .swal-ios-card {
+        border-radius: 18px;
+    }
+
+    .swal-ios-heading {
+        font-weight: 600;
+    }
+
+    .swal-ios-body {
+        font-size: .95rem;
+    }
+
+    .swal-ios-list {
+        padding-left: 1.1rem;
+        text-align: left;
+    }
+
+    .swal-ios-zoom-in {
+        animation: swal-in .15s ease-out both;
+    }
+
+    .swal-ios-zoom-out {
+        animation: swal-out .15s ease-in both;
+    }
+
+    @@keyframes swal-in {
+        from {
+            transform: scale(.96);
+            opacity: 0;
+        }
+
+        to {
+            transform: scale(1);
+            opacity: 1;
+        }
+    }
+
+    @@keyframes swal-out {
+        from {
+            transform: scale(1);
+            opacity: 1;
+        }
+
+        to {
+            transform: scale(.96);
+            opacity: 0;
+        }
+    }
+
+    .date-match-select2 {
+        box-sizing: border-box;
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+        line-height: 1.5;
+        padding-right: 2rem;
+        width: 100%;
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem);
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem + 2px);
+        right: .5rem;
+    }
+
+    .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <!-- List -->
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+
+
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button class="btn btn-primary btn-sm" type="button" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                        {
+                            <button class="btn btn-outline-primary btn-sm" type="button" id="btnUploadProvider">
+                                <i class="ri-upload-2-line me-1"></i> Upload Provider
+                            </button>
+                        }
+                        @if (ViewBag.CanEdit is bool canEdit && canEdit)
+                        {
+                            <button class="btn btn-outline-warning btn-sm" type="button" id="btnUpdateProvider">
+                                <i class="ri-edit-2-line me-1"></i> Update Provider
+                            </button>
+                        }
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <!-- Column tools (icon button): toggle columns + drag-drop reorder from UI -->
+                        <div class="dropdown epg-col-tools">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools">
+                                <div class="small text-muted px-2 mb-2">Show/Hide + Drag to reorder</div>
+                                <div id="columnToolsList" class="epg-col-tools-list"></div>
+                                <div class="d-flex justify-content-end pt-2">
+                                    <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 filter-compact" data-placeholder="All programs">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">User</label>
+                                <select id="ddlUser" class="form-select form-select-sm select2 filter-compact" data-placeholder="All users">
+                                    <option value="">All users</option>
+                                </select>
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-6">
+                                    <label class="form-label mb-1">From Date</label>
+                                    <input type="date" id="fromDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label mb-1">To Date</label>
+                                    <input type="date" id="toDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label mb-1">Approval From Date</label>
+                                    <input type="date" id="approvalFromDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label mb-1">Approval To Date</label>
+                                    <input type="date" id="approvalToDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                            <div class="mt-2">
+                                <label class="form-label mb-1">Active Status</label>
+                                <select id="ddlActiveStatus" class="form-select form-select-sm select2 filter-compact" data-placeholder="All status">
+                                    <option value="">All status</option>
+                                    <option value="1">Active</option>
+                                    <option value="0">In Active</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                        <div class="mb-2">
+                            <label class="form-label mb-1">Division</label>
+                            <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions">
+                                <option value="">All divisions</option>
+                            </select>
+                        </div>
+                        <div class="mb-2">
+                            <label class="form-label mb-1">District</label>
+                            <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts">
+                                <option value="">All districts</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="form-label mb-1">Thana</label>
+                            <select id="ddlGeoThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas">
+                                <option value="">All thanas</option>
+                            </select>
+                        </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by Provider / Program / Mobile / Location..." />
+                        </div>
+                    </div>
+                </div>
+                <div class="table-responsive rounded-3 border epg-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 epg-heat-table" id="tblProvider">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;" data-col-id="sl">SL</th>
+                                <th style="width:140px;" data-col-id="providerCode">Provider Code</th>
+                                <th style="width:180px;" data-col-id="providerName">Provider Name</th>
+                                <th style="width:180px;" data-col-id="programName">Program Name</th>
+                                @* <th style="width:220px;" data-col-id="assignIn">Assign In</th> *@
+                                <th style="width:220px;" data-col-id="assignInUser">Assign In User</th>
+                                <th style="width:140px;" data-col-id="mobileNo">Mobile No</th>
+                                <th style="width:160px;" data-col-id="basicTrainingDate">Basic Training Date</th>
+                                @* <th style="width:140px;" data-col-id="groupType">Group Type</th> *@
+                                <th style="width:220px;" data-col-id="presentAddress">Address</th>
+                                <th style="width:140px;" data-col-id="tradeLicense">Trade License</th>
+                                <th style="width:140px;" data-col-id="nid">NID</th>
+                                <th style="width:160px;" data-col-id="doctorType">Doctor Type</th>
+                                <th style="width:140px;" data-col-id="tfos">TFOS?</th>
+                                @* <th style="width:170px;" data-col-id="trainingRequired">Is Training Required?</th> *@
+                                @* <th style="width:220px;" data-col-id="ogsb">OGSB?</th> *@
+                                <th style="width:180px;" data-col-id="focalPersonName">Focal Person Name</th>
+                                <th style="width:180px;" data-col-id="focalPersonMobile">Focal Person Mobile No</th>
+                                <th style="width:220px;" data-col-id="instituteNgoAddress">Institute/NGO Address</th>
+                                <th style="width:200px;" data-col-id="instituteFocalPersonName">Institute Focal Person Name</th>
+                                <th style="width:220px;" data-col-id="instituteFocalPersonMobile">Institute Focal Person Mobile No</th>
+                                <th style="width:120px;" data-col-id="gender">Gender</th>
+                                <th style="width:150px;" data-col-id="dateOfBirth">Date of Birth</th>
+                                <th style="width:220px;" data-col-id="email">Email</th>
+                                <th style="width:150px;" data-col-id="maritalStatus">Marital Status</th>
+                                @* <th style="width:160px;" data-col-id="dateOfMarriage">Date of Marriage</th> *@
+                                <th style="width:200px;" data-col-id="academicQualification">Academic Qualification</th>
+                                <th style="width:220px;" data-col-id="professionalQualification">Professional Qualification</th>
+                                <th style="width:160px;" data-col-id="officeDivision">Divisional Office</th>
+                                <th style="width:160px;" data-col-id="officeRegion">Region</th> 
+                                <th style="width:180px;" data-col-id="officeArea">Area</th>
+                                <th style="width:160px;" data-col-id="geoDivision">Division</th>
+                                <th style="width:160px;" data-col-id="geoDistrict">District</th>
+                                <th style="width:180px;" data-col-id="geoThana">Upazila / Thana</th>
+                                <th style="width:160px;" data-col-id="userName">User Name</th>
+                                <th style="width:230px;" data-col-id="geoUnion">Union/Pourashava/City Corporation</th>
+                                <th style="width:160px;" data-col-id="ucc">UCC/UM/R</th>
+                                <th style="width:160px;" data-col-id="outlet">Outlet</th>
+                                <th style="width:160px;" data-col-id="wardMarket">Ward / Market</th>
+                                <th style="width:140px;" data-col-id="latitude">Latitude</th>
+                                <th style="width:140px;" data-col-id="longitude">Longitude</th>
+                                <th style="width:160px;" data-col-id="approvalDate">Approval Date</th>
+                                <th style="width:220px;" data-col-id="remark">Remark</th>
+                                <th style="width:120px;" data-col-id="isActive">Status</th>
+                                <th style="width:64px;" class="epg-action-col" data-col-id="action">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <div class="epg-body-loader" id="providerBodyLoader">
+                        <span class="loader"></span>
+                        <div class="epg-table-loading-text">Loading providers...</div>
+                    </div>
+                </div>
+
+                <!-- ? Screenshot-style Pagination Footer -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 providers</small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm epg-pager-select">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+
+                        <button type="button" class="btn btn-outline-primary btn-sm epg-pager-btn" id="btnPrev">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+
+                        <button type="button" class="btn btn-outline-primary btn-sm epg-pager-btn" id="btnNext">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+    </div>
+</div>
+
+<div class="modal fade" id="modalProviderUpload" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title">Upload Provider</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadProviderFormat">
+                        <i class="ri-download-2-line me-1"></i> Download Upload Format
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileProviderUpload">Upload Excel File</label>
+                        <input type="file" class="form-control form-control-sm" id="fileProviderUpload" accept=".xlsx" />
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Download the format, fill data, then upload to preview.</div>
+                    </div>
+                </div>
+                <div class="table-responsive border rounded">
+                    <table class="table table-sm table-hover align-middle mb-0" id="tblProviderUpload">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ProgramCode</th>
+                                <th>ProviderCode</th>
+                                <th>ProviderName</th>
+                                <th>MobileNo</th>
+                                <th>NID</th>
+                                <th>Email</th>
+                                <th>DescriptionCode</th>
+                                <th>BasicTrainigDate</th>
+                                <th>DoctorType</th>
+                                <th>TFOS</th>
+                                <th>OGSB</th>
+                                <th>Gender</th>
+                                <th>DateOfBirth</th>
+                                <th>MaritalStatus</th>
+                                <th>DateOfMarriage</th>
+                                <th>PresentAddress</th>
+                                <th>ThanaCode</th>
+                                <th>UnionName</th>
+                                <th>Outlet</th>
+                                <th>WordOrMarket</th>
+                                <th>Remarks</th>
+                                <th>TradeLicense</th>
+                                <th>FocalPersonName</th>
+                                <th>FocalPersonMobileNo</th>
+                                <th>LoginName</th>
+                                <th>Latitude</th>
+                                <th>Longitude</th>
+                                <th>UpdateDateTime</th>
+                                <th>IsActive</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="29" class="text-center text-muted py-3">No data loaded.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="small text-muted mt-2" id="uploadValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveProviderUpload" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalProviderUpdate" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title">Update Provider</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadProviderUpdateFormat">
+                        <i class="ri-download-2-line me-1"></i> Download Update Format
+                    </button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileProviderUpdate">Upload Excel File</label>
+                        <input type="file" class="form-control form-control-sm" id="fileProviderUpdate" accept=".xlsx" />
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Download the format, fill data, then upload to preview.</div>
+                    </div>
+                </div>
+                <div class="table-responsive border rounded">
+                    <table class="table table-sm table-hover align-middle mb-0" id="tblProviderUpdate">
+                        <thead class="table-light">
+                            <tr>
+                                <th>ProgramCode</th>
+                                <th>ProviderCode</th>
+                                <th>ProviderName</th>
+                                <th>MobileNo</th>
+                                <th>NID</th>
+                                <th>Email</th>
+                                <th>DescriptionCode</th>
+                                <th>BasicTrainigDate</th>
+                                <th>DoctorType</th>
+                                <th>TFOS</th>
+                                <th>OGSB</th>
+                                <th>Gender</th>
+                                <th>DateOfBirth</th>
+                                <th>MaritalStatus</th>
+                                <th>DateOfMarriage</th>
+                                <th>PresentAddress</th>
+                                <th>ThanaCode</th>
+                                <th>UnionName</th>
+                                <th>Outlet</th>
+                                <th>WordOrMarket</th>
+                                <th>Remarks</th>
+                                <th>TradeLicense</th>
+                                <th>FocalPersonName</th>
+                                <th>FocalPersonMobileNo</th>
+                                <th>LoginName</th>
+                                <th>Latitude</th>
+                                <th>Longitude</th>
+                                <th>UpdateDateTime</th>
+                                <th>IsActive</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="29" class="text-center text-muted py-3">No data loaded.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <div class="small text-muted mt-2" id="updateValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveProviderUpdate" disabled>Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let g_page = 1;
+        let g_total = 0;
+        let g_pageSize = 10;
+        let g_allRows = [];
+        let g_filteredRows = [];
+        let g_currentFilter = '';
+        let g_columnOrder = [];
+        let g_columnHidden = new Set();
+        let g_columnDefaultOrder = [];
+        let g_uploadRows = [];
+        let g_updateRows = [];
+        let g_programCodeSet = new Set();
+        let g_descriptionCodeSet = new Set();
+        let g_existingMobileSet = new Set();
+        let g_existingProviderCodeSet = new Set();
+        let geoThanaLookup = [];
+        let permittedFilters = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        function getActiveUploadModalTarget() {
+            const uploadModalEl = document.getElementById('modalProviderUpload');
+            if (uploadModalEl && uploadModalEl.classList.contains('show'))
+                return uploadModalEl.querySelector('.modal-content') || uploadModalEl;
+
+            const updateModalEl = document.getElementById('modalProviderUpdate');
+            if (updateModalEl && updateModalEl.classList.contains('show'))
+                return updateModalEl.querySelector('.modal-content') || updateModalEl;
+
+            return null;
+        }
+
+        function showSwalLoading(title) {
+            const modalTarget = getActiveUploadModalTarget();
+            Swal.fire({
+                title: title || 'Loading...',
+                allowEscapeKey: false,
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                target: modalTarget || undefined,
+                didOpen: () => Swal.showLoading(),
+                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+            });
+        }
+
+        function showSwalMessage(opts) {
+            const modalTarget = getActiveUploadModalTarget();
+            const config = Object.assign({
+                buttonsStyling: false,
+                showConfirmButton: false,
+                timerProgressBar: true,
+                target: modalTarget || undefined,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    htmlContainer: 'swal-ios-body'
+                },
+                showClass: { popup: 'swal2-show swal-ios-zoom-in' },
+                hideClass: { popup: 'swal2-hide swal-ios-zoom-out' }
+            }, opts || {});
+
+            return Swal.fire(config);
+        }
+
+        $(function () {
+            hookEvents();
+            initSelect2();
+            setDefaultDates();
+            initColumnTools(); // Column UI: show/hide + drag reorder.
+            $.when(loadPermittedDropdowns()).always(function () {
+                loadUsers().always(loadList);
+            });
+        });
+
+        function hookEvents() {
+            let searchTimeout = null;
+            $('#txtSearch').on('keydown', function (e) {
+                if (e.key === 'Enter') {
+                    clearTimeout(searchTimeout);
+                    g_currentFilter = ($(this).val() || '').trim().toLowerCase();
+                    g_page = 1;
+                    loadList();
+                }
+            });
+            $('#txtSearch').on('keyup', function (e) {
+                if (e.key === 'Enter') return;
+                clearTimeout(searchTimeout);
+                searchTimeout = setTimeout(function () {
+                    g_currentFilter = ($('#txtSearch').val() || '').trim().toLowerCase();
+                    g_page = 1;
+                    loadList();
+                }, 400);
+            });
+
+            $('#btnFilter').on('click', function () {
+                g_page = 1;
+                loadList();
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                g_page = 1;
+                populateRegionalOffices();
+                populateAreaOffices();
+                populateGeoDistricts();
+                populateGeoThanas();
+                $.when(loadUsers()).always(loadList);
+            });
+
+            $('#btnPrev').on('click', function () {
+                if (g_page > 1) {
+                    g_page -= 1;
+                    loadList();
+                }
+            });
+
+            $('#btnNext').on('click', function () {
+                const totalPages = calcTotalPages();
+                if (g_page < totalPages) {
+                    g_page += 1;
+                    loadList();
+                }
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                const val = parseInt($(this).val(), 10);
+                g_pageSize = isNaN(val) || val <= 0 ? 10 : val;
+                g_page = 1;
+                loadList();
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportVisibleToCsv('ProviderMasterList.csv');
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                populateRegionalOffices();
+                populateAreaOffices();
+                loadUsers();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                populateAreaOffices();
+                loadUsers();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                populateGeoDistricts();
+                populateGeoThanas();
+                loadUsers();
+            });
+
+            $('#ddlProgram').on('change', function () {
+                loadUsers();
+            });
+
+            $('#ddlGeoDivision').on('change', function () {
+                populateGeoDistricts();
+                populateGeoThanas();
+            });
+
+            $('#ddlGeoDistrict').on('change', function () {
+                populateGeoThanas();
+            });
+
+            $('#btnUploadProvider').on('click', function () {
+                resetUploadModal();
+                $.when(loadUploadLookups()).always(function () {
+                    const modal = new bootstrap.Modal(document.getElementById('modalProviderUpload'));
+                    modal.show();
+                });
+            });
+
+            $('#btnUpdateProvider').on('click', function () {
+                resetUpdateModal();
+                const modal = new bootstrap.Modal(document.getElementById('modalProviderUpdate'));
+                modal.show();
+            });
+
+            $('#btnDownloadProviderFormat').on('click', function () {
+                window.location.href = '@Url.Action("DownloadProviderUploadFormat", "Provider")';
+            });
+
+            $('#btnDownloadProviderUpdateFormat').on('click', function () {
+                window.location.href = '@Url.Action("DownloadProviderUpdateFormat", "Provider")';
+            });
+
+            $('#fileProviderUpload').on('change', function () {
+                const file = this.files && this.files.length ? this.files[0] : null;
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                showSwalLoading('Uploading...');
+
+                $.ajax({
+                    url: '@Url.Action("UploadProviderExcel", "Provider")?mode=upload',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Error',
+                            html: getResponseMessageHtml(res, 'Failed to read Excel file.'),
+                            timer: 3000
+                        });
+                        return;
+                    }
+
+                    const data = res.data || res.Data || {};
+                    g_uploadRows = data.items || data.Items || [];
+                    const existingMobiles = data.existingMobiles || data.ExistingMobiles || [];
+                    const existingCodes = data.existingProviderCodes || data.ExistingProviderCodes || [];
+                    g_existingMobileSet = new Set(existingMobiles.map(function (m) { return String(m).trim(); }));
+                    g_existingProviderCodeSet = new Set(existingCodes.map(function (c) { return String(c).trim(); }));
+                    validateUploadRows();
+                    renderUploadTable();
+                    $('#btnSaveProviderUpload').prop('disabled', g_uploadRows.length === 0);
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Error',
+                        text: 'Server error while uploading.',
+                        timer: 3000
+                    });
+                });
+            });
+
+            $('#btnSaveProviderUpload').on('click', function () {
+                if (!g_uploadRows.length) return;
+                if (!canSaveUploadRows()) {
+                    const summary = buildRowErrorSummary(g_uploadRows, 5);
+                    const details = summary.lines.map(function (t) { return escapeHtml(t); }).join('<br>');
+                    showSwalMessage({
+                        icon: 'warning',
+                        iconColor: '#f97316',
+                        title: 'Validation',
+                        html: escapeHtml('Some rows have validation errors. Please fix them before saving.') +
+                            (details ? '<br>' + details : ''),
+                        timer: 2500
+                    });
+                    return;
+                }
+
+                showSwalLoading('Saving...');
+                $.ajax({
+                    url: '@Url.Action("SaveProviderExcel", "Provider")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(g_uploadRows)
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Error',
+                            html: getResponseMessageHtml(res, 'Failed to save providers.'),
+                            timer: 3000
+                        });
+                        return;
+                    }
+
+                    showSwalMessage({
+                        icon: 'success',
+                        iconColor: '#22c55e',
+                        title: 'Saved',
+                        text: (res && (res.message || res.Message)) || 'Providers saved successfully.',
+                        timer: 1500
+                    }).then(function () {
+                        const modalEl = document.getElementById('modalProviderUpload');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                        loadList();
+                    });
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Error',
+                        text: 'Server error while saving.',
+                        timer: 3000
+                    });
+                });
+            });
+
+            $('#fileProviderUpdate').on('change', function () {
+                const file = this.files && this.files.length ? this.files[0] : null;
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('file', file);
+
+                showSwalLoading('Uploading...');
+                $.ajax({
+                    url: '@Url.Action("UploadProviderExcel", "Provider")?mode=update',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Error',
+                            html: getResponseMessageHtml(res, 'Failed to read Excel file.'),
+                            timer: 3000
+                        });
+                        return;
+                    }
+
+                    const data = res.data || res.Data || {};
+                    g_updateRows = data.items || data.Items || [];
+                    validateUpdateRows();
+                    renderUpdateTable();
+                    $('#btnSaveProviderUpdate').prop('disabled', g_updateRows.length === 0);
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Error',
+                        text: 'Server error while uploading.',
+                        timer: 3000
+                    });
+                });
+            });
+
+            $('#btnSaveProviderUpdate').on('click', function () {
+                if (!g_updateRows.length) return;
+                if (!canSaveRows(g_updateRows)) {
+                    const summary = buildRowErrorSummary(g_updateRows, 5);
+                    const details = summary.lines.map(function (t) { return escapeHtml(t); }).join('<br>');
+                    showSwalMessage({
+                        icon: 'warning',
+                        iconColor: '#f97316',
+                        title: 'Validation',
+                        html: escapeHtml('Some rows have validation errors. Please fix them before updating.') +
+                            (details ? '<br>' + details : ''),
+                        timer: 2500
+                    });
+                    return;
+                }
+
+                showSwalLoading('Updating...');
+                $.ajax({
+                    url: '@Url.Action("UpdateProviderExcel", "Provider")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(g_updateRows)
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Error',
+                            html: getResponseMessageHtml(res, 'Failed to update providers.'),
+                            timer: 3000
+                        });
+                        return;
+                    }
+
+                    showSwalMessage({
+                        icon: 'success',
+                        iconColor: '#22c55e',
+                        title: 'Updated',
+                        text: (res && (res.message || res.Message)) || 'Providers updated successfully.',
+                        timer: 1500
+                    }).then(function () {
+                        const modalEl = document.getElementById('modalProviderUpdate');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                        loadList();
+                    });
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Error',
+                        text: 'Server error while updating.',
+                        timer: 3000
+                    });
+                });
+            });
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+
+        function setDefaultDates() {
+            $('#fromDate').val('');
+            $('#toDate').val('');
+            $('#approvalFromDate').val('');
+            $('#approvalToDate').val('');
+        }
+
+        function resetFilters() {
+            setDefaultDates();
+            $('#txtSearch').val('');
+            g_currentFilter = '';
+            $('#ddlUser').val('');
+            $('#ddlProgram').val('');
+            $('#ddlActiveStatus').val('');
+            $('#ddlDivisionalOffice').val('');
+            $('#ddlRegionalOffice').val('');
+            $('#ddlAreaOffice').val('');
+            $('#ddlGeoDivision').val('');
+            $('#ddlGeoDistrict').val('');
+            $('#ddlGeoThana').val('');
+            if ($.fn.select2) $('#ddlUser').trigger('change.select2');
+            if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+            if ($.fn.select2) $('#ddlActiveStatus').trigger('change.select2');
+            if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDivision').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDistrict').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoThana').trigger('change.select2');
+        }
+
+        function loadPermittedDropdowns() {
+            return $.get('@Url.Action("GetPermittedDropdowns", "Provider")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    renderEmpty(res?.message || res?.Message || 'Failed to load permitted filters.');
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                permittedFilters = normalizePermittedFilters(data);
+                populatePrograms();
+                populateDivisionalOffices();
+                populateRegionalOffices();
+                populateAreaOffices();
+                populateGeoDivisions();
+                populateGeoDistricts();
+                populateGeoThanas();
+            }).fail(function () {
+                renderEmpty('Failed to load permitted filters.');
+            });
+        }
+
+        function normalizePermittedFilters(data) {
+            return {
+                programs: data.programs || data.Programs || [],
+                divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                areaOffices: data.areaOffices || data.AreaOffices || [],
+                divisions: data.divisions || data.Divisions || [],
+                districts: data.districts || data.Districts || [],
+                thanas: data.thanas || data.Thanas || []
+            };
+        }
+
+        function loadUsers() {
+            const $ddl = $('#ddlUser');
+            $ddl.empty().append('<option value=\"\">All users</option>');
+
+            return $.get('@Url.Action("GetProgramWiseUserDropdown", "Provider")', {
+                programId: $('#ddlProgram').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null
+            }, function (res) {
+                if (res && res.success) {
+                    const list = res.data || [];
+                    list.forEach(u => {
+                        const name = u.userName || u.UserName || u.loginName || u.LoginName || 'User';
+                        $ddl.append(`<option value=\"${u.userId ?? u.UserId}\">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        function populatePrograms() {
+            const $ddl = $('#ddlProgram');
+            $ddl.empty().append('<option value=\"\">All programs</option>');
+
+            (permittedFilters.programs || []).forEach(function (p) {
+                const id = p.programId || p.ProgramId || '';
+                const name = p.programName || p.ProgramName || '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function populateDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value=\"\">All divisional offices</option>');
+
+            (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function populateRegionalOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = $('#ddlRegionalOffice').val();
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value=\"\">All regional offices</option>');
+
+            (permittedFilters.regionalOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedRegionalId);
+        }
+
+        function populateAreaOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt($('#ddlRegionalOffice').val());
+            const selectedAreaOfficeId = $('#ddlAreaOffice').val();
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value=\"\">All area offices</option>');
+
+            (permittedFilters.areaOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const regionalId = item.regionalOfficeId ?? item.RegionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                if (selectedRegionalId && Number(regionalId) !== selectedRegionalId) return;
+                const id = item.areaOfficeId ?? item.AreaOfficeId;
+                const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedAreaOfficeId);
+        }
+
+        function populateGeoDivisions() {
+            const $ddl = $('#ddlGeoDivision');
+            $ddl.empty().append('<option value=\"\">All divisions</option>');
+
+            (permittedFilters.divisions || []).forEach(function (item) {
+                const id = item.divisionId ?? item.DivisionId;
+                const name = item.divisionName ?? item.DivisionName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function populateGeoDistricts() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const selectedDistrictId = $('#ddlGeoDistrict').val();
+            const $ddl = $('#ddlGeoDistrict');
+            $ddl.empty().append('<option value=\"\">All districts</option>');
+
+            const added = new Set();
+            (permittedFilters.districts || []).forEach(function (item) {
+                const divisionId = item.divisionId ?? item.DivisionId;
+                const areaOfficeId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = item.districtId ?? item.DistrictId;
+                const name = item.districtName ?? item.DistrictName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedDistrictId);
+        }
+
+        function populateGeoThanas() {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedDistrictId = toInt($('#ddlGeoDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const selectedThanaId = $('#ddlGeoThana').val();
+            const $ddl = $('#ddlGeoThana');
+            $ddl.empty().append('<option value=\"\">All thanas</option>');
+
+            const added = new Set();
+            geoThanaLookup = [];
+            (permittedFilters.thanas || []).forEach(function (item) {
+                const divisionId = item.divisionId ?? item.DivisionId;
+                const districtId = item.districtId ?? item.DistrictId;
+                const areaOfficeId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedDistrictId && Number(districtId) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = item.thanaId ?? item.ThanaId;
+                const name = item.thanaName ?? item.ThanaName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                geoThanaLookup.push(item);
+                $ddl.append(`<option value=\"${id}\">${escapeHtml(name)}</option>`);
+            });
+
+            keepValueIfExists($ddl, selectedThanaId);
+        }
+
+        function keepValueIfExists($ddl, value) {
+            if (value && $ddl.find('option[value=\"' + value + '\"]').length) {
+                $ddl.val(value);
+            } else {
+                $ddl.val('');
+            }
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function toInt(value) {
+            const n = parseInt(value, 10);
+            return isNaN(n) ? 0 : n;
+        }
+
+        function formatInputDate(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+
+        function buildFilterPayload() {
+            const activeStatus = $('#ddlActiveStatus').val();
+            return {
+                programId: $('#ddlProgram').val() || null,
+                thanaId: $('#ddlGeoThana').val() || null,
+                districtId: $('#ddlGeoDistrict').val() || null,
+                divisionId: $('#ddlGeoDivision').val() || null,
+                fromDate: $('#fromDate').val() || null,
+                toDate: $('#toDate').val() || null,
+                approvalFromDate: $('#approvalFromDate').val() || null,
+                approvalToDate: $('#approvalToDate').val() || null,
+                isActive: activeStatus === '' ? null : activeStatus === '1',
+                userId: $('#ddlUser').val() || null,
+                divisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                regionalOfficeId: $('#ddlRegionalOffice').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null
+            };
+        }
+
+        function loadList() {
+            const payload = buildFilterPayload();
+            payload.pageNo = g_page;
+            payload.pageSize = g_pageSize;
+            payload.isExport = false;
+            payload.searchText = g_currentFilter || null;
+
+            showTableLoading();
+            $.get('@Url.Action("GetList", "Provider")', payload, function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    renderEmpty((res && (res.message || res.Message)) ? (res.message || res.Message) : 'Failed to load providers.');
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                const items = data.items || data.Items || [];
+                g_allRows = items;
+                g_filteredRows = items;
+                g_total = data.totalCount ?? data.TotalCount ?? items.length;
+
+                const totalPages = calcTotalPages();
+                if (totalPages === 0) g_page = 1;
+                else if (g_page > totalPages) g_page = totalPages;
+
+                renderTable(g_filteredRows, g_page, g_pageSize, g_total);
+                renderFooterPager(g_page, g_pageSize, g_total);
+            })
+            .fail(function () {
+                renderEmpty('Server error while loading providers.');
+            })
+            .always(function () {
+                hideTableLoading();
+            });
+        }
+
+        function renderTable(items, page, pageSize, total) {
+            hideTableLoading();
+            const tbody = $('#tblProvider tbody');
+            tbody.empty();
+
+            if (!items.length) {
+                tbody.append('<tr><td colspan="' + getVisibleColumnCount() + '" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const startIndex = (page - 1) * pageSize;
+            const pageItems = items;
+
+            pageItems.forEach(function (r, i) {
+                const providerId = r.providerId ?? r.ProviderId ?? 0;
+                const isActive = !!(r.isActive ?? r.IsActive);
+                const statusBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+                const editButtonHtml = (canEdit === true || canEdit === 'true') ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editProvider(${providerId})"
+                            title="Edit this provider">
+                        <i class="ri-edit-line"></i>
+                    </button>` : '';
+
+                const tr = `
+                    <tr>
+                        <td data-col-id="sl">${startIndex + i + 1}</td>
+                        <td data-col-id="providerCode">${escapeHtml(r.providerCode ?? r.ProviderCode ?? '')}</td>
+                        <td data-col-id="providerName">${escapeHtml(r.providerName ?? r.ProviderName ?? '')}</td>
+                        <td data-col-id="programName">${escapeHtml(r.programName ?? r.ProgramName ?? '')}</td>
+                        @* <td data-col-id="assignIn">${escapeHtml(r.assignIn ?? r.AssignIn ?? '')}</td> *@
+                        <td data-col-id="assignInUser">${escapeHtml(r.assignInUser ?? r.AssignInUser ?? '')}</td>
+                        <td data-col-id="mobileNo">${escapeHtml(r.mobileNo ?? r.MobileNo ?? '')}</td>
+                        <td data-col-id="basicTrainingDate">${escapeHtml(formatDate(r.basicTrainingDate ?? r.BasicTrainingDate))}</td>
+                        <td data-col-id="presentAddress">${escapeHtml(r.presentAddress ?? r.PresentAddress ?? '')}</td>
+                        <td data-col-id="tradeLicense">${escapeHtml(r.tradeLicense ?? r.TradeLicense ?? '')}</td>
+                        <td data-col-id="nid">${escapeHtml(r.nid ?? r.NID ?? '')}</td>
+                        <td data-col-id="doctorType">${escapeHtml(r.doctorTypeName ?? r.DoctorTypeName ?? '')}</td>
+                        <td data-col-id="tfos">${escapeHtml(formatYesNo(r.isTFOS ?? r.IsTFOS))}</td>
+                        <td data-col-id="focalPersonName">${escapeHtml(r.focalPersonName ?? r.FocalPersonName ?? '')}</td>
+                        <td data-col-id="focalPersonMobile">${escapeHtml(r.focalPersonMobileNo ?? r.FocalPersonMobileNo ?? '')}</td>
+                        <td data-col-id="instituteNgoAddress">${escapeHtml(r.instituteNGOAddress ?? r.InstituteNGOAddress ?? '')}</td>
+                        <td data-col-id="instituteFocalPersonName">${escapeHtml(r.instituteFocalPersonName ?? r.InstituteFocalPersonName ?? '')}</td>
+                        <td data-col-id="instituteFocalPersonMobile">${escapeHtml(r.instituteFocalPersonMobileNo ?? r.InstituteFocalPersonMobileNo ?? '')}</td>
+                        <td data-col-id="gender">${escapeHtml(r.gender ?? r.Gender ?? '')}</td>
+                        <td data-col-id="dateOfBirth">${escapeHtml(formatDate(r.dateOfBirth ?? r.DateOfBirth))}</td>
+                        <td data-col-id="email">${escapeHtml(r.email ?? r.Email ?? '')}</td>
+                        <td data-col-id="maritalStatus">${escapeHtml(r.maritalStatus ?? r.MaritalStatus ?? '')}</td>
+                        <td data-col-id="academicQualification">${escapeHtml(r.academicQualificationName ?? r.AcademicQualificationName ?? '')}</td>
+                        <td data-col-id="professionalQualification">${escapeHtml(r.professionalQualificationName ?? r.ProfessionalQualificationName ?? '')}</td>
+                        <td data-col-id="officeDivision">${escapeHtml(r.divisionalOfficeName ?? r.DivisionalOfficeName ?? '')}</td>
+                        <td data-col-id="officeRegion">${escapeHtml(r.regionalOfficeName ?? r.RegionalOfficeName ?? '')}</td>
+                        <td data-col-id="officeArea">${escapeHtml(r.areaOfficeName ?? r.AreaOfficeName ?? '')}</td>
+                        <td data-col-id="geoDivision">${escapeHtml(r.divisionName ?? r.DivisionName ?? '')}</td>
+                        <td data-col-id="geoDistrict">${escapeHtml(r.districtName ?? r.DistrictName ?? '')}</td>
+                        <td data-col-id="geoThana">${escapeHtml(r.thanaName ?? r.ThanaName ?? '')}</td>
+                        <td data-col-id="userName">${escapeHtml(r.userName ?? r.UserName ?? '')}</td>
+                        <td data-col-id="geoUnion">${escapeHtml(r.unionName ?? r.UnionName ?? '')}</td>
+                        <td data-col-id="ucc">${escapeHtml(r.ucc ?? r.UCC ?? '')}</td>
+                        <td data-col-id="outlet">${escapeHtml(r.outlet ?? r.Outlet ?? '')}</td>
+                        <td data-col-id="wardMarket">${escapeHtml(r.wardOrMarket ?? r.WardOrMarket ?? '')}</td>
+                        <td data-col-id="latitude">${escapeHtml(r.latitude ?? r.Latitude ?? '')}</td>
+                        <td data-col-id="longitude">${escapeHtml(r.longitude ?? r.Longitude ?? '')}</td>
+                        <td data-col-id="approvalDate">${escapeHtml(formatDate(r.approvalDate ?? r.ApprovalDate))}</td>
+                        <td data-col-id="remark">${escapeHtml(r.remark ?? r.Remark ?? '')}</td>
+                        <td data-col-id="isActive">${statusBadge}</td>
+                        <td data-col-id="action" class="epg-action-cell">${editButtonHtml}</td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            // Re-apply order/visibility after new rows are rendered.
+            applyColumnOrder(g_columnOrder);
+            applyHiddenColumns();
+        }
+
+        function renderFooterPager(page, pageSize, total) {
+            const totalPages = calcTotalPages();
+
+            const from = total === 0 ? 0 : ((page - 1) * pageSize) + 1;
+            const to = total === 0 ? 0 : Math.min(page * pageSize, total);
+
+            $('#lblShowing').text(`Showing ${from}-${to} of ${total} providers`);
+            $('#lblPageInfo').text(`Page ${totalPages === 0 ? 0 : page} of ${totalPages}`);
+
+            // enable/disable arrows
+            $('#btnPrev').prop('disabled', page <= 1);
+            $('#btnNext').prop('disabled', page >= totalPages);
+        }
+
+        function calcTotalPages() {
+            if (g_total <= 0) return 0;
+            return Math.ceil(g_total / g_pageSize);
+        }
+
+        function renderEmpty(msg) {
+            hideTableLoading();
+            $('#tblProvider tbody').html('<tr><td colspan="' + getVisibleColumnCount() + '" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>');
+            g_total = 0;
+            renderFooterPager(1, 0, 0);
+        }
+
+        function loadUploadLookups() {
+            return $.get('@Url.Action("GetProviderUploadLookups", "Provider")')
+                .done(function (res) {
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) return;
+
+                    const data = res.data || res.Data || {};
+                    const programCodes = data.programCodes || data.ProgramCodes || [];
+                    const descriptionCodes = data.descriptionCodes || data.DescriptionCodes || [];
+
+                    g_programCodeSet = new Set(programCodes.map(function (c) { return String(c).trim().toLowerCase(); }));
+                    g_descriptionCodeSet = new Set(descriptionCodes.map(function (c) { return String(c).trim().toLowerCase(); }));
+
+                    if (g_uploadRows.length) {
+                        validateUploadRows();
+                        renderUploadTable();
+                    }
+                });
+        }
+
+        function resetUploadModal() {
+            g_uploadRows = [];
+            $('#fileProviderUpload').val('');
+            $('#uploadValidationSummary').text('');
+            g_existingMobileSet = new Set();
+            g_existingProviderCodeSet = new Set();
+            renderUploadTable();
+            $('#btnSaveProviderUpload').prop('disabled', true);
+        }
+
+        function validateUploadRows() {
+            let invalidCount = 0;
+            const mobileCounts = new Map();
+            const providerCodeCounts = new Map();
+            g_uploadRows.forEach(function (r) {
+                const mobile = getUploadValue(r, 'MobileNo').trim();
+                if (!mobile) return;
+                mobileCounts.set(mobile, (mobileCounts.get(mobile) || 0) + 1);
+            });
+
+            g_uploadRows.forEach(function (r) {
+                const code = getUploadValue(r, 'ProviderCode').trim();
+                if (!code) return;
+                providerCodeCounts.set(code, (providerCodeCounts.get(code) || 0) + 1);
+            });
+
+            g_uploadRows.forEach(function (r, i) {
+                const errors = [];
+                const programCode = getUploadValue(r, 'ProgramCode').trim();
+                const descriptionCode = getUploadValue(r, 'DescriptionCode').trim();
+                const mobile = getUploadValue(r, 'MobileNo').trim();
+                const providerCode = getUploadValue(r, 'ProviderCode').trim();
+
+                if (!programCode || !g_programCodeSet.has(programCode.toLowerCase()))
+                    errors.push('Invalid ProgramCode');
+
+                if (!descriptionCode || !g_descriptionCodeSet.has(descriptionCode.toLowerCase()))
+                    errors.push('Invalid DescriptionCode');
+
+                if (!/^\d{11}$/.test(mobile))
+                    errors.push('MobileNo must be 11 digits');
+                else if ((mobileCounts.get(mobile) || 0) > 1)
+                    errors.push('Duplicate MobileNo');
+                else if (g_existingMobileSet.has(mobile))
+                    errors.push('MobileNo already exists');
+
+                if (providerCode && (providerCodeCounts.get(providerCode) || 0) > 1)
+                    errors.push('Duplicate ProviderCode');
+                else if (providerCode && g_existingProviderCodeSet.has(providerCode))
+                    errors.push('ProviderCode already exists');
+
+                // Excel data starts from row 2 (row 1 is header)
+                r.__rowNo = i + 2;
+                r.__errors = errors;
+                if (errors.length) invalidCount += 1;
+            });
+
+            if (invalidCount > 0) {
+                const summary = buildRowErrorSummary(g_uploadRows, 5);
+                const lines = summary.lines.map(function (t) { return escapeHtml(t); }).join('<br>');
+                $('#uploadValidationSummary').html(
+                    escapeHtml(invalidCount + ' row(s) have validation errors. They are highlighted in red.') +
+                    (lines ? '<br>' + lines : '')
+                );
+            } else if (g_uploadRows.length > 0) {
+                $('#uploadValidationSummary').text('All rows are valid.');
+            } else {
+                $('#uploadValidationSummary').text('');
+            }
+        }
+
+        function canSaveUploadRows() {
+            return canSaveRows(g_uploadRows);
+        }
+
+        function canSaveRows(rows) {
+            return !(rows || []).some(function (r) { return r.__errors && r.__errors.length; });
+        }
+
+        function buildRowErrorSummary(rows, maxItems) {
+            const lines = [];
+            (rows || []).forEach(function (r, idx) {
+                if (!r.__errors || !r.__errors.length) return;
+                const rowNo = r.__rowNo || (idx + 2);
+                lines.push('Row ' + rowNo + ': ' + r.__errors.join(', '));
+            });
+
+            if (!lines.length) return { count: 0, lines: [] };
+
+            const shown = lines.slice(0, maxItems);
+            const extra = lines.length - shown.length;
+            if (extra > 0) shown.push('and ' + extra + ' more...');
+
+            return { count: lines.length, lines: shown };
+        }
+
+        function renderUploadTable() {
+            const tbody = $('#tblProviderUpload tbody');
+            tbody.empty();
+
+            if (!g_uploadRows.length) {
+                tbody.append('<tr><td colspan="29" class="text-center text-muted py-3">No data loaded.</td></tr>');
+                return;
+            }
+
+            g_uploadRows.forEach(function (r) {
+                const hasError = r.__errors && r.__errors.length;
+                const rowClass = hasError ? 'table-danger' : '';
+                const title = hasError ? r.__errors.join(', ') : '';
+                const tr = `
+                    <tr class="${rowClass}" title="${escapeHtml(title)}">
+                        <td>${escapeHtml(getUploadValue(r, 'ProgramCode'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'ProviderCode'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'ProviderName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'MobileNo'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'NID'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Email'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'DescriptionCode'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'BasicTrainingDate')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'DoctorType'))}</td>
+                        <td>${escapeHtml(formatYesNo(getUploadValue(r, 'IsTFOS')))}</td>
+                        <td>${escapeHtml(formatYesNo(getUploadValue(r, 'IsOGSB')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Gender'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'DateOfBirth')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'MaritalStatus'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'DateOfMarriage')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'PresentAddress'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'ThanaCode'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'UnionName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Outlet'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'WardOrMarket'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Remarks'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'TradeLicense'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'FocalPersonName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'FocalPersonMobileNo'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'LoginName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Latitude'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Longitude'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'UpdateDateTime')))}</td>
+                        <td>${escapeHtml(formatYesNo(getUploadValue(r, 'IsActive')))}</td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+        }
+
+        function resetUpdateModal() {
+            g_updateRows = [];
+            $('#fileProviderUpdate').val('');
+            $('#updateValidationSummary').text('');
+            renderUpdateTable();
+            $('#btnSaveProviderUpdate').prop('disabled', true);
+        }
+
+        function validateUpdateRows() {
+            let invalidCount = 0;
+
+            g_updateRows.forEach(function (r, i) {
+                const errors = [];
+                const providerCode = getUploadValue(r, 'ProviderCode').trim();
+                const programCode = getUploadValue(r, 'ProgramCode').trim();
+                if (!providerCode)
+                    errors.push('ProviderCode is required');
+                if (!programCode)
+                    errors.push('ProgramCode is required');
+
+                r.__rowNo = i + 2;
+                r.__errors = errors;
+                if (errors.length) invalidCount += 1;
+            });
+
+            if (invalidCount > 0) {
+                const summary = buildRowErrorSummary(g_updateRows, 5);
+                const lines = summary.lines.map(function (t) { return escapeHtml(t); }).join('<br>');
+                $('#updateValidationSummary').html(
+                    escapeHtml(invalidCount + ' row(s) have validation errors. They are highlighted in red.') +
+                    (lines ? '<br>' + lines : '')
+                );
+            } else if (g_updateRows.length > 0) {
+                $('#updateValidationSummary').text('All rows are valid.');
+            } else {
+                $('#updateValidationSummary').text('');
+            }
+        }
+
+        function renderUpdateTable() {
+            const tbody = $('#tblProviderUpdate tbody');
+            tbody.empty();
+
+            if (!g_updateRows.length) {
+                tbody.append('<tr><td colspan="29" class="text-center text-muted py-3">No data loaded.</td></tr>');
+                return;
+            }
+
+            g_updateRows.forEach(function (r) {
+                const hasError = r.__errors && r.__errors.length;
+                const rowClass = hasError ? 'table-danger' : '';
+                const title = hasError ? r.__errors.join(', ') : '';
+                const tr = `
+                    <tr class="${rowClass}" title="${escapeHtml(title)}">
+                        <td>${escapeHtml(getUploadValue(r, 'ProgramCode'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'ProviderCode'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'ProviderName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'MobileNo'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'NID'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Email'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'DescriptionCode'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'BasicTrainingDate')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'DoctorType'))}</td>
+                        <td>${escapeHtml(formatYesNo(getUploadValue(r, 'IsTFOS')))}</td>
+                        <td>${escapeHtml(formatYesNo(getUploadValue(r, 'IsOGSB')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Gender'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'DateOfBirth')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'MaritalStatus'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'DateOfMarriage')))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'PresentAddress'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'ThanaCode'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'UnionName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Outlet'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'WardOrMarket'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Remarks'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'TradeLicense'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'FocalPersonName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'FocalPersonMobileNo'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'LoginName'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Latitude'))}</td>
+                        <td>${escapeHtml(getUploadValue(r, 'Longitude'))}</td>
+                        <td>${escapeHtml(formatDate(getUploadValue(r, 'UpdateDateTime')))}</td>
+                        <td>${escapeHtml(formatYesNo(getUploadValue(r, 'IsActive')))}</td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+        }
+
+        function getUploadValue(row, key) {
+                if (!row) return '';
+            const lowerKey = key.charAt(0).toLowerCase() + key.slice(1);
+            return row[lowerKey] ?? row[key] ?? '';
+        }
+
+        // Column tools: build list, toggle show/hide, and drag-drop reorder in UI.
+        function initColumnTools() {
+            const $headerCells = $('#tblProvider thead th[data-col-id]');
+            g_columnDefaultOrder = $headerCells.map(function () {
+                return $(this).data('col-id');
+            }).get();
+            g_columnOrder = g_columnDefaultOrder.slice();
+            g_columnHidden = new Set();
+
+            buildColumnToolsList();
+            bindColumnToolsEvents();
+            initColumnSortable();
+        }
+
+        function buildColumnToolsList() {
+            const $list = $('#columnToolsList');
+            $list.empty();
+
+            g_columnOrder.forEach(function (colId) {
+                const $th = $('#tblProvider thead th[data-col-id="' + colId + '"]');
+                const label = $th.text().trim();
+                const checked = !g_columnHidden.has(colId);
+
+                const item = `
+                    <div class="epg-col-tools-item" data-col-id="${colId}">
+                        <i class="ri-drag-move-2-line epg-col-tools-handle"></i>
+                        <input class="form-check-input me-1 epg-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                        <span class="small">${escapeHtml(label)}</span>
+                    </div>`;
+                $list.append(item);
+            });
+
+            initColumnListSortable();
+        }
+
+        function bindColumnToolsEvents() {
+            $('#columnToolsList').on('change', '.epg-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) g_columnHidden.delete(colId);
+                else g_columnHidden.add(colId);
+                applyHiddenColumns();
+            });
+
+            $('#btnColumnReset').on('click', function () {
+                g_columnOrder = g_columnDefaultOrder.slice();
+                g_columnHidden = new Set();
+                applyColumnOrder(g_columnOrder);
+                applyHiddenColumns();
+                buildColumnToolsList();
+            });
+        }
+
+        function initColumnSortable() {
+            const headerRow = document.querySelector('#tblProvider thead tr');
+            if (!headerRow) return;
+
+            Sortable.create(headerRow, {
+                animation: 150,
+                draggable: 'th',
+                onEnd: function () {
+                    g_columnOrder = $('#tblProvider thead th[data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                    buildColumnToolsList();
+                }
+            });
+        }
+
+        function initColumnListSortable() {
+            const list = document.getElementById('columnToolsList');
+            if (!list) return;
+
+            Sortable.create(list, {
+                animation: 150,
+                handle: '.epg-col-tools-handle',
+                onEnd: function () {
+                    g_columnOrder = $('#columnToolsList [data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                }
+            });
+        }
+
+        function applyColumnOrder(order) {
+            if (!order || !order.length) return;
+
+            const $headerRow = $('#tblProvider thead tr');
+            order.forEach(function (colId) {
+                $headerRow.append($headerRow.find('th[data-col-id="' + colId + '"]'));
+            });
+
+            $('#tblProvider tbody tr').each(function () {
+                const $row = $(this);
+                order.forEach(function (colId) {
+                    $row.append($row.find('td[data-col-id="' + colId + '"]'));
+                });
+            });
+
+            updateStickyColumns();
+        }
+
+        function applyHiddenColumns() {
+            const allCols = $('#tblProvider thead th[data-col-id]').map(function () {
+                return $(this).data('col-id');
+            }).get();
+
+            allCols.forEach(function (colId) {
+                const show = !g_columnHidden.has(colId);
+                $('#tblProvider thead th[data-col-id="' + colId + '"]').toggle(show);
+                $('#tblProvider tbody td[data-col-id="' + colId + '"]').toggle(show);
+            });
+
+            updateStickyColumns();
+        }
+
+        function getVisibleColumnCount() {
+            return $('#tblProvider thead th[data-col-id]:visible').length || 1;
+        }
+
+        function editProvider(id) {
+            if (!id || parseInt(id, 10) <= 0) return;
+            window.location.href = '@Url.Action("ProviderMasterUpdate", "Provider")' + '?id=' + encodeURIComponent(id);
+        }
+
+        function showTableLoading() {
+            $('#tblProvider tbody').empty();
+            $('#providerBodyLoader').addClass('show');
+        }
+
+        function hideTableLoading() {
+            $('#providerBodyLoader').removeClass('show');
+        }
+
+        function updateStickyColumns() {
+            const $table = $('#tblProvider');
+            const $allCells = $table.find('thead th[data-col-id], tbody td[data-col-id]');
+            $allCells.removeClass('epg-sticky-col epg-sticky-col-last').css('left', '');
+
+            const $visibleHeaders = $table.find('thead th[data-col-id]:visible').slice(0, 5);
+            let leftOffset = 0;
+
+            $visibleHeaders.each(function (index) {
+                const $header = $(this);
+                const colId = $header.data('col-id');
+                const width = $header.outerWidth() || 0;
+                const isLastSticky = index === ($visibleHeaders.length - 1);
+                const $headerCell = $table.find('thead th[data-col-id="' + colId + '"]');
+                const $bodyCells = $table.find('tbody td[data-col-id="' + colId + '"]');
+
+                $headerCell.addClass('epg-sticky-col').css('left', leftOffset + 'px');
+                $bodyCells.addClass('epg-sticky-col').css('left', leftOffset + 'px');
+
+                if (isLastSticky) {
+                    $headerCell.addClass('epg-sticky-col-last');
+                    $bodyCells.addClass('epg-sticky-col-last');
+                }
+
+                leftOffset += width;
+            });
+        }
+
+        function formatDate(value) {
+            if (!value) return '';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return String(value);
+            return d.toLocaleDateString('en-GB');
+        }
+
+        function formatYesNo(value) {
+            if (value === true) return 'Yes';
+            if (value === false) return 'No';
+            return '';
+        }
+
+        function formatTrueFalse(value) {
+            if (value === true) return 'true';
+            if (value === false) return 'false';
+            if (value === 1 || value === '1') return 'true';
+            if (value === 0 || value === '0') return 'false';
+            if (typeof value === 'string') {
+                const v = value.trim().toLowerCase();
+                if (v === 'yes' || v === 'true') return 'true';
+                if (v === 'no' || v === 'false') return 'false';
+            }
+            return '';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function getResponseMessageHtml(res, fallbackText) {
+            const message = (res && (res.message || res.Message)) || fallbackText || '';
+            const errors = (res && (res.errors || res.Errors)) || [];
+            const safeMsg = escapeHtml(message);
+            if (!errors || !errors.length) return safeMsg;
+            const safeErrors = errors.map(function (e) { return escapeHtml(e); }).join('<br>');
+            return safeMsg + '<br>' + safeErrors;
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const $table = $('#tblProvider');
+            const visibleHeaders = $table.find('thead th[data-col-id]:visible');
+
+            if (!visibleHeaders.length) return;
+
+            const colIds = [];
+            const headers = [];
+            visibleHeaders.each(function () {
+                colIds.push($(this).data('col-id'));
+                headers.push($(this).text().trim());
+            });
+
+            $('#btnExportExcel').prop('disabled', true).text('Exporting...');
+
+            const payload = buildFilterPayload();
+            payload.pageNo = 1;
+            payload.pageSize = 10;
+            payload.isExport = true;
+            payload.searchText = g_currentFilter || null;
+
+            $.get('@Url.Action("GetList", "Provider")', payload, function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    alert((res && (res.message ?? res.Message)) || 'Failed to export data.');
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                const exportRows = data.items || data.Items || [];
+
+                const lines = [];
+                lines.push(headers.map(csvEscape).join(','));
+
+                exportRows.forEach(function (r, idx) {
+                    const cells = colIds.map(function (colId) {
+                        if (colId === 'sl') return csvEscape(idx + 1);
+                        return csvEscape(getExportValue(r, colId));
+                    });
+                    lines.push(cells.join(','));
+                });
+
+                const csv = lines.join('\r\n');
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
+                const url = URL.createObjectURL(blob);
+
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = fileName || 'ProviderMasterList.csv';
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+            })
+            .fail(function () {
+                alert('Failed to export data.');
+            })
+            .always(function () {
+                $('#btnExportExcel').prop('disabled', false).html('<i class="ri-file-excel-2-line me-1"></i> Excel');
+            });
+        }
+
+        function getExportValue(r, colId) {
+            switch (colId) {
+                case 'sl': return '';
+                case 'providerCode': return r.providerCode ?? r.ProviderCode ?? '';
+                case 'providerName': return r.providerName ?? r.ProviderName ?? '';
+                case 'basicTrainingDate': return formatDate(r.basicTrainingDate ?? r.BasicTrainingDate);
+                case 'programName': return r.programName ?? r.ProgramName ?? '';
+                case 'assignIn': return r.assignIn ?? r.AssignIn ?? '';
+                case 'assignInUser': return r.assignInUser ?? r.AssignInUser ?? '';
+                case 'mobileNo': return r.mobileNo ?? r.MobileNo ?? '';
+                case 'presentAddress': return r.presentAddress ?? r.PresentAddress ?? '';
+                case 'tradeLicense': return r.tradeLicense ?? r.TradeLicense ?? '';
+                case 'nid': return r.nid ?? r.NID ?? '';
+                case 'doctorType': return r.doctorTypeName ?? r.DoctorTypeName ?? '';
+                case 'tfos': return formatYesNo(r.isTFOS ?? r.IsTFOS);
+                case 'focalPersonName': return r.focalPersonName ?? r.FocalPersonName ?? '';
+                case 'focalPersonMobile': return r.focalPersonMobileNo ?? r.FocalPersonMobileNo ?? '';
+                case 'instituteNgoAddress': return r.instituteNGOAddress ?? r.InstituteNGOAddress ?? '';
+                case 'instituteFocalPersonName': return r.instituteFocalPersonName ?? r.InstituteFocalPersonName ?? '';
+                case 'instituteFocalPersonMobile': return r.instituteFocalPersonMobileNo ?? r.InstituteFocalPersonMobileNo ?? '';
+                case 'gender': return r.gender ?? r.Gender ?? '';
+                case 'dateOfBirth': return formatDate(r.dateOfBirth ?? r.DateOfBirth);
+                case 'email': return r.email ?? r.Email ?? '';
+                case 'maritalStatus': return r.maritalStatus ?? r.MaritalStatus ?? '';
+                case 'academicQualification': return r.academicQualificationName ?? r.AcademicQualificationName ?? '';
+                case 'professionalQualification': return r.professionalQualificationName ?? r.ProfessionalQualificationName ?? '';
+                case 'officeDivision': return r.divisionalOfficeName ?? r.DivisionalOfficeName ?? '';
+                case 'officeRegion': return r.regionalOfficeName ?? r.RegionalOfficeName ?? '';
+                case 'officeArea': return r.areaOfficeName ?? r.AreaOfficeName ?? '';
+                case 'geoDivision': return r.divisionName ?? r.DivisionName ?? '';
+                case 'geoDistrict': return r.districtName ?? r.DistrictName ?? '';
+                case 'geoThana': return r.thanaName ?? r.ThanaName ?? '';
+                case 'userName': return r.userName ?? r.UserName ?? '';
+                case 'geoUnion': return r.unionName ?? r.UnionName ?? '';
+                case 'ucc': return r.ucc ?? r.UCC ?? '';
+                case 'outlet': return r.outlet ?? r.Outlet ?? '';
+                case 'wardMarket': return r.wardOrMarket ?? r.WardOrMarket ?? '';
+                case 'latitude': return r.latitude ?? r.Latitude ?? '';
+                case 'longitude': return r.longitude ?? r.Longitude ?? '';
+                case 'approvalDate': return formatDate(r.approvalDate ?? r.ApprovalDate);
+                case 'remark': return r.remark ?? r.Remark ?? '';
+                case 'isActive': return formatTrueFalse(r.isActive ?? r.IsActive);
+                default: return '';
+            }
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

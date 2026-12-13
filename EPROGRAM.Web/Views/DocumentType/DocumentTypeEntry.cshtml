@@ -1,0 +1,298 @@
+@{
+    ViewBag.Title = "Document Type Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.DocumentTypeId as int? ?? 0;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card soft-3d shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Document Type</h5>
+                        <small class="text-muted">
+                            @(editId > 0 ? "Update existing document type." : "Create a new document type.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("DocumentTypeList", "DocumentType")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnDocumentTypeId" value="@editId" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtDocumentTypeName">
+                        Document Type Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="txtDocumentTypeName"
+                           class="form-control rounded-3"
+                           placeholder="e.g. Proposal, Agreement, Completion Report" />
+                    <small class="text-muted">This name will appear in reports and dropdowns.</small>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtDocumentTypeCode">
+                        Short Name
+                    </label>
+                    <input type="text"
+                           id="txtDocumentTypeCode"
+                           class="form-control rounded-3"
+                           maxlength="5"
+                           placeholder="Optional short code (e.g. PROP, AGREE)" />
+                </div>
+
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this document type.
+                            <span id="linkBadges" class="ms-2"></span>
+                        </p>
+                    </div>
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-2"></small>
+
+                <div class="d-flex justify-content-between gap-2 mt-4">
+                    <button type="button" class="btn btn-soft-secondary flex-fill rounded-3 border" id="btnReset">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-primary flex-fill rounded-3" id="btnSave">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let originalIsActive = true;
+        let hasProgram = false;
+        let hasActiveProgram = false;
+
+        $(function () {
+            const id = parseInt($('#hdnDocumentTypeId').val() || '0', 10);
+
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                loadDocumentType(id);
+            } else {
+                resetForm();
+            }
+
+            $('#btnReset').on('click', function () {
+                const id = parseInt($('#hdnDocumentTypeId').val() || '0', 10);
+                if (id > 0) loadDocumentType(id); else resetForm();
+            });
+
+            $('#chkIsActive').on('change', function () {
+                const id = parseInt($('#hdnDocumentTypeId').val() || '0', 10);
+                if (id > 0 && originalIsActive && !$(this).is(':checked') && hasActiveProgram) {
+                    blockDeactivate();
+                    $(this).prop('checked', true);
+                }
+            });
+
+            $('#btnSave').on('click', saveDocumentType);
+
+            $('#txtDocumentTypeCode').on('input', function () {
+                const val = $(this).val() || '';
+                if (val.length > 5) {
+                    $(this).val(val.substring(0, 5));
+                }
+            });
+        });
+
+        function resetForm() {
+            $('#txtDocumentTypeName').val('');
+            $('#txtDocumentTypeCode').val('');
+            $('#chkIsActive').prop('checked', true);
+            $('#entryMessage').text('');
+
+            originalIsActive = true;
+            hasProgram = false;
+            hasActiveProgram = false;
+            renderBadges();
+        }
+
+        function renderBadges() {
+            const $badge = $('#linkBadges');
+            const $help = $('#statusHelp');
+            $badge.empty(); $help.text('');
+
+            if (hasActiveProgram) {
+                $badge.append('<span class="badge bg-danger-subtle text-danger ms-1">Active programs linked</span>');
+                $help.text('Cannot inactivate: active programs exist under this document type.');
+            } else if (hasProgram) {
+                $badge.append('<span class="badge bg-warning-subtle text-warning ms-1">Programs linked (all inactive)</span>');
+                $help.text('You may inactivate; linked programs are inactive.');
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No programs linked</span>');
+                $help.text('You can toggle Active/Inactive freely.');
+            }
+        }
+
+        function loadDocumentType(id) {
+            $.get('@Url.Action("GetById", "DocumentType")', { id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Operation failed',
+                        text: res?.message || 'Failed to load data.',
+                        buttonsStyling: false,
+                        confirmButtonText: 'Close',
+                        customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                    });
+                    return;
+                }
+
+                const d = res.data;
+                $('#hdnDocumentTypeId').val(d.documentTypeId ?? d.DocumentTypeId ?? 0);
+                $('#txtDocumentTypeName').val(d.documentTypeName ?? d.DocumentTypeName ?? '');
+                $('#txtDocumentTypeCode').val(d.documentTypeCode ?? d.DocumentTypeCode ?? '');
+                const act = !!(d.isActive ?? d.IsActive);
+                $('#chkIsActive').prop('checked', act);
+
+                originalIsActive = act;
+                hasProgram = !!(d.hasProgram ?? d.HasProgram);
+                hasActiveProgram = !!(d.hasActiveProgram ?? d.HasActiveProgram);
+                renderBadges();
+            });
+        }
+
+        function blockDeactivate() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed',
+                text: 'Cannot inactivate this document type while active programs are linked.',
+                buttonsStyling: false,
+                confirmButtonText: 'Close',
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnDocumentTypeId').val() || '0', 10);
+            const name = ($('#txtDocumentTypeName').val() || '').trim();
+            const code = ($('#txtDocumentTypeCode').val() || '').trim();
+            const act = $('#chkIsActive').is(':checked');
+
+            if (!name) return { error: "Document Type Name is required." };
+            if (id > 0 && originalIsActive && !act && hasActiveProgram)
+                return { error: "Cannot inactivate because active programs are linked." };
+
+            return {
+                DocumentTypeId: id,
+                DocumentTypeName: name,
+                DocumentTypeCode: code,
+                IsActive: act
+            };
+        }
+
+        function saveDocumentType() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'error',
+                    iconColor: '#ef4444',
+                    title: 'Operation failed',
+                    text: payload.error,
+                    buttonsStyling: false,
+                    confirmButtonText: 'Close',
+                    customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                });
+                return;
+            }
+
+            const isUpdate = payload.DocumentTypeId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate ? "Do you want to update this document type?" : "Do you want to save this document type?",
+                showCancelButton: true,
+                cancelButtonText: "Cancel",
+                confirmButtonText: "Yes, Save",
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: isUpdate ? "Updating." : "Saving.",
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "DocumentType")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: "success",
+                                iconColor: "#22c55e",
+                                title: isUpdate ? "Updated" : "Saved",
+                                text: res.message || (isUpdate ? "Document type updated successfully." : "Document type created successfully."),
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                            }).then(() => {
+                                window.location.href = '@Url.Action("DocumentTypeList", "DocumentType")';
+                            });
+                        } else {
+                            Swal.fire({
+                                icon: "error",
+                                iconColor: "#ef4444",
+                                title: "Operation failed",
+                                text: (res && res.message) || "Validation failed.",
+                                buttonsStyling: false,
+                                confirmButtonText: "Close",
+                                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: "error",
+                            iconColor: "#ef4444",
+                            title: "Operation failed",
+                            text: "Server error. Please try again later.",
+                            buttonsStyling: false,
+                            confirmButtonText: "Close",
+                            customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+                        });
+                    }
+                });
+            });
+        }
+    </script>
+}

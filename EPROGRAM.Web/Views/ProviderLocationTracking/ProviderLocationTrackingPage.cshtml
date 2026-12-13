@@ -1,0 +1,1315 @@
+@{
+    ViewBag.Title = "Provider Location Tracking";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <!-- Leaflet & MarkerCluster CSS -->
+    <link rel="stylesheet" href="~/assets/libs/leaflet/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.css" />
+    <link rel="stylesheet" href="https://unpkg.com/leaflet.markercluster@1.5.3/dist/MarkerCluster.Default.css" />
+
+    <style>
+        :root {
+            color-scheme: light;
+            --surface-1: #ffffff;
+            --plane: #f4f5f7;
+            --ink-1: #101317;
+            --ink-2: #4d545e;
+            --ink-3: #818893;
+            --line: #e3e6ea;
+            --line-strong: #cdd2d9;
+            --focus: #2a78d6;
+
+            --blue-star: #2a78d6;
+            --green-star: #12a06f;
+            --pink-star: #ef7fb0;
+            --rose-star: #a81c34;
+        }
+
+        .plt-app {
+            width: 100%;
+            margin: 0 auto;
+            padding: 8px 0;
+            font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+            color: var(--ink-1);
+        }
+
+        .plt-card {
+            background: var(--surface-1);
+            border: 1px solid var(--line);
+            border-radius: 12px;
+            box-shadow: 0 2px 12px rgba(0,0,0,0.04);
+            overflow: hidden;
+        }
+
+        /* ---------- Header ---------- */
+        .plt-head {
+            display: flex;
+            align-items: flex-start;
+            justify-content: space-between;
+            gap: 16px;
+            padding: 16px 18px;
+            border-bottom: 1px solid var(--line);
+        }
+
+        .plt-head h1 {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 650;
+            letter-spacing: -0.01em;
+            color: var(--ink-1);
+        }
+
+        .plt-head p {
+            margin: 3px 0 0;
+            font-size: 12.5px;
+            color: var(--ink-2);
+        }
+
+        .plt-head-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+
+        .btn-plt {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            height: 32px;
+            padding: 0 12px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--ink-2);
+            white-space: nowrap;
+            transition: all 0.12s ease;
+        }
+
+        .btn-plt:hover {
+            background: #f7f8fa;
+            color: var(--ink-1);
+        }
+
+        .btn-plt:active {
+            transform: translateY(0.5px);
+        }
+
+        .btn-plt svg {
+            width: 14px;
+            height: 14px;
+            stroke: currentColor;
+            fill: none;
+            stroke-width: 1.7;
+        }
+
+        .btn-plt-primary {
+            background: var(--ink-1);
+            border-color: var(--ink-1);
+            color: #ffffff;
+        }
+
+        .btn-plt-primary:hover {
+            background: #26303c;
+            color: #ffffff;
+        }
+
+        /* ---------- Filters ---------- */
+        .plt-filters {
+            padding: 14px 18px;
+            border-bottom: 1px solid var(--line);
+            background: #fbfcfd;
+        }
+
+        .plt-frow {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 14px;
+            align-items: flex-end;
+        }
+
+        .plt-field {
+            display: flex;
+            flex-direction: column;
+            gap: 5px;
+            min-width: 0;
+        }
+
+        .plt-field > label {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+            color: var(--ink-3);
+        }
+
+        .plt-field select, .plt-field input {
+            height: 34px;
+            min-width: 186px;
+            padding: 0 30px 0 10px;
+            background: var(--surface-1);
+            border: 1px solid var(--line-strong);
+            border-radius: 8px;
+            appearance: none;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='12' height='12' viewBox='0 0 12 12'><path d='M2.5 4.5 6 8l3.5-3.5' fill='none' stroke='%23818893' stroke-width='1.5' stroke-linecap='round' stroke-linejoin='round'/></svg>");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            font-size: 13px;
+            color: var(--ink-1);
+        }
+
+        .plt-field select:disabled {
+            background-color: #f2f4f6;
+            color: var(--ink-3);
+            cursor: not-allowed;
+        }
+
+        .plt-field input[type=search] {
+            min-width: 250px;
+            padding: 0 10px 0 32px;
+            background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 16 16'><circle cx='7' cy='7' r='4.6' fill='none' stroke='%23818893' stroke-width='1.6'/><path d='M10.5 10.5 14 14' stroke='%23818893' stroke-width='1.6' stroke-linecap='round'/></svg>");
+            background-position: left 10px center;
+        }
+
+        .plt-cascade {
+            display: flex;
+            align-items: flex-end;
+            gap: 8px;
+        }
+
+        .plt-cascade .sep {
+            height: 34px;
+            display: flex;
+            align-items: center;
+            color: var(--line-strong);
+            font-size: 15px;
+            user-select: none;
+        }
+
+        .plt-spacer {
+            flex: 1 1 20px;
+        }
+
+        /* ---------- Programs Chips ---------- */
+        .plt-programs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            padding: 12px 18px;
+            border-bottom: 1px solid var(--line);
+            align-items: center;
+            background: var(--surface-1);
+        }
+
+        .plt-programs .plabel {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+            color: var(--ink-3);
+            margin-right: 2px;
+        }
+
+        .plt-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 9px;
+            height: 34px;
+            padding: 0 12px 0 10px;
+            border: 1px solid var(--line-strong);
+            border-radius: 999px;
+            background: var(--surface-1);
+            cursor: pointer;
+            user-select: none;
+            transition: background 0.12s, border-color 0.12s, opacity 0.12s;
+        }
+
+        .plt-chip:hover {
+            background: #f7f8fa;
+        }
+
+        .plt-chip input {
+            position: absolute;
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .plt-chip .tick {
+            width: 16px;
+            height: 16px;
+            border: 1.5px solid var(--line-strong);
+            border-radius: 5px;
+            flex: none;
+            display: grid;
+            place-items: center;
+            background: var(--surface-1);
+        }
+
+        .plt-chip .tick svg {
+            width: 11px;
+            height: 11px;
+            stroke: #fff;
+            stroke-width: 2.4;
+            fill: none;
+            opacity: 0;
+        }
+
+        .plt-chip[data-on="1"] {
+            border-color: var(--pc);
+            background: color-mix(in srgb, var(--pc) 8%, #ffffff);
+        }
+
+        .plt-chip[data-on="1"] .tick {
+            background: var(--pc);
+            border-color: var(--pc);
+        }
+
+        .plt-chip[data-on="1"] .tick svg {
+            opacity: 1;
+        }
+
+        .plt-chip[data-on="0"] {
+            opacity: 0.62;
+        }
+
+        .plt-chip .nm {
+            font-weight: 550;
+            font-size: 13px;
+        }
+
+        .plt-chip .ct {
+            font-size: 12px;
+            color: var(--ink-2);
+            font-variant-numeric: tabular-nums;
+        }
+
+        /* Glyphs */
+        .glyph {
+            width: 12px;
+            height: 12px;
+            flex: none;
+            background: var(--pc);
+        }
+
+        .glyph.circle { border-radius: 50%; }
+        .glyph.ring { border-radius: 50%; background: none; border: 3.5px solid var(--pc); }
+        .glyph.square { border-radius: 2px; }
+        .glyph.diamond { border-radius: 2px; transform: rotate(45deg) scale(0.86); }
+
+        /* ---------- KPI row ---------- */
+        .plt-kpis {
+            display: grid;
+            grid-template-columns: 1.25fr repeat(4, 1fr);
+            gap: 1px;
+            background: var(--line);
+            border-bottom: 1px solid var(--line);
+        }
+
+        .plt-kpi {
+            background: var(--surface-1);
+            padding: 12px 18px;
+            min-width: 0;
+        }
+
+        .plt-kpi .k {
+            font-size: 11px;
+            font-weight: 600;
+            letter-spacing: 0.045em;
+            text-transform: uppercase;
+            color: var(--ink-3);
+            display: flex;
+            align-items: center;
+            gap: 7px;
+        }
+
+        .plt-kpi .v {
+            font-size: 26px;
+            font-weight: 640;
+            letter-spacing: -0.02em;
+            margin-top: 3px;
+            line-height: 1.1;
+            color: var(--ink-1);
+        }
+
+        .plt-kpi .s {
+            font-size: 11.5px;
+            color: var(--ink-3);
+            margin-top: 1px;
+        }
+
+        .plt-kpi.off {
+            opacity: 0.42;
+        }
+
+        .plt-kpi.total .v {
+            font-variant-numeric: proportional-nums;
+        }
+
+        /* ---------- Body: Map + List ---------- */
+        .plt-body {
+            display: grid;
+            grid-template-columns: minmax(0, 1fr) 356px;
+            height: min(66vh, 660px);
+            min-height: 460px;
+            overflow: hidden;
+        }
+
+        #map {
+            height: 100%;
+            width: 100%;
+            background: #e8eaed;
+            border-bottom-left-radius: 12px;
+        }
+
+        .plt-panel {
+            border-left: 1px solid var(--line);
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+            min-height: 0;
+            background: var(--surface-1);
+            border-bottom-right-radius: 12px;
+            overflow: hidden;
+        }
+
+        .plt-panel-head {
+            padding: 11px 14px;
+            border-bottom: 1px solid var(--line);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 10px;
+        }
+
+        .plt-panel-head .t {
+            font-size: 12.5px;
+            font-weight: 620;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .plt-panel-head .t span {
+            color: var(--ink-3);
+            font-weight: 500;
+        }
+
+        .plt-switch {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 11.5px;
+            color: var(--ink-2);
+            cursor: pointer;
+            user-select: none;
+            white-space: nowrap;
+            flex: none;
+        }
+
+        .plt-switch input {
+            position: absolute;
+            opacity: 0;
+        }
+
+        .plt-switch .tr {
+            width: 28px;
+            height: 16px;
+            border-radius: 999px;
+            background: var(--line-strong);
+            position: relative;
+            transition: background 0.15s;
+        }
+
+        .plt-switch .tr::after {
+            content: "";
+            position: absolute;
+            top: 2px;
+            left: 2px;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            background: #ffffff;
+            transition: transform 0.15s;
+        }
+
+        .plt-switch input:checked + .tr {
+            background: var(--ink-1);
+        }
+
+        .plt-switch input:checked + .tr::after {
+            transform: translateX(12px);
+        }
+
+        .plt-list {
+            overflow-y: auto;
+            flex: 1 1 auto;
+            min-height: 0;
+            overscroll-behavior: contain;
+        }
+
+        .plt-row {
+            display: flex;
+            gap: 10px;
+            padding: 10px 14px;
+            border-bottom: 1px solid var(--line);
+            cursor: pointer;
+            align-items: flex-start;
+        }
+
+        .plt-row:hover, .plt-row.hot {
+            background: #f5f8fc;
+        }
+
+        .plt-row .g {
+            margin-top: 3px;
+        }
+
+        .plt-row .m {
+            min-width: 0;
+            flex: 1;
+        }
+
+        .plt-row .n {
+            font-weight: 600;
+            font-size: 13px;
+            letter-spacing: -0.005em;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .plt-row .d {
+            font-size: 11.5px;
+            color: var(--ink-2);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .plt-row .d b {
+            font-weight: 600;
+            color: var(--ink-2);
+            font-variant-numeric: tabular-nums;
+        }
+
+        .plt-row .geo {
+            font-size: 11px;
+            color: var(--ink-3);
+            margin-top: 2px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .plt-more {
+            padding: 11px;
+            text-align: center;
+        }
+
+        .plt-empty {
+            padding: 34px 20px;
+            text-align: center;
+            color: var(--ink-3);
+            font-size: 13px;
+        }
+
+        /* ---------- Map Bits & Cluster Donuts ---------- */
+        .pin {
+            display: block;
+        }
+
+        .pin i {
+            display: block;
+            width: 12px;
+            height: 12px;
+            box-shadow: 0 0 0 2px #ffffff, 0 1px 2px rgba(0,0,0,0.35);
+        }
+
+        .pin i.circle { border-radius: 50%; }
+        .pin i.ring { border-radius: 50%; border: 3.5px solid var(--green-star, #12a06f); background: #ffffff; box-shadow: 0 0 0 1.5px #ffffff, 0 1px 3px rgba(0,0,0,0.35); }
+        .pin i.square { border-radius: 2px; }
+        .pin i.diamond { border-radius: 2px; transform: rotate(45deg) scale(0.84); }
+
+        .pin.sel i {
+            width: 18px;
+            height: 18px;
+            box-shadow: 0 0 0 3px #ffffff, 0 0 0 5px var(--ink-1), 0 2px 5px rgba(0,0,0,0.4);
+        }
+
+        .cl {
+            background: #ffffff;
+            border-radius: 50%;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+            display: grid;
+            place-items: center;
+        }
+
+        .cl .in {
+            background: #ffffff;
+            border-radius: 50%;
+            display: grid;
+            place-items: center;
+            font-weight: 650;
+            font-variant-numeric: tabular-nums;
+            color: var(--ink-1);
+        }
+
+        .leaflet-popup-content-wrapper {
+            border-radius: 10px;
+            box-shadow: 0 6px 24px rgba(0,0,0,0.18);
+        }
+
+        .leaflet-popup-content {
+            margin: 12px 14px;
+            font: 13px/1.5 system-ui, -apple-system, "Segoe UI", sans-serif;
+            min-width: 212px;
+        }
+
+        .pop-h {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            margin-bottom: 8px;
+        }
+
+        .pop-h b {
+            font-size: 14px;
+            letter-spacing: -0.01em;
+        }
+
+        .pop dl {
+            display: grid;
+            grid-template-columns: auto 1fr;
+            gap: 3px 12px;
+            margin: 0;
+        }
+
+        .pop dt {
+            color: var(--ink-3);
+            font-size: 11.5px;
+        }
+
+        .pop dd {
+            margin: 0;
+            font-size: 12.5px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .pop .geo {
+            margin-top: 8px;
+            padding-top: 8px;
+            border-top: 1px solid var(--line);
+            font-size: 11.5px;
+            color: var(--ink-2);
+        }
+
+        .legend {
+            background: rgba(255, 255, 255, 0.95);
+            padding: 9px 11px;
+            border-radius: 99px;
+            box-shadow: 0 1px 6px rgba(0,0,0,0.2);
+            font-size: 12px;
+            line-height: 1.9;
+        }
+
+        .legend .lt {
+            font-size: 10.5px;
+            font-weight: 650;
+            letter-spacing: 0.05em;
+            text-transform: uppercase;
+            color: var(--ink-3);
+            margin-bottom: 3px;
+        }
+
+        .legend .li {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        @@media (max-width: 1080px) {
+            .plt-body {
+                grid-template-columns: 1fr;
+                height: auto;
+            }
+            #map {
+                height: 440px;
+            }
+            .plt-panel {
+                border-left: 0;
+                border-top: 1px solid var(--line);
+                height: 380px;
+            }
+            .plt-kpis {
+                grid-template-columns: repeat(2, 1fr);
+            }
+        }
+    </style>
+}
+
+<div class="plt-app my-2">
+    <div class="plt-card">
+        <!-- Header -->
+        <div class="plt-head">
+            <div>
+                <h1>Provider Location Tracking</h1>
+                <p>Filter by network and by Division — District — Thana to see provider locations on the map.</p>
+            </div>
+            <div class="plt-head-actions">
+                <button type="button" class="btn-plt" id="export">
+                    <svg viewBox="0 0 16 16"><path d="M8 2v8m0 0 3-3m-3 3L5 7M2.5 12.5h11"/></svg> Export CSV
+                </button>
+                <button type="button" class="btn-plt" id="reset">
+                    <svg viewBox="0 0 16 16"><path d="M13 8a5 5 0 1 1-1.6-3.7M13 2.5V6H9.5"/></svg> Reset
+                </button>
+            </div>
+        </div>
+
+        <!-- Filters Row -->
+        <div class="plt-filters">
+            <div class="plt-frow">
+                <div class="plt-cascade">
+                    <div class="plt-field">
+                        <label for="fDiv">Division</label>
+                        <select id="fDiv"><option value="">All divisions</option></select>
+                    </div>
+                    <div class="sep">—</div>
+                    <div class="plt-field">
+                        <label for="fDis">District</label>
+                        <select id="fDis" disabled><option value="">All districts</option></select>
+                    </div>
+                    <div class="sep">—</div>
+                    <div class="plt-field">
+                        <label for="fTha">Thana / Upazila</label>
+                        <select id="fTha" disabled><option value="">All thanas</option></select>
+                    </div>
+                </div>
+
+                <div class="plt-field">
+                    <label for="fQ">Search</label>
+                    <input id="fQ" type="search" placeholder="Name, provider code or mobile…" autocomplete="off" />
+                </div>
+
+                <div class="plt-spacer"></div>
+
+                <div class="plt-field">
+                    <label>&nbsp;</label>
+                    <button type="button" class="btn-plt btn-plt-primary" id="zoomFit">
+                        <svg viewBox="0 0 16 16"><path d="M2.5 6V2.5H6M10 2.5h3.5V6M13.5 10v3.5H10M6 13.5H2.5V10"/></svg> Zoom to results
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Program Chips Toggles -->
+        <div class="plt-programs" id="chips">
+            <span class="plabel">Networks</span>
+            <!-- Dynamic Program Chips load here -->
+        </div>
+
+        <!-- KPI Summary Bar -->
+        <div class="plt-kpis" id="kpis">
+            <!-- Dynamic KPI Cards load here -->
+        </div>
+
+        <!-- Body: Map + Sidebar Panel -->
+        <div class="plt-body">
+            <div id="map"></div>
+            <div class="plt-panel">
+                <div class="plt-panel-head">
+                    <div class="t" id="listTitle">Loading providers...</div>
+                    <label class="plt-switch">
+                        <input type="checkbox" id="inView" />
+                        <span class="tr"></span> In map view
+                    </label>
+                </div>
+                <div class="plt-list" id="list">
+                    <!-- Dynamic Provider list rows -->
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/leaflet/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+    <script src="https://unpkg.com/leaflet.markercluster@1.5.3/dist/leaflet.markercluster.js"></script>
+
+    <script>
+        let map;
+        let cluster;
+        let DATA = [];
+        let filtered = [];
+        let markers = {};
+        let PROGRAMS = [];
+        let GEO = {};
+
+        // Default exact design palette matching Provider-Tracking-Map.html
+        const DEFAULT_PROGRAMS = [
+            { id: 1, name: 'Blue Star', color: '#2a78d6', shape: 'circle' },
+            { id: 2, name: 'Green Star', color: '#12a06f', shape: 'ring' },
+            { id: 3, name: 'Pink Star', color: '#ef7fb0', shape: 'square' },
+            { id: 4, name: 'Rose Star', color: '#a81c34', shape: 'diamond' }
+        ];
+
+        const state = {
+            on: new Set(),
+            div: '',
+            dis: '',
+            th: '',
+            q: '',
+            inView: false,
+            shown: 150,
+            selected: null
+        };
+
+        $(function () {
+            initMap();
+            loadProgramDropdown();
+        });
+
+        function initMap() {
+            map = L.map('map', { zoomControl: false }).setView([23.685, 90.3563], 7);
+            L.control.zoom({ position: 'topright' }).addTo(map);
+
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 18,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            cluster = L.markerClusterGroup({
+                chunkedLoading: true,
+                maxClusterRadius: 52,
+                spiderfyOnMaxZoom: true,
+                showCoverageOnHover: false,
+                disableClusteringAtZoom: 14,
+                iconCreateFunction(c) {
+                    const n = c.getChildCount();
+                    const mix = {};
+                    PROGRAMS.forEach(p => mix[p.id] = 0);
+                    c.getAllChildMarkers().forEach(m => {
+                        if (m.options && m.options.pv) {
+                            const prgId = m.options.pv.program;
+                            if (mix[prgId] !== undefined) mix[prgId]++;
+                        }
+                    });
+
+                    let acc = 0;
+                    const stops = [];
+                    PROGRAMS.forEach(p => {
+                        const f = mix[p.id] / n;
+                        if (f > 0) {
+                            stops.push(`${p.color} ${(acc * 100).toFixed(2)}% ${((acc + f) * 100).toFixed(2)}%`);
+                            acc += f;
+                        }
+                    });
+
+                    const size = n < 25 ? 38 : n < 120 ? 46 : n < 600 ? 54 : 62;
+                    const ring = Math.max(5, size * 0.16);
+
+                    return L.divIcon({
+                        className: '',
+                        iconSize: [size, size],
+                        html: `<div class="cl" style="width:${size}px;height:${size}px;background:conic-gradient(${stops.join(',')})">
+                                <div class="in" style="width:${size - ring * 2}px;height:${size - ring * 2}px;font-size:${n > 999 ? 12 : 13}px">${n >= 1000 ? (n / 1000).toFixed(1) + 'k' : n}</div>
+                              </div>`
+                    });
+                }
+            }).addTo(map);
+
+            setupEventListeners();
+        }
+
+        function getProgramStyleByName(programName, idx) {
+            const nameLower = (programName || '').toLowerCase();
+            if (nameLower.includes('blue')) return { color: '#2a78d6', shape: 'circle' };
+            if (nameLower.includes('green')) return { color: '#12a06f', shape: 'ring' };
+            if (nameLower.includes('pink')) return { color: '#ef7fb0', shape: 'square' };
+            if (nameLower.includes('rose')) return { color: '#a81c34', shape: 'diamond' };
+            return DEFAULT_PROGRAMS[idx % DEFAULT_PROGRAMS.length];
+        }
+
+        function loadProgramDropdown() {
+            $.get('@Url.Action("GetProgramDropdown", "ProviderLocationTracking")', function (res) {
+                if (res && res.success && res.data && res.data.length) {
+                    const list = res.data || [];
+                    PROGRAMS = list.map((p, idx) => {
+                        const name = p.programName || p.ProgramName || 'Program';
+                        const style = getProgramStyleByName(name, idx);
+                        return {
+                            id: p.programId || p.ProgramId,
+                            name: name,
+                            color: style.color,
+                            shape: style.shape
+                        };
+                    });
+                } else {
+                    PROGRAMS = DEFAULT_PROGRAMS;
+                }
+
+                state.on = new Set(PROGRAMS.map(p => p.id));
+                renderProgramChips();
+                renderLegend();
+                loadTrackingData();
+            }).fail(function () {
+                PROGRAMS = DEFAULT_PROGRAMS;
+                state.on = new Set(PROGRAMS.map(p => p.id));
+                renderProgramChips();
+                renderLegend();
+                loadTrackingData();
+            });
+        }
+
+        function loadTrackingData() {
+            const programIdsStr = Array.from(state.on).join(',');
+
+            $.get('@Url.Action("GetTracking", "ProviderLocationTracking")', { programIds: programIdsStr }, function (res) {
+                if (res && res.success) {
+                    const rawData = res.data || [];
+                    processTrackingData(rawData);
+                } else {
+                    showError(res?.message || 'Failed to load tracking data.');
+                }
+            }).fail(function () {
+                showError('Server error while loading tracking data.');
+            });
+        }
+
+        function processTrackingData(rawData) {
+            DATA = [];
+            GEO = {};
+            markers = {};
+            cluster.clearLayers();
+
+            rawData.forEach((item, index) => {
+                const lat = parseFloat(item.latValue ?? item.LatValue);
+                const lng = parseFloat(item.longValue ?? item.LongValue);
+                if (isNaN(lat) || isNaN(lng) || (lat === 0 && lng === 0)) return;
+
+                const divName = (item.divisionName ?? item.DivisionName ?? 'Unassigned').trim();
+                const disName = (item.districtName ?? item.DistrictName ?? 'Unassigned').trim();
+                const thName = (item.thanaName ?? item.ThanaName ?? 'Unassigned').trim();
+                const prgId = item.programId ?? item.ProgramId ?? (PROGRAMS[0]?.id || 1);
+
+                const record = {
+                    id: index,
+                    trackingId: item.trackingId ?? item.TrackingId,
+                    providerId: item.providerId ?? item.ProviderId,
+                    name: item.providerName ?? item.ProviderName ?? 'Unknown Provider',
+                    code: item.providerCode ?? item.ProviderCode ?? 'N/A',
+                    mobile: item.mobileNo ?? item.MobileNo ?? 'N/A',
+                    address: item.addressName ?? item.AddressName ?? '',
+                    program: prgId,
+                    programName: item.programName ?? item.ProgramName ?? 'Program',
+                    div: divName,
+                    dis: disName,
+                    th: thName,
+                    lat: lat,
+                    lng: lng
+                };
+
+                DATA.push(record);
+
+                // Build GEO Hierarchy
+                if (divName && divName !== 'Unassigned') {
+                    if (!GEO[divName]) GEO[divName] = {};
+                    if (disName && disName !== 'Unassigned') {
+                        if (!GEO[divName][disName]) GEO[divName][disName] = [];
+                        if (thName && thName !== 'Unassigned' && !GEO[divName][disName].includes(thName)) {
+                            GEO[divName][disName].push(thName);
+                        }
+                    }
+                }
+
+                // Build Pin Marker
+                const prgObj = PROGRAMS.find(p => p.id === prgId) || PROGRAMS[0];
+                const marker = L.marker([lat, lng], {
+                    icon: getSingleIcon(prgObj, false),
+                    title: record.name,
+                    pv: record
+                });
+
+                marker.bindPopup(`
+                    <div class="pop">
+                        <div class="pop-h">
+                            <span class="glyph ${prgObj.shape}" style="--pc:${prgObj.color}"></span>
+                            <b>${escapeHtml(record.name)}</b>
+                        </div>
+                        <dl>
+                            <dt>Code</dt><dd><b>${escapeHtml(record.code)}</b></dd>
+                            <dt>Network</dt><dd>${escapeHtml(record.programName)}</dd>
+                            <dt>Mobile</dt><dd>${escapeHtml(record.mobile)}</dd>
+                        </dl>
+                        <div class="geo">${escapeHtml(record.address || 'N/A')} • ${escapeHtml(record.th)}, ${escapeHtml(record.dis)}</div>
+                    </div>
+                `);
+
+                marker.on('click', () => selectProvider(record.id, false));
+                markers[record.id] = marker;
+            });
+
+            populateGeoSelects();
+            applyFilters(true);
+        }
+
+        function getSingleIcon(p, sel) {
+            const isRing = (p.shape === 'ring');
+            const size = sel ? 18 : 14;
+            const borderW = sel ? 4.5 : 3.5;
+            const bgStyle = isRing 
+                ? `background:#ffffff; border: ${borderW}px solid ${p.color}; box-shadow: 0 0 0 1.5px #ffffff, 0 2px 4px rgba(0,0,0,0.35);` 
+                : `background:${p.color}; box-shadow: 0 0 0 2px #ffffff, 0 2px 4px rgba(0,0,0,0.35);`;
+
+            const anchor = size / 2;
+
+            return L.divIcon({
+                className: '',
+                html: `<span class="pin${sel ? ' sel' : ''}"><i class="${p.shape}" style="${bgStyle}"></i></span>`,
+                iconSize: [size, size],
+                iconAnchor: [anchor, anchor],
+                popupAnchor: [0, -anchor]
+            });
+        }
+
+        function renderLegend() {
+            L.control({ position: 'bottomright' }).onAdd = null;
+            const legend = L.control({ position: 'bottomright' });
+            legend.onAdd = () => {
+                const el = L.DomUtil.create('div', 'legend');
+                el.innerHTML = `<div class="lt">Networks</div>` + PROGRAMS.map(p =>
+                    `<div class="li"><span class="glyph ${p.shape}" style="--pc:${p.color}"></span>${escapeHtml(p.name)}</div>`
+                ).join('');
+                return el;
+            };
+            legend.addTo(map);
+        }
+
+        function populateGeoSelects() {
+            const $dDiv = $('#fDiv');
+            $dDiv.html('<option value="">All divisions</option>');
+            Object.keys(GEO).sort().forEach(div => {
+                $dDiv.append(`<option value="${escapeHtml(div)}">${escapeHtml(div)}</option>`);
+            });
+
+            $('#fDis').html('<option value="">All districts</option>').prop('disabled', true);
+            $('#fTha').html('<option value="">All thanas</option>').prop('disabled', true);
+        }
+
+        function renderProgramChips() {
+            const $chips = $('#chips');
+            $chips.find('.plt-chip').remove();
+
+            PROGRAMS.forEach(p => {
+                const $label = $(`
+                    <label class="plt-chip" data-on="1" data-p="${p.id}" style="--pc:${p.color};">
+                        <input type="checkbox" checked />
+                        <span class="tick"><svg viewBox="0 0 12 12"><path d="M2.5 6.2 4.8 8.5 9.5 3.6"/></svg></span>
+                        <span class="glyph ${p.shape}"></span>
+                        <span class="nm">${escapeHtml(p.name)}</span>
+                        <span class="ct" data-ct="${p.id}">0</span>
+                    </label>
+                `);
+
+                $label.find('input').on('change', function () {
+                    const isChecked = $(this).is(':checked');
+                    if (isChecked) state.on.add(p.id);
+                    else state.on.delete(p.id);
+
+                    $label.attr('data-on', isChecked ? '1' : '0');
+                    applyFilters(false);
+                });
+
+                $chips.append($label);
+            });
+        }
+
+        function applyFilters(fit = false) {
+            const q = state.q.toLowerCase();
+
+            filtered = DATA.filter(d =>
+                state.on.has(d.program) &&
+                (!state.div || d.div === state.div) &&
+                (!state.dis || d.dis === state.dis) &&
+                (!state.th || d.th === state.th) &&
+                (!q || d.name.toLowerCase().includes(q) || d.code.toLowerCase().includes(q) || d.mobile.includes(q))
+            );
+
+            cluster.clearLayers();
+            const layersToAdd = filtered.map(d => markers[d.id]).filter(Boolean);
+            cluster.addLayers(layersToAdd);
+
+            state.shown = 150;
+            renderKpis();
+            renderList();
+
+            if (fit && filtered.length) {
+                fitToResults();
+            } else if (!filtered.length) {
+                map.setView([23.685, 90.3563], 7);
+            }
+        }
+
+        function fitToResults() {
+            if (!filtered.length) return;
+            const bounds = L.latLngBounds(filtered.map(d => [d.lat, d.lng]));
+            map.fitBounds(bounds, { padding: [40, 40], maxZoom: 13 });
+        }
+
+        function renderKpis() {
+            const $kpis = $('#kpis');
+            $kpis.empty();
+
+            const totalCount = DATA.length;
+            const filteredCount = filtered.length;
+            const scope = state.th || state.dis || state.div;
+            const scopeStr = scope ? `in ${escapeHtml(scope)} • ` : '';
+
+            $kpis.append(`
+                <div class="plt-kpi total">
+                    <div class="k">Providers Shown</div>
+                    <div class="v">${filteredCount.toLocaleString()}</div>
+                    <div class="s">${scopeStr}of ${totalCount.toLocaleString()} total</div>
+                </div>
+            `);
+
+            const countByProgram = {};
+            PROGRAMS.forEach(p => countByProgram[p.id] = 0);
+            filtered.forEach(d => {
+                if (countByProgram[d.program] !== undefined) countByProgram[d.program]++;
+            });
+
+            PROGRAMS.forEach(p => {
+                const count = countByProgram[p.id] || 0;
+                const share = filteredCount ? ((count / filteredCount) * 100).toFixed(1) + '% of shown' : '—';
+                const isOff = !state.on.has(p.id);
+
+                $kpis.append(`
+                    <div class="plt-kpi ${isOff ? 'off' : ''}" data-k="${p.id}">
+                        <div class="k"><span class="glyph ${p.shape}" style="--pc:${p.color}"></span>${escapeHtml(p.name)}</div>
+                        <div class="v" data-v="${p.id}">${count.toLocaleString()}</div>
+                        <div class="s" data-share="${p.id}">${share}</div>
+                    </div>
+                `);
+
+                // Update Chip count for network when filtered
+                const networkOthers = DATA.filter(d => d.program === p.id &&
+                    (!state.div || d.div === state.div) &&
+                    (!state.dis || d.dis === state.dis) &&
+                    (!state.th || d.th === state.th)
+                );
+                $(`#chips [data-ct="${p.id}"]`).text(networkOthers.length.toLocaleString());
+            });
+        }
+
+        function visibleSet() {
+            if (!state.inView) return filtered;
+            const bounds = map.getBounds();
+            return filtered.filter(d => bounds.contains([d.lat, d.lng]));
+        }
+
+        function renderList() {
+            const set = visibleSet();
+            const $list = $('#list');
+            $('#listTitle').html(`${set.length.toLocaleString()} provider${set.length === 1 ? '' : 's'} <span>${state.inView ? 'in map view' : 'matching filters'}</span>`);
+
+            if (!set.length) {
+                $list.html(`<div class="plt-empty">No providers match these filters.<br>Try widening the geography or ticking more networks.</div>`);
+                return;
+            }
+
+            const slice = set.slice(0, state.shown);
+            let html = slice.map(d => {
+                const p = PROGRAMS.find(prg => prg.id === d.program) || PROGRAMS[0];
+                const isHot = state.selected === d.id ? ' hot' : '';
+                return `
+                    <div class="plt-row${isHot}" data-id="${d.id}">
+                        <span class="glyph ${p.shape} g" style="--pc:${p.color}"></span>
+                        <div class="m">
+                            <div class="n">${escapeHtml(d.name)}</div>
+                            <div class="d"><b>${escapeHtml(d.code)}</b> • ${escapeHtml(d.mobile)}</div>
+                            <div class="geo">${escapeHtml(d.address || 'N/A')} • ${escapeHtml(d.th)}, ${escapeHtml(d.dis)}</div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            if (set.length > slice.length) {
+                html += `<div class="plt-more"><button class="btn-plt" id="btnMore">Show 150 more (${(set.length - slice.length).toLocaleString()} left)</button></div>`;
+            }
+
+            $list.html(html);
+        }
+
+        function selectProvider(id, fly) {
+            if (state.selected !== null && state.selected !== id && DATA[state.selected]) {
+                const prevD = DATA[state.selected];
+                const prevP = PROGRAMS.find(p => p.id === prevD.program) || PROGRAMS[0];
+                markers[state.selected]?.setIcon(getSingleIcon(prevP, false));
+            }
+
+            state.selected = id;
+            const d = DATA[id];
+            if (!d) return;
+
+            const p = PROGRAMS.find(prg => prg.id === d.program) || PROGRAMS[0];
+            markers[id]?.setIcon(getSingleIcon(p, true));
+
+            if (fly) {
+                map.flyTo([d.lat, d.lng], Math.max(map.getZoom(), 14), { duration: 0.55 });
+                cluster.zoomToShowLayer(markers[id], () => markers[id].openPopup());
+            }
+
+            renderList();
+            const $selectedRow = $(`#list .plt-row[data-id="${id}"]`);
+            if ($selectedRow.length) {
+                $selectedRow[0].scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+            }
+        }
+
+        function setupEventListeners() {
+            // Cascading Geo Selects
+            $('#fDiv').on('change', function () {
+                state.div = $(this).val();
+                state.dis = '';
+                state.th = '';
+
+                const $dDis = $('#fDis');
+                const $dTha = $('#fTha');
+
+                if (state.div && GEO[state.div]) {
+                    $dDis.html('<option value="">All districts</option>');
+                    Object.keys(GEO[state.div]).sort().forEach(dis => {
+                        $dDis.append(`<option value="${escapeHtml(dis)}">${escapeHtml(dis)}</option>`);
+                    });
+                    $dDis.prop('disabled', false);
+                } else {
+                    $dDis.html('<option value="">All districts</option>').prop('disabled', true);
+                }
+
+                $dTha.html('<option value="">All thanas</option>').prop('disabled', true);
+                applyFilters(true);
+            });
+
+            $('#fDis').on('change', function () {
+                state.dis = $(this).val();
+                state.th = '';
+
+                const $dTha = $('#fTha');
+                if (state.div && state.dis && GEO[state.div] && GEO[state.div][state.dis]) {
+                    $dTha.html('<option value="">All thanas</option>');
+                    GEO[state.div][state.dis].slice().sort().forEach(th => {
+                        $dTha.append(`<option value="${escapeHtml(th)}">${escapeHtml(th)}</option>`);
+                    });
+                    $dTha.prop('disabled', false);
+                } else {
+                    $dTha.html('<option value="">All thanas</option>').prop('disabled', true);
+                }
+
+                applyFilters(true);
+            });
+
+            $('#fTha').on('change', function () {
+                state.th = $(this).val();
+                applyFilters(true);
+            });
+
+            // Search Input
+            let searchTimer;
+            $('#fQ').on('input', function () {
+                clearTimeout(searchTimer);
+                searchTimer = setTimeout(() => {
+                    state.q = $(this).val();
+                    applyFilters(false);
+                }, 160);
+            });
+
+            // In Map View Switch
+            $('#inView').on('change', function () {
+                state.inView = $(this).is(':checked');
+                state.shown = 150;
+                renderList();
+            });
+
+            map.on('moveend', function () {
+                if (state.inView) renderList();
+            });
+
+            // Action Buttons
+            $('#zoomFit').on('click', fitToResults);
+
+            $('#list').on('click', '.plt-row', function () {
+                const id = parseInt($(this).data('id'), 10);
+                if (!isNaN(id)) selectProvider(id, true);
+            });
+
+            $('#list').on('click', '#btnMore', function () {
+                state.shown += 150;
+                renderList();
+            });
+
+            $('#reset').on('click', function () {
+                state.on = new Set(PROGRAMS.map(p => p.id));
+                state.div = '';
+                state.dis = '';
+                state.th = '';
+                state.q = '';
+                state.selected = null;
+
+                $('#chips .plt-chip').attr('data-on', '1').find('input').prop('checked', true);
+                $('#fDiv').val('');
+                $('#fDis').html('<option value="">All districts</option>').prop('disabled', true);
+                $('#fTha').html('<option value="">All thanas</option>').prop('disabled', true);
+                $('#fQ').val('');
+                $('#inView').prop('checked', false);
+                state.inView = false;
+
+                applyFilters(false);
+                map.setView([23.685, 90.3563], 7);
+            });
+
+            $('#export').on('click', function () {
+                if (!filtered.length) {
+                    showError('No provider data to export.');
+                    return;
+                }
+
+                const head = ['Name', 'Provider Code', 'Network', 'Mobile', 'Address', 'Division', 'District', 'Thana', 'Latitude', 'Longitude'];
+                const esc = v => `"${String(v ?? '').replace(/"/g, '""')}"`;
+                const csv = [
+                    head.join(','),
+                    ...filtered.map(d => [d.name, d.code, d.programName, d.mobile, d.address, d.div, d.dis, d.th, d.lat, d.lng].map(esc).join(','))
+                ].join('\n');
+
+                const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8' });
+                const a = document.createElement('a');
+                a.href = URL.createObjectURL(blob);
+                a.download = `providers_${[state.div, state.dis, state.th].filter(Boolean).join('_') || 'all'}.csv`;
+                a.click();
+                URL.revokeObjectURL(a.href);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return $('<div/>').text(text).html();
+        }
+
+        function showError(message) {
+            Swal.fire({
+                icon: 'error',
+                title: 'Error',
+                text: message || 'Something went wrong.',
+                confirmButtonText: 'Close'
+            });
+        }
+    </script>
+}

@@ -1,0 +1,775 @@
+/* =========================================================
+   EPROGRAM – Global variables & helpers
+   ========================================================= */
+
+/* 0. Root variables */
+:root {
+    --epg-sidebar-bg: #4b1c84; /* Velzon purple */
+    --epg-sidebar-bg-inner: #4b1c84;
+    --epg-line-main: rgba(255, 255, 255, 0.60);
+    --epg-line-inner: rgba(255, 255, 255, 0.60);
+    --epg-text-main: rgba(255, 255, 255, 0.90);
+    --epg-text-sub: rgba(255, 255, 255, 0.83);
+    --epg-text-leaf: rgba(255, 255, 255, 0.85);
+    --epg-text-active: #a88bff;
+    --epg-transition: 0.25s ease;
+    --vz-vertical-menu-width: 283px;
+    --vz-vertical-menu-width-sm: 72px;
+}
+
+/* Bootstrap primary button align with Velzon vars */
+.btn-primary {
+    --vz-btn-bg: var(--vz-primary);
+    --vz-btn-border-color: var(--vz-primary);
+    --vz-btn-hover-bg: var(--vz-primary-text-emphasis);
+    --vz-btn-hover-border-color: var(--vz-primary-text-emphasis);
+    --vz-btn-focus-shadow-rgb: var(--vz-primary-rgb);
+    --vz-btn-active-bg: var(--vz-primary-text-emphasis);
+    --vz-btn-active-border-color: var(--vz-primary-text-emphasis);
+}
+
+/* Slight negative margin like Velzon */
+.page-title-box {
+    margin: -1px 0 1.5rem 0 !important;
+}
+
+
+.navbar-brand-box {
+    padding: 0 1.3rem;
+    position: relative; /* ⬅️ important */
+    z-index: 1300; /* #page-topbar (1232) er cheye beshi rakhlam */
+    text-align: center;
+    -webkit-transition: all .1s ease-out;
+    transition: all .1s ease-out;
+}
+/* =========================================================
+   1. Topbar + Sticky Page Header
+   ========================================================= */
+
+/* Global topbar – always on top */
+#page-topbar {
+    position: fixed; /* Velzon default behaviour */
+    top: 0;
+    right: 0;
+    left: 0;
+    background-color: #ffffff;
+    border-bottom: 1px solid #5b6ecf;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.08);
+    -webkit-transition: all .1s ease-out;
+    transition: all .1s ease-out;
+}
+
+.topbar-user .dropdown-menu {
+    top: 61px !important;
+    z-index: 1300;
+}
+
+/* Whole scrollable content pushed below fixed header */
+.page-content {
+    /* header height ≈ 60px + ছোট gap */
+    padding-top: 64px;
+}
+
+/* Sticky page-title strip (purple bar) */
+.page-title-wrapper {
+    position: sticky;
+    top: 74px !important; /* sits just under fixed topbar */
+    z-index: 1200;
+    background: #fff;
+}
+/* Keep modals above the sticky page title strip */
+.modal {
+    z-index: 1400;
+}
+
+.modal-backdrop {
+    z-index: 1390;
+}
+
+.swal2-container {
+    z-index: 100000 !important;
+}
+
+/* Purple strip (title + breadcrumb) */
+.page-header-strip {
+    background-color: #5b6ecf; /* same as sidebar */
+    color: #ffffff;
+    padding: 10px 20px;
+    border-radius: 0;
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.12);
+}
+
+    /* Title text */
+    .page-header-strip .page-title-text {
+        color: #ffffff;
+        font-size: 16px;
+        font-weight: 600;
+        letter-spacing: 0.02em;
+    }
+
+    /* Breadcrumb on purple bar */
+    .page-header-strip .page-breadcrumb {
+        background: transparent;
+        margin-bottom: 0;
+        display: flex;
+        justify-content: flex-end;
+        white-space: nowrap;
+    }
+
+    .page-header-strip .page-title-right {
+        margin-left: auto;
+        padding-left: 16px;
+    }
+
+        .page-header-strip .page-breadcrumb .breadcrumb-item,
+        .page-header-strip .page-breadcrumb .breadcrumb-item a {
+            color: rgba(255, 255, 255, 0.80);
+            font-size: 13px;
+        }
+
+            .page-header-strip .page-breadcrumb .breadcrumb-item a:hover {
+                color: #ffffff;
+                text-decoration: none;
+            }
+
+            .page-header-strip .page-breadcrumb .breadcrumb-item.active {
+                color: #ffffff;
+                font-weight: 500;
+            }
+
+            /* breadcrumb arrow color */
+            .page-header-strip .page-breadcrumb .breadcrumb-item + .breadcrumb-item::before {
+                color: rgba(255, 255, 255, 0.65);
+            }
+
+/* Mobile – topbar height usually a little smaller */
+@media (max-width: 991.98px) {
+    .page-content {
+        padding-top: 56px;
+    }
+
+    .page-title-wrapper {
+        top: 56px;
+    }
+}
+
+/* =========================================================
+   2. Sidebar Base (Velzon override)
+   ========================================================= */
+
+.app-menu.navbar-menu {
+    background-color: #5b6ecf !important;
+}
+
+/* Left sidebar wrapper */
+.left-sidebar {
+    width: 283px !important;
+    min-width: 283px !important;
+    background: var(--epg-sidebar-bg) !important;
+    padding: 20px 10px !important;
+    position: relative;
+    transition: var(--epg-transition);
+    font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+    /* Remove default right border if present */
+    .left-sidebar.border-end {
+        border-right: none !important;
+    }
+
+    /* Inner nav width */
+    .left-sidebar .nav-sidebar {
+        width: 246px !important;
+    }
+
+/* Top-level blocks (Dashboard, User Management, etc.) */
+.nav-sidebar > ul > li {
+    margin-bottom: -4px !important;
+}
+
+    .nav-sidebar > ul > li:last-child {
+        margin-bottom: 0;
+    }
+
+/* Section title text */
+.nav-sidebar .nav-title {
+    display: block;
+    color: var(--epg-text-main);
+    font-size: 15px !important;
+    font-weight: 600;
+}
+
+/* Top-level toggler row */
+.nav-sidebar > ul > li > a {
+    font-size: 15px;
+    color: var(--epg-text-main);
+}
+
+    /* Active top-level menu pill */
+    .nav-sidebar > ul > li > a[aria-expanded="true"] {
+        position: relative;
+        margin-top: 6px;
+        margin-bottom: 10px;
+        padding: 6px 7px !important;
+        border-radius: 999px;
+        background: radial-gradient( circle at 15% 20%, rgba(255, 255, 255, 0.45), rgba(175, 149, 255, 0.45) 45%, rgba(108, 80, 191, 1) 100% );
+        box-shadow: 0 10px 24px rgba(15, 23, 42, 0.35);
+    }
+
+        /* Title text inside pill */
+        .nav-sidebar > ul > li > a[aria-expanded="true"] .nav-title {
+            color: #ffffff;
+            font-weight: 600;
+        }
+
+        /* Round icon bubble */
+        .nav-sidebar > ul > li > a[aria-expanded="true"] .sidebar-menu-icon {
+            background-color: #ffffff;
+            color: #5b6ecf;
+            border-radius: 999px;
+            width: 32px;
+            height: 32px;
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 18px;
+            box-shadow: 0 6px 14px rgba(15, 23, 42, 0.28);
+        }
+
+/* Sidebar icon base size */
+.sidebar-menu-icon {
+    font-size: 18px;
+    line-height: 1;
+}
+
+/* Active sub-menu background */
+.nav-sidebar .nav .nav-link.active {
+    background: rgba(0, 0, 0, 0.07);
+    border-radius: 4px;
+    padding-inline: 6px;
+}
+
+/* Collapse chevron rotation (SVG icon) */
+.nav-sidebar ul li a[aria-expanded="false"] svg {
+    transform: rotate(0deg);
+    transition: var(--epg-transition);
+}
+
+.nav-sidebar ul li a[aria-expanded="true"] svg {
+    transform: rotate(135deg);
+    transition: var(--epg-transition);
+}
+
+/* =========================================================
+   3. Tree Lines (2nd & 3rd level)
+   ========================================================= */
+
+/* 2nd-level UL inside collapse */
+.nav-sidebar .nav {
+    position: relative;
+    padding-top: 14px;
+    margin-left: 2px;
+}
+
+/* Vertical spine for first nav in collapse */
+.nav-sidebar > ul > li > .collapse > .nav::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 5px;
+    width: 2px;
+    height: calc(100% - 27px);
+    z-index: 1;
+    background-color: var(--epg-line-main);
+}
+
+/* 2nd-level items */
+.nav-sidebar .nav .nav-item {
+    padding: 4px 0 4px 24px;
+    position: relative;
+}
+
+    /* 2nd-level curved connector */
+    .nav-sidebar .nav .nav-item::before {
+        content: "";
+        position: absolute;
+        left: 5px;
+        top: -5px;
+        width: 16px;
+        height: 22px;
+        border-left: 2px solid var(--epg-line-main);
+        border-bottom: 2px solid var(--epg-line-main);
+        border-radius: 0 0 0 16px;
+    }
+
+/* 2nd-level link style */
+.nav-sidebar .nav .nav-link {
+    padding: 2px 10px;
+    line-height: 20px !important;
+    font-size: 14px !important;
+    color: var(--epg-text-sub);
+    border-radius: 999px;
+    transition: var(--epg-transition);
+}
+
+    /* 2nd-level hover */
+    .nav-sidebar .nav .nav-link:hover,
+    .nav-sidebar .nav .nav-link:focus {
+        color: var(--epg-text-active);
+        background: rgba(0, 0, 0, 0.10);
+        font-weight: 500;
+    }
+
+    /* 2nd-level active */
+    .nav-sidebar .nav .nav-link.active {
+        color: #ffffff;
+        background: rgba(255, 255, 255, 0.20);
+        font-weight: 600;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.18) inset;
+    }
+
+/* Slightly brighter connector when child active */
+.nav-sidebar .nav .nav-item.has-active > .nav-link.active,
+.nav-sidebar .nav .nav-item.has-active::before {
+    border-color: rgba(255, 255, 255, 0.85);
+}
+
+/* Group header (Geo Hierarchy, Office Hierarchy, etc.) */
+.nav-sidebar .nav-group-link {
+    position: relative;
+    display: block;
+    padding: 0.35rem 1rem 0.35rem 1.4rem;
+    border-radius: 0.6rem;
+    font-size: 13px;
+    font-weight: 500;
+    color: rgba(255, 255, 255, 0.80);
+    background: transparent;
+    transition: all 0.15s ease-out;
+}
+
+    .nav-sidebar .nav-group-link:hover {
+        background: rgba(0, 0, 0, 0.10);
+        color: #ffffff;
+    }
+
+    /* Active group */
+    .nav-sidebar .nav-group-link.nav-group-active {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        font-weight: 600;
+        box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.15) inset;
+    }
+
+/* ------- 3rd level (inner tree) ------- */
+
+/* inner UL: <ul class="nav flex-column nav-inner-level"> */
+.nav-sidebar .nav-inner-level {
+    position: relative;
+    padding-top: 14px;
+    padding-left: 10px !important;
+    margin-top: 0;
+}
+
+    /* No extra full vertical spine */
+    .nav-sidebar .nav-inner-level::before {
+        content: none;
+    }
+
+    /* 3rd-level items */
+    .nav-sidebar .nav-inner-level .nav-item {
+        position: relative;
+        padding: 2px 0 6px 18px;
+    }
+
+        /* 3rd-level curved connector */
+        .nav-sidebar .nav-inner-level .nav-item::before {
+            content: "";
+            position: absolute;
+            left: -2px;
+            top: -5px;
+            width: 14px;
+            height: 18px;
+            border-left: 2px solid var(--epg-line-inner);
+            border-bottom: 2px solid var(--epg-line-inner);
+            border-radius: 0 0 0 14px;
+        }
+
+    /* 3rd-level links */
+    .nav-sidebar .nav-inner-level .nav-link {
+        font-size: 13px;
+        line-height: 20px;
+        color: var(--epg-text-leaf);
+        padding: 0;
+    }
+
+        /* No extra bullet */
+        .nav-sidebar .nav-inner-level .nav-link::before {
+            content: none;
+        }
+
+        /* Hover state */
+        .nav-sidebar .nav-inner-level .nav-link:hover,
+        .nav-sidebar .nav-inner-level .nav-link:focus {
+            color: var(--epg-text-active);
+        }
+
+/* =========================================================
+   4. Cards / Buttons / Misc
+   ========================================================= */
+
+.card {
+    border-radius: 16px;
+    background: #fff;
+    box-shadow: 0 1px 2px rgba(0,0,0,.08), 0 8px 24px rgba(0,0,0,.08);
+/*    transform: translateZ(0);*/
+    /*will-change: transform, box-shadow;*/
+}
+
+    
+/* Guard-disabled area */
+.guard-disabled-wrapper {
+    cursor: not-allowed !important;
+}
+
+/* Soft buttons and disabled cursors */
+.btn-soft-danger[disabled] {
+    cursor: not-allowed !important;
+}
+
+.btn-soft-primary,
+.btn-soft-danger {
+    cursor: pointer;
+}
+
+/* Common small action buttons */
+.epg-action-btn {
+    cursor: pointer;
+}
+
+/* Inactivate button (soft) */
+.epg-btn-inactivate {
+    background-color: #fffbeb;
+    border-color: #fed7aa;
+    color: #b45309;
+}
+
+    .epg-btn-inactivate:hover {
+        background-color: #fed7aa;
+        border-color: #f97316;
+        color: #7c2d12;
+    }
+
+/* Hard delete button */
+.epg-btn-delete {
+    background-color: #fef2f2;
+    border-color: #fecaca;
+    color: #b91c1c;
+}
+
+    .epg-btn-delete:hover {
+        background-color: #fecaca;
+        border-color: #ef4444;
+        color: #7f1d1d;
+    }
+
+/* Optional: align Select2 with Bootstrap textboxes */
+.select2-container--default .select2-selection--single {
+    height: 38px;
+    padding: 4px 8px;
+    border-radius: 0.5rem;
+    border: 1px solid #ced4da;
+}
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: 28px;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: 36px;
+    }
+
+/* =========================================================
+   5. iOS-style SweetAlert2 Skin
+   ========================================================= */
+
+/* Main popup card */
+.swal-ios-card.swal2-popup {
+    border-radius: 18px;
+    padding: 1.75rem 1.5rem 1.5rem;
+    max-width: 380px;
+    width: 100%;
+    box-shadow: 0 18px 55px rgba(15, 23, 42, 0.25);
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    background: radial-gradient(circle at top, #f9fafb 0, #ffffff 45%, #f3f4f6 100%);
+    font-family: system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+}
+
+    /* Remove default radius override */
+    .swal-ios-card.swal2-popup.swal2-modal {
+        border-radius: 18px;
+    }
+
+/* Title */
+.swal-ios-heading.swal2-title {
+    font-size: 17px;
+    font-weight: 600;
+    margin-top: 0.35rem;
+    margin-bottom: 0.35rem;
+    letter-spacing: 0.01em;
+    color: #111827;
+}
+
+/* Body text container */
+.swal-ios-body.swal2-html-container {
+    margin: 0.35rem 0 0.25rem 0;
+    font-size: 14px;
+    line-height: 1.4;
+    color: #4b5563;
+}
+
+/* Default SweetAlert text margin */
+.swal-ios-card .swal2-html-container {
+    margin-top: 0.35rem;
+}
+
+/* Icon spacing */
+.swal-ios-card .swal2-icon {
+    margin-top: 0.25rem;
+    margin-bottom: 0.35rem;
+}
+
+/* Buttons row */
+.swal-ios-card .swal2-actions {
+    margin-top: 1.1rem;
+    gap: 0.5rem;
+}
+
+    /* Buttons look like iOS pill buttons when you pass .btn classes */
+    .swal-ios-card .swal2-actions .btn {
+        font-size: 14px;
+        line-height: 1.2;
+    }
+
+/* List of validation errors inside popup */
+.swal-ios-list {
+    list-style: none;
+    padding-left: 0;
+    margin: 0.35rem 0 0 0;
+    border-top: 1px solid rgba(209, 213, 219, 0.8);
+    padding-top: 0.45rem;
+    text-align: left;
+}
+
+    .swal-ios-list li {
+        font-size: 13px;
+        color: #b91c1c;
+        padding: 2px 0;
+        display: flex;
+        align-items: flex-start;
+    }
+
+        .swal-ios-list li::before {
+            content: "•";
+            color: #ef4444;
+            margin-right: 6px;
+            font-size: 14px;
+            line-height: 1;
+        }
+
+/* Nice zoom-in / zoom-out animation */
+.swal-ios-zoom-in {
+    animation: swalIOSZoomIn 0.18s ease-out;
+}
+
+.swal-ios-zoom-out {
+    animation: swalIOSZoomOut 0.15s ease-in forwards;
+}
+
+@keyframes swalIOSZoomIn {
+    0% {
+        opacity: 0;
+        transform: scale(0.92) translateY(4px);
+    }
+
+    100% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+}
+
+@keyframes swalIOSZoomOut {
+    0% {
+        opacity: 1;
+        transform: scale(1) translateY(0);
+    }
+
+    100% {
+        opacity: 0;
+        transform: scale(0.9) translateY(6px);
+    }
+}
+
+/* Slightly dimmer backdrop */
+.swal2-backdrop-show {
+    background: rgba(15, 23, 42, 0.35);
+}
+
+/* =========================================================
+   6. Tables / Grids
+   ========================================================= */
+
+/* Excel-like matrix table */
+.xl-matrix-table {
+    width: 100%;
+    border-collapse: collapse;
+    table-layout: fixed;
+    font-size: 13px;
+    background-color: #ffffff;
+}
+
+    /* Header row */
+    .xl-matrix-table thead th {
+        background-color: #5b6ecf;
+        color: #ffffff;
+        font-weight: 600;
+        border-color: #4f38c9;
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+    /* Body cells */
+    .xl-matrix-table tbody td {
+        border: 1px solid #d1d5db;
+        padding: 3px 6px;
+        height: 24px;
+        vertical-align: middle;
+        font-size: 12px;
+    }
+
+        /* First two columns = labels */
+        .xl-matrix-table tbody td:nth-child(1),
+        .xl-matrix-table tbody td:nth-child(2) {
+            background-color: #f9fafb;
+            font-weight: 500;
+        }
+
+        /* Middle loan columns – light banded background */
+        .xl-matrix-table tbody td:nth-child(3),
+        .xl-matrix-table tbody td:nth-child(5) {
+            background-color: #e9f5e9;
+        }
+
+        .xl-matrix-table tbody td:nth-child(4) {
+            background-color: #e5edf7;
+        }
+
+        /* Comments column wider & left aligned */
+        .xl-matrix-table thead th:last-child,
+        .xl-matrix-table tbody td:last-child {
+            width: 35%;
+            text-align: left;
+        }
+
+    /* Editable “input” cells */
+    .xl-matrix-table td.xl-input-cell {
+        background-color: #ffffff !important;
+    }
+
+    /* Hover like Excel active row */
+    .xl-matrix-table tbody tr:hover td {
+        background-color: #fef9c3;
+    }
+
+/* Generic grid */
+.epg-grid {
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+    /* Header */
+    .epg-grid thead th {
+        background-color: #5b6ecf;
+        color: #ffffff;
+        font-weight: 600;
+        border-color: #4f38c9;
+        padding-top: 6px;
+        padding-bottom: 6px;
+    }
+
+    /* Body cells */
+    .epg-grid tbody td {
+        background-color: #ffffff;
+        border-color: #e5e7eb;
+    }
+
+    /* Even/odd striping */
+    .epg-grid tbody tr:nth-child(odd) td {
+        background-color: #ffffff;
+    }
+
+    .epg-grid tbody tr:nth-child(even) td {
+        background-color: #f9fafb;
+    }
+
+    /* Soft hover */
+    .epg-grid tbody tr:hover td {
+        background-color: #f3e8ff;
+    }
+
+    /* Status badges */
+    .epg-grid .badge {
+        font-size: 11px;
+        padding: 0.25rem 0.55rem;
+    }
+
+/* Heat-table (KPI style) */
+.epg-heat-table {
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+    .epg-heat-table thead th {
+        background-color: #5b6ecf;
+        color: #fff;
+        font-weight: 600;
+        border-color: #4f38c9;
+        padding: 6px 10px;
+    }
+
+    /* Body base */
+    .epg-heat-table tbody td,
+    .epg-heat-table tbody th {
+        background-color: #ffffff;
+        border: 1px solid #e5e7eb;
+        padding: 4px 10px;
+    }
+
+    /* Alternate rows */
+    .epg-heat-table tbody tr:nth-child(even) td {
+        background-color: #f9fafb;
+    }
+
+    /* Hover */
+    .epg-heat-table tbody tr:hover td {
+        background-color: #eef2ff;
+    }
+
+    /* Heat levels */
+    .epg-heat-table td.heat-1 {
+        background-color: #ecfdf5;
+    }
+
+    .epg-heat-table td.heat-2 {
+        background-color: #bbf7d0;
+    }
+
+    .epg-heat-table td.heat-3 {
+        background-color: #4ade80;
+        color: #064e3b;
+    }
+
+    .epg-heat-table td.heat-4 {
+        background-color: #22c55e;
+        color: #052e16;
+    }
+

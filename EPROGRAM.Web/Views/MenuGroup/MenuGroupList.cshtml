@@ -1,0 +1,411 @@
+@{
+    ViewBag.Title = "Menu Group List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn,
+    .btn.btn-sm.btn-outline-danger.epg-action-btn 
+{
+    display: none !important;
+}
+</style>
+
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by group name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    <a href="@Url.Action("MenuGroupEntry", "MenuGroup")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-add-line me-1"></i> New Group
+                    </a>
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblGroups">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Role Name</th>
+                            <th style="width: 140px;">Menus</th>
+                            <th style="width: 200px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> groups
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager">
+                    </ul>
+                </nav>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ====================== MENU GROUP DETAILS MODAL ====================== -->
+<div class="modal fade" id="menuGroupDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Menu Group Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-2">
+                    <label class="text-muted small d-block mb-1">Role Name</label>
+                    <div class="fw-semibold" id="lblGroupName">-</div>
+                </div>
+                <h6 class="mb-2">Menu List</h6>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="min-width:180px;">Section</th>
+                                <th>Menu Name</th>
+                                <th style="width:80px;" class="text-center">Add</th>
+                                <th style="width:80px;" class="text-center">Edit</th>
+                                <th style="width:80px;" class="text-center">View</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyGroupMenus"></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allGroups = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let menuItems = [];
+        let menuItemsLoaded = false;
+        const moduleId = 14;
+
+        $(function () {
+            loadGroups();
+            loadMenuItems();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    renderTable();
+                }
+            });
+        });
+
+        function loadGroups() {
+            $.get('@Url.Action("GetAll", "MenuGroup")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load groups.', 'error');
+                    return;
+                }
+
+                allGroups = res.data || [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        function loadMenuItems(cb) {
+            if (menuItemsLoaded) {
+                if (cb) cb();
+                return;
+            }
+
+            $.get('@Url.Action("GetMenuItems", "MenuGroup")', { moduleId: moduleId }, function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load menu items.', 'error');
+                    return;
+                }
+
+                menuItems = res.data || [];
+                menuItemsLoaded = true;
+                if (cb) cb();
+            });
+        }
+
+        function getFiltered() {
+            if (!currentFilter) return allGroups;
+            return allGroups.filter(x => (x.groupName || x.GroupName || '').toLowerCase().indexOf(currentFilter) !== -1);
+        }
+
+        function renderTable() {
+            const tbody = $('#tblGroups tbody');
+            tbody.empty();
+
+            const data = getFiltered();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            $.each(pageItems, function (i, row) {
+                const id = row.menuGroupMasterId || row.MenuGroupMasterId;
+                const name = row.groupName || row.GroupName || '';
+                const totalMenus = row.totalMenus ?? row.TotalMenus ?? 0;
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${totalMenus}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="viewGroup(${id})">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                            <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="editGroup(${id})">
+                                <i class="ri-edit-line"></i>
+                            </button>
+                            <button class="btn btn-sm btn-outline-danger epg-action-btn"
+                                    type="button"
+                                    onclick="deleteGroup(${id})">
+                                <i class="ri-delete-bin-6-line"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            const $pager = $('#pager');
+            $pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = (currentPage === 1) ? ' disabled' : '';
+            $pager.append(`<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = (p === currentPage) ? ' active' : '';
+                $pager.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+            }
+
+            const nextDisabled = (currentPage === totalPages) ? ' disabled' : '';
+            $pager.append(`<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editGroup(id) {
+            window.location.href = '@Url.Action("MenuGroupEntry", "MenuGroup")' + '?id=' + id;
+        }
+
+        function viewGroup(id) {
+            if (!id) return;
+
+            loadMenuItems(function () {
+                $.get('@Url.Action("GetById", "MenuGroup")', { id: id }, function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire('Error', (res && res.message) || 'Failed to load group details.', 'error');
+                        return;
+                    }
+
+                    const g = res.data;
+                    const name = g.groupName || g.GroupName || '';
+                    const details = g.details || g.Details || [];
+
+                    $('#lblGroupName').text(name || '-');
+
+                    const map = {};
+                    details.forEach(function (d) {
+                        const menuId = d.menuId || d.MenuId;
+                        map[menuId] = d;
+                    });
+
+                    const ordered = [];
+                    menuItems.forEach(function (m) {
+                        const menuId = m.menuId || m.MenuId;
+                        if (map[menuId]) {
+                            ordered.push({ menu: m, perm: map[menuId] });
+                        }
+                    });
+
+                    const missingIds = Object.keys(map).filter(function (idStr) {
+                        const mid = parseInt(idStr || '0');
+                        return menuItems.findIndex(x => (x.menuId || x.MenuId) === mid) === -1;
+                    });
+
+                    missingIds.forEach(function (idStr) {
+                        ordered.push({
+                            menu: { menuId: parseInt(idStr), sectionName: '-', menuName: 'Menu #' + idStr },
+                            perm: map[parseInt(idStr)]
+                        });
+                    });
+
+                    const tbody = $('#tbodyGroupMenus');
+                    tbody.empty();
+
+                    if (!ordered.length) {
+                        tbody.append('<tr><td colspan="6" class="text-center text-muted py-2">No menu assigned.</td></tr>');
+                    } else {
+                        ordered.forEach(function (x, idx) {
+                            const m = x.menu || {};
+                            const p = x.perm || {};
+                            const section = m.sectionName || m.SectionName || '-';
+                            const menuName = m.menuName || m.MenuName || '';
+
+                            const canAdd = !!(p.canAdd ?? p.CanAdd);
+                            const canEdit = !!(p.canEdit ?? p.CanEdit);
+                            const canView = !!(p.canView ?? p.CanView);
+
+                            const tr = `
+                                <tr>
+                                    <td>${idx + 1}</td>
+                                    <td>${escapeHtml(section)}</td>
+                                    <td>${escapeHtml(menuName)}</td>
+                                    <td class="text-center">${boolBadge(canAdd)}</td>
+                                    <td class="text-center">${boolBadge(canEdit)}</td>
+                                    <td class="text-center">${boolBadge(canView)}</td>
+                                </tr>`;
+                            tbody.append(tr);
+                        });
+                    }
+
+                    const modalEl = document.getElementById('menuGroupDetailModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                });
+            });
+        }
+
+        function deleteGroup(id) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Delete this group?',
+                text: 'This will delete the group and its permissions.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.post('@Url.Action("Delete", "MenuGroup")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Menu group deleted.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: {
+                                confirmButton: 'btn btn-primary rounded-pill px-4'
+                            }
+                        }).then(function () {
+                            loadGroups();
+                        });
+                    } else {
+                        Swal.fire('Error', (res && res.message) || 'Delete failed.', 'error');
+                    }
+                }).fail(function () {
+                    Swal.fire('Server error', 'Please try again later.', 'error');
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function boolBadge(flag) {
+            return flag
+                ? '<i class="ri-check-line text-success"></i>'
+                : '<span class="text-muted">-</span>';
+        }
+    </script>
+}

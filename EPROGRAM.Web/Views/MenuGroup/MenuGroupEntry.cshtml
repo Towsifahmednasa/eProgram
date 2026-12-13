@@ -1,0 +1,582 @@
+@{
+    ViewBag.Title = "Menu Group Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.MenuGroupMasterId as int?;
+}
+
+<style>
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem);
+        padding-left: 0;
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem + 2px);
+        right: .5rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+    }
+
+    #tblMenuItems {
+        font-size: 0.9rem;
+    }
+
+    #tblMenuItems thead th {
+        position: sticky;
+        top: 0;
+        z-index: 2;
+        background: #f8fafc;
+        border-bottom: 1px solid #dbe3ef;
+        color: #334155;
+        font-weight: 700;
+        letter-spacing: .2px;
+    }
+
+    #tblMenuItems tbody td {
+        border-top: 1px solid #edf2f7;
+        vertical-align: middle;
+        padding-top: .5rem;
+        padding-bottom: .5rem;
+    }
+
+    #tblMenuItems tbody tr:hover:not(.section-row) {
+        background: #f8fbff;
+    }
+
+    #tblMenuItems tbody tr.row-selected:not(.section-row) {
+        background: #eef6ff;
+    }
+
+    #tblMenuItems tbody tr.section-row {
+        background: #f1f5f9;
+    }
+
+    #tblMenuItems tbody tr.section-row td {
+        font-weight: 700;
+        color: #1e293b;
+        border-top: 1px solid #dbe3ef;
+        border-bottom: 1px solid #dbe3ef;
+    }
+
+    #tblMenuItems .form-check-input {
+        cursor: pointer;
+        border-color: #cbd5e1;
+    }
+
+    #tblMenuItems .sl-col {
+        color: #64748b;
+        font-weight: 600;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="mb-1">Menu Group Setup</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing group." : "Create a new group.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("MenuGroupList", "MenuGroup")"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-3" />
+
+                <input type="hidden" id="hdnGroupId" value="@editId.GetValueOrDefault()" />
+                <input type="hidden" id="hdnModuleId" value="14" />
+
+                <div class="row mb-3">
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="ddlUserRole">User Role</label>
+                        <select id="ddlUserRole" class="form-select form-select-sm select2" data-placeholder="-- Select User Role --">
+                            <option value="">-- Select User Role --</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6 mb-2"></div>
+                </div>
+
+                <div class="table-responsive rounded-3 border mb-3" style="max-height: 60vh;">
+                    <table class="table table-sm align-middle mb-0" id="tblMenuItems">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:40px;" class="text-center">
+                                    <input type="checkbox" id="chkRowAll" class="form-check-input" />
+                                </th>
+                                <th style="min-width:180px;">Section</th>
+                                <th>Menu Name</th>
+                                <th style="width:80px;" class="text-center">
+                                    <input type="checkbox" id="chkAddAll" class="form-check-input me-1" /> Add
+                                </th>
+                                <th style="width:80px;" class="text-center">
+                                    <input type="checkbox" id="chkEditAll" class="form-check-input me-1" /> Edit
+                                </th>
+                                <th style="width:80px;" class="text-center">
+                                    <input type="checkbox" id="chkViewAll" class="form-check-input me-1" /> View
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMenuItems">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="btn btn-soft-secondary w-50" id="btnClear">
+                        <i class="ri-arrow-go-back-line me-1"></i> Clear
+                    </button>
+                    <button type="button" class="btn btn-primary w-50" id="btnSave">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let menuItems = [];
+
+        $(function () {
+            const id = parseInt($('#hdnGroupId').val() || '0');
+            setSaveButtonMode(id > 0);
+
+            bindEvents();
+            initSelect2();
+            $.when(loadUserRoleDDL(), loadMenuItems()).done(function () {
+                if (id > 0) {
+                    loadGroup(id);
+                }
+            });
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+
+            $('#ddlUserRole')
+                .on('select2:clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+        }
+
+        function bindEvents() {
+            $('#btnSave').on('click', saveGroup);
+            $('#btnClear').on('click', function () {
+                const id = parseInt($('#hdnGroupId').val() || '0');
+                if (id > 0) loadGroup(id); else resetForm();
+            });
+            $('#ddlUserRole').on('change', onUserRoleChanged);
+
+            $('#chkRowAll').on('change', function () {
+                const checked = $(this).is(':checked');
+                $('#tbodyMenuItems tr').each(function () {
+                    setRowPermissions($(this), checked);
+                });
+                updateHeaderChecks();
+            });
+
+            $('#chkAddAll').on('change', function () {
+                setAllPermission('perm-add', $(this).is(':checked'));
+            });
+            $('#chkEditAll').on('change', function () {
+                setAllPermission('perm-edit', $(this).is(':checked'));
+            });
+            $('#chkViewAll').on('change', function () {
+                setAllPermission('perm-view', $(this).is(':checked'));
+            });
+
+            $(document).on('change', '.chk-row', function () {
+                const checked = $(this).is(':checked');
+                const $tr = $(this).closest('tr');
+                setRowPermissions($tr, checked);
+                updateHeaderChecks();
+            });
+
+            $(document).on('change', '.perm-add, .perm-edit, .perm-view', function () {
+                const $tr = $(this).closest('tr');
+                updateRowAll($tr);
+                updateHeaderChecks();
+            });
+        }
+
+        function setSaveButtonMode(isUpdate) {
+            if (isUpdate) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+            } else {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Save');
+            }
+        }
+
+        function loadMenuItems() {
+            const moduleId = parseInt($('#hdnModuleId').val() || '14');
+            return $.get('@Url.Action("GetMenuItems", "MenuGroup")', { moduleId: moduleId }, function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load menu items.', 'error');
+                    return;
+                }
+
+                menuItems = res.data || [];
+                renderMenuItems();
+            });
+        }
+
+        function loadUserRoleDDL() {
+            return $.get('@Url.Action("GetUserRoleDDL", "AuthUser")', function (res) {
+                const ddl = $('#ddlUserRole');
+                ddl.empty();
+                ddl.append('<option value="">-- Select User Role --</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.roleId || item.RoleId || 0;
+                        const name = item.roleName || item.RoleName || '';
+                        if (id > 0) {
+                            ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                        }
+                    });
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+            });
+        }
+
+        function renderMenuItems() {
+            const tbody = $('#tbodyMenuItems');
+            tbody.empty();
+
+            if (!menuItems.length) {
+                tbody.append('<tr><td colspan="7" class="text-center text-muted py-3">No menu items found.</td></tr>');
+                return;
+            }
+
+            let lastSection = '';
+            menuItems.forEach(function (m) {
+                const menuId = m.menuId || m.MenuId;
+                const section = m.sectionName || m.SectionName || '-';
+                const menuName = m.menuName || m.MenuName || '';
+
+                // Insert a dedicated section row first.
+                // This row has no menu/permissions; child menu rows start below it.
+                if (section !== lastSection) {
+                    const sectionRow = `
+                        <tr class="section-row">
+                            <td class="sl-col"></td>
+                            <td class="text-center"></td>
+                            <td>${escapeHtml(section)}</td>
+                            <td></td>
+                            <td class="text-center"></td>
+                            <td class="text-center"></td>
+                            <td class="text-center"></td>
+                        </tr>`;
+                    tbody.append(sectionRow);
+                    lastSection = section;
+                }
+
+                const tr = `
+                    <tr data-menuid="${menuId}">
+                        <td class="sl-col"></td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input chk-row" />
+                        </td>
+                        <td></td>
+                        <td>${escapeHtml(menuName)}</td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input perm-add" />
+                        </td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input perm-edit" />
+                        </td>
+                        <td class="text-center">
+                            <input type="checkbox" class="form-check-input perm-view" />
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renumberRows();
+            updateHeaderChecks();
+        }
+
+        function loadGroup(id) {
+            $.get('@Url.Action("GetById", "MenuGroup")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load group.', 'error');
+                    return;
+                }
+
+                const g = res.data;
+                $('#hdnGroupId').val(g.menuGroupMasterId || g.MenuGroupMasterId || 0);
+                $('#ddlUserRole').val(g.userRoleId || g.UserRoleId || '');
+                if ($.fn.select2) $('#ddlUserRole').trigger('change.select2');
+                setSaveButtonMode(true);
+
+                const details = g.details || g.Details || [];
+                const map = {};
+                details.forEach(function (d) {
+                    const menuId = d.menuId || d.MenuId;
+                    map[menuId] = d;
+                });
+
+                $('#tbodyMenuItems tr').each(function () {
+                    const menuId = parseInt($(this).data('menuid') || '0');
+                    const d = map[menuId];
+                    if (d) {
+                        $(this).find('.perm-add').prop('checked', !!(d.canAdd ?? d.CanAdd));
+                        $(this).find('.perm-edit').prop('checked', !!(d.canEdit ?? d.CanEdit));
+                        $(this).find('.perm-view').prop('checked', !!(d.canView ?? d.CanView));
+                    } else {
+                        $(this).find('.perm-add, .perm-edit, .perm-view').prop('checked', false);
+                    }
+                    updateRowAll($(this));
+                });
+
+                updateHeaderChecks();
+            });
+        }
+
+        function onUserRoleChanged() {
+            const roleId = parseInt($('#ddlUserRole').val() || '0');
+            if (roleId <= 0) {
+                $('#hdnGroupId').val(0);
+                resetPermissionsOnly();
+                setSaveButtonMode(false);
+                return;
+            }
+
+            $.get('@Url.Action("GetByRoleId", "MenuGroup")', { roleId: roleId }, function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load role-wise menu group.', 'error');
+                    return;
+                }
+
+                const g = res.data;
+                if (g && (g.menuGroupMasterId || g.MenuGroupMasterId)) {
+                    const id = g.menuGroupMasterId || g.MenuGroupMasterId;
+                    $('#hdnGroupId').val(id);
+                    loadGroup(id);
+                } else {
+                    $('#hdnGroupId').val(0);
+                    resetPermissionsOnly();
+                    setSaveButtonMode(false);
+                }
+            });
+        }
+
+        function resetForm() {
+            $('#ddlUserRole').val('');
+            if ($.fn.select2) $('#ddlUserRole').trigger('change.select2');
+            $('#hdnGroupId').val(0);
+            setSaveButtonMode(false);
+            resetPermissionsOnly();
+        }
+
+        function resetPermissionsOnly() {
+            $('#tbodyMenuItems tr').each(function () {
+                setRowPermissions($(this), false);
+            });
+            updateHeaderChecks();
+        }
+
+        function renumberRows() {
+            $('#tbodyMenuItems tr').each(function (idx, tr) {
+                $(tr).find('.sl-col').text(idx + 1);
+            });
+        }
+
+        function setRowPermissions($tr, checked) {
+            $tr.find('.perm-add, .perm-edit, .perm-view').prop('checked', checked);
+            $tr.find('.chk-row').prop('checked', checked);
+            $tr.toggleClass('row-selected', checked);
+        }
+
+        function updateRowAll($tr) {
+            const total = $tr.find('.perm-add, .perm-edit, .perm-view').length;
+            const selected = $tr.find('.perm-add:checked, .perm-edit:checked, .perm-view:checked').length;
+            $tr.find('.chk-row').prop('checked', selected > 0 && total > 0);
+            $tr.toggleClass('row-selected', selected > 0);
+        }
+
+        function setAllPermission(cls, checked) {
+            $('#tbodyMenuItems .' + cls).prop('checked', checked);
+            $('#tbodyMenuItems tr').each(function () { updateRowAll($(this)); });
+            updateHeaderChecks();
+        }
+
+        function updateHeaderChecks() {
+            updateHeaderCheckForClass('#chkAddAll', 'perm-add');
+            updateHeaderCheckForClass('#chkEditAll', 'perm-edit');
+            updateHeaderCheckForClass('#chkViewAll', 'perm-view');
+
+            const rows = $('#tbodyMenuItems tr');
+            if (rows.length === 0) {
+                $('#chkRowAll').prop('checked', false);
+                return;
+            }
+
+            const allRowsChecked = rows.find('.chk-row').length === rows.find('.chk-row:checked').length;
+            $('#chkRowAll').prop('checked', allRowsChecked);
+        }
+
+        function updateHeaderCheckForClass(headerSelector, cls) {
+            const items = $('#tbodyMenuItems .' + cls);
+            if (items.length === 0) {
+                $(headerSelector).prop('checked', false);
+                return;
+            }
+
+            const allChecked = items.length === $('#tbodyMenuItems .' + cls + ':checked').length;
+            $(headerSelector).prop('checked', allChecked);
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnGroupId').val() || '0');
+            const userRoleIdRaw = $('#ddlUserRole').val();
+            const userRoleId = userRoleIdRaw ? parseInt(userRoleIdRaw) : null;
+
+            if (!userRoleId) return { error: 'User Role is required.' };
+
+            const details = [];
+            $('#tbodyMenuItems tr').each(function () {
+                const menuId = parseInt($(this).data('menuid') || '0');
+                const canAdd = $(this).find('.perm-add').is(':checked');
+                const canEdit = $(this).find('.perm-edit').is(':checked');
+                const canView = $(this).find('.perm-view').is(':checked');
+
+                if (canAdd || canEdit || canView) {
+                    details.push({
+                        MenuGroupDetailId: 0,
+                        MenuGroupMasterId: id,
+                        MenuId: menuId,
+                        CanAdd: canAdd,
+                        CanEdit: canEdit,
+                        CanView: canView
+                    });
+                }
+            });
+
+            if (!details.length) return { error: 'Please select at least one menu with permission.' };
+
+            return {
+                MenuGroupMasterId: id,
+                UserRoleId: userRoleId,
+                Details: details
+            };
+        }
+
+        function saveGroup() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire('Validation', payload.error, 'warning');
+                return;
+            }
+
+            const isUpdate = payload.MenuGroupMasterId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate ? 'Update this group?' : 'Save this group?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "MenuGroup")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Menu group saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    confirmButton: 'btn btn-primary rounded-pill px-4'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("MenuGroupList", "MenuGroup")';
+                            });
+                        } else {
+                            Swal.fire('Error', (res && res.message) || 'Unable to save.', 'error');
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('Server error', 'Something went wrong. Please try again later.', 'error');
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}

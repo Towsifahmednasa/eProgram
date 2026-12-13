@@ -1,0 +1,373 @@
+@{
+    ViewBag.Title = "Program Wise Provider Tagging List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canAdd = ViewBag.CanAdd is bool b1 && b1;
+    bool canEdit = ViewBag.CanEdit is bool b2 && b2;
+    bool canView = ViewBag.CanView is bool b3 && b3;
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by program name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (canAdd)
+                    {
+                        <a href="@Url.Action("ProgramWiseProviderTaggingEntry", "ProgramWiseProviderTagging")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Tagging
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblProgramWiseProviders">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Program</th>
+                            <th style="width: 160px;">Providers</th>
+                            <th style="width: 200px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> items
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager">
+                    </ul>
+                </nav>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ========== DETAILS MODAL ========== -->
+<div class="modal fade" id="taggingDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header text-white" style="background-color:#5b6ecf;">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Program Wise Provider Details
+                </h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-8 mb-2">
+                        <label class="text-muted small d-block mb-1">Program</label>
+                        <div id="lblProgramName" class="fw-semibold">-</div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Providers</label>
+                        <div id="lblProviderCount" class="fw-semibold">0</div>
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">Providers</h6>
+                    <button type="button" id="btnTaggingExportExcel" class="btn btn-success btn-sm">
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                </div>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead style="background-color:#5b6ecf;color:#ffffff;">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:160px;">Provider Code</th>
+                                <th>Provider Name</th>
+                                <th style="width:140px;">Mobile No</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyProviders">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        const canView = @(canView ? "true" : "false");
+        const canEdit = @(canEdit ? "true" : "false");
+
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let detailProviders = [];
+        let detailProgramName = '';
+
+        $(function () {
+            loadRows();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').trim().toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    renderTable();
+                }
+            });
+
+            $('#btnTaggingExportExcel').on('click', function () {
+                exportTaggingDetailToCsv();
+            });
+        });
+
+        function loadRows() {
+            if (!canView) {
+                allRows = [];
+                $('#totalCount').text(0);
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                $('#tblProgramWiseProviders tbody').html('<tr><td colspan="4" class="text-center text-muted py-3">You do not have view permission.</td></tr>');
+                return;
+            }
+
+            $.get('@Url.Action("GetAll", "ProgramWiseProviderTagging")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load data.', 'error');
+                    return;
+                }
+
+                allRows = res.data || [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        function getFiltered() {
+            if (!currentFilter) return allRows;
+            return (allRows || []).filter(x => {
+                const haystack = Object.keys(x || {}).map(function (k) {
+                    const val = x[k];
+                    if (val === null || val === undefined) return '';
+                    return String(val);
+                }).join(' ').toLowerCase();
+                return haystack.indexOf(currentFilter) !== -1;
+            });
+        }
+
+        function renderTable() {
+            const tbody = $('#tblProgramWiseProviders tbody');
+            tbody.empty();
+
+            const data = getFiltered();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            $.each(pageItems, function (i, row) {
+                const id = row.programWiseProviderMasterId || row.ProgramWiseProviderMasterId;
+                const program = row.programName || row.ProgramName || '';
+                const count = row.providerCount ?? row.ProviderCount ?? 0;
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(program)}</td>
+                        <td>${count}</td>
+                        <td class="text-center">
+                            <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="viewTagging(${id})">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                            ${canEdit ? `
+                            <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="editTagging(${id})">
+                                <i class="ri-edit-line"></i>
+                            </button>` : ''}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            const $pager = $('#pager');
+            $pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = (currentPage === 1) ? ' disabled' : '';
+            $pager.append(`<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = (p === currentPage) ? ' active' : '';
+                $pager.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+            }
+
+            const nextDisabled = (currentPage === totalPages) ? ' disabled' : '';
+            $pager.append(`<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editTagging(id) {
+            window.location.href = '@Url.Action("ProgramWiseProviderTaggingEntry", "ProgramWiseProviderTagging")' + '?id=' + id;
+        }
+
+        function viewTagging(id) {
+            if (!id) return;
+
+            detailProviders = [];
+            detailProgramName = '';
+
+            $.get('@Url.Action("GetById", "ProgramWiseProviderTagging")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load details.', 'error');
+                    return;
+                }
+
+                const t = res.data;
+                const name = t.programName || t.ProgramName || '';
+                const providers = t.providers || t.Providers || [];
+                detailProviders = providers || [];
+                detailProgramName = name || '';
+
+                $('#lblProgramName').text(name || '-');
+                $('#lblProviderCount').text(providers.length || 0);
+
+                const tbody = $('#tbodyProviders');
+                tbody.empty();
+                if (!providers.length) {
+                    tbody.append('<tr><td colspan="4" class="text-center text-muted py-2">No providers.</td></tr>');
+                } else {
+                    providers.forEach(function (p, idx) {
+                        const code = p.providerCode || p.ProviderCode || '';
+                        const name = p.providerName || p.ProviderName || '';
+                        const mobile = p.mobileNo || p.MobileNo || '';
+                        tbody.append(
+                            `<tr><td>${idx + 1}</td><td>${escapeHtml(code)}</td><td>${escapeHtml(name)}</td><td>${escapeHtml(mobile)}</td></tr>`
+                        );
+                    });
+                }
+
+                const modalEl = document.getElementById('taggingDetailModal');
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            });
+        }
+
+        function exportTaggingDetailToCsv() {
+            const rows = detailProviders || [];
+            if (!rows.length) {
+                Swal.fire('No data', 'No provider data found to export.', 'warning');
+                return;
+            }
+
+            const lines = [];
+            lines.push(['SL', 'Provider Code', 'Provider Name', 'Mobile No'].map(csvEscape).join(','));
+
+            rows.forEach(function (p, idx) {
+                const code = p.providerCode || p.ProviderCode || '';
+                const name = p.providerName || p.ProviderName || '';
+                const mobile = p.mobileNo || p.MobileNo || '';
+                lines.push([
+                    idx + 1,
+                    code,
+                    name,
+                    mobile
+                ].map(csvEscape).join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+
+            const stamp = new Date().toISOString().slice(0, 19).replace(/[-:T]/g, '');
+            const program = (detailProgramName || 'Program').replace(/[^a-z0-9\-_ ]/gi, '').trim().replace(/\s+/g, '_');
+            const fileName = 'ProgramWiseProviderTagging_' + (program || 'Program') + '_' + stamp + '.csv';
+
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

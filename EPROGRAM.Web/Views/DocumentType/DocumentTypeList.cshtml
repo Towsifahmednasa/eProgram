@@ -1,0 +1,244 @@
+﻿@{
+    ViewBag.Title = "Document Type List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by document type name or code..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    <div class="form-check form-switch d-inline-flex align-items-center me-3">
+                        <input class="form-check-input" type="checkbox" id="chkOnlyActive">
+                        <label class="form-check-label small ms-1" for="chkOnlyActive">
+                            Only active
+                        </label>
+                    </div>
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("DocumentTypeEntry", "DocumentType")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Document Type
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblDocTypes">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Document Type Name</th>
+                            <th style="width: 160px;">Code</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 170px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>–<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> document types
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager">
+                    </ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allData = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let onlyActive = false;
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadDocTypes();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#chkOnlyActive').on('change', function () {
+                onlyActive = $(this).is(':checked');
+                loadDocTypes();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    renderTable();
+                }
+            });
+
+            // edit button
+            $(document).on('click', '.btn-edit', function () {
+                const id = $(this).data('id');
+                editDocType(id);
+            });
+        });
+
+        function loadDocTypes() {
+            $.get('@Url.Action("GetAll", "DocumentType")',
+                { onlyActive: onlyActive },
+                function (res) {
+                    if (!res || !res.success) {
+                        Swal.fire('Error', (res && res.message) || 'Failed to load document types.', 'error');
+                        return;
+                    }
+
+                    allData = res.data || [];
+                    currentPage = 1;
+                    renderTable();
+                });
+        }
+
+        function getFilteredData() {
+            if (!currentFilter) return allData;
+
+            return allData.filter(x => {
+                const name = (x.documentTypeName || x.DocumentTypeName || '').toLowerCase();
+                const code = (x.documentTypeCode || x.DocumentTypeCode || '').toLowerCase();
+
+                return name.indexOf(currentFilter) !== -1
+                    || code.indexOf(currentFilter) !== -1;
+            });
+        }
+
+        function renderTable() {
+            const tbody = $('#tblDocTypes tbody');
+            tbody.empty();
+
+            const data = getFilteredData();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const items = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            $.each(items, function (i, row) {
+                const id = row.documentTypeId || row.DocumentTypeId;
+                const name = row.documentTypeName || row.DocumentTypeName || '';
+                const code = row.documentTypeCode || row.DocumentTypeCode || '';
+                const isActive = !!(row.isActive ?? row.IsActive);
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const editBtn = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 btn-edit"
+                            type="button"
+                            data-id="${id}">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${escapeHtml(code)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${editBtn}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            const pager = $('#pager');
+            pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = (currentPage === 1) ? ' disabled' : '';
+            pager.append(`
+                <li class="page-item${prevDisabled}">
+                    <a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a>
+                </li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = (p === currentPage) ? ' active' : '';
+                pager.append(`
+                    <li class="page-item${active}">
+                        <a class="page-link" href="#" data-page="${p}">${p}</a>
+                    </li>`);
+            }
+
+            const nextDisabled = (currentPage === totalPages) ? ' disabled' : '';
+            pager.append(`
+                <li class="page-item${nextDisabled}">
+                    <a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a>
+                </li>`);
+        }
+
+        function editDocType(id) {
+            if (!id) return;
+            window.location.href = '@Url.Action("DocumentTypeEntry", "DocumentType")' + '?id=' + id;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+

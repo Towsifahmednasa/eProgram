@@ -1,0 +1,287 @@
+@{
+    ViewBag.Title = "Checklist Submission";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var providerId = ViewBag.ProviderId ?? 0;
+}
+
+<style>
+    .cps-page { max-width: 980px; margin: 0 auto; }
+    .cps-hero { background: linear-gradient(125deg,#4659bd,#6678d8); color:#fff; border:0; overflow:hidden; }
+    .cps-back { color:#fff; text-decoration:none; }
+    .cps-back:hover { color:#d8fffb; }
+    .cps-provider-name { font-size:1.35rem; font-weight:700; }
+    .cps-provider-meta { display:flex; flex-wrap:wrap; gap:.55rem 1.4rem; color:rgba(255,255,255,.86); }
+    .cps-provider-tag { display:inline-flex; align-items:center; padding:.35rem .7rem; border-radius:10px; background:rgba(255,255,255,.16); }
+    .cps-set-option { position:relative; display:block; cursor:pointer; }
+    .cps-set-option input { position:absolute; opacity:0; pointer-events:none; }
+    .cps-set-card { border:1px solid #dce4ec; border-radius:14px; padding:1rem; transition:.18s ease; background:#fff; }
+    .cps-set-option input:checked + .cps-set-card { border-color:#07958c; box-shadow:0 0 0 3px rgba(7,149,140,.12); background:#f4fffd; }
+    .cps-set-code { color:#718096; font-size:.82rem; }
+    .cps-question-wrap { background:#f7f3fa; border-radius:18px; padding:1.1rem; }
+    .cps-question { background:#fff; border:1px solid #edf0f3; border-radius:16px; padding:1.15rem; margin-bottom:1rem; box-shadow:0 4px 14px rgba(32,50,74,.04); }
+    .cps-question:last-child { margin-bottom:0; }
+    .cps-number { min-width:42px; height:42px; display:inline-flex; justify-content:center; align-items:center; border-radius:12px; background:#e7f6f5; color:#008b83; border:1px solid #a9d9d6; font-weight:700; }
+    .cps-title { color:#142b3d; font-size:1rem; font-weight:650; line-height:1.45; }
+    .cps-required { color:#dc3545; }
+    .cps-description { color:#778493; font-size:.84rem; margin-top:.25rem; }
+    .cps-input { min-height:46px; border-radius:12px; }
+    .cps-option { display:flex; gap:.7rem; align-items:center; border:1px solid #dfe5ea; border-radius:12px; padding:.75rem .9rem; margin-top:.65rem; cursor:pointer; transition:.15s; }
+    .cps-option:hover { border-color:#76c6c1; background:#f7fffe; }
+    .cps-option input { width:19px; height:19px; accent-color:#008f87; }
+    .cps-rating { display:flex; flex-wrap:wrap; gap:.5rem; }
+    .cps-rating label { cursor:pointer; }
+    .cps-rating input { position:absolute; opacity:0; }
+    .cps-rating span { width:42px; height:42px; display:flex; align-items:center; justify-content:center; border:1px solid #dce3e8; border-radius:10px; background:#fff; }
+    .cps-rating input:checked + span { background:#008f87; color:#fff; border-color:#008f87; }
+    .cps-submit-bar { position:sticky; bottom:0; z-index:5; padding:.8rem 0; background:rgba(246,248,251,.94); backdrop-filter:blur(7px); }
+    .cps-submit { min-height:48px; border-radius:12px; }
+    .cps-empty { padding:2.5rem 1rem; text-align:center; color:#718096; }
+    @@media(max-width:575.98px){.cps-question-wrap{padding:.65rem}.cps-question{padding:.9rem}.cps-provider-name{font-size:1.15rem}}
+</style>
+
+<div class="cps-page">
+    <div class="card cps-hero shadow-sm mb-3">
+        <div class="card-body p-3 p-md-4">
+            <div class="d-flex align-items-center gap-3 mb-3">
+                <a class="cps-back" href="@Url.Action("ChecklistProviderList", "ChecklistProvider")"><i class="ri-arrow-left-line fs-4"></i></a>
+                <h5 class="mb-0 text-white">Checklist Submission</h5>
+            </div>
+            <div id="providerCard"><div class="text-white-50">Loading provider details...</div></div>
+        </div>
+    </div>
+
+    <div id="screenAlert"></div>
+
+    <div class="card shadow-sm border-0 mb-3" id="setSection" style="display:none">
+        <div class="card-body p-3 p-md-4">
+            <div class="d-flex align-items-center gap-2 mb-3"><i class="ri-list-check-3 text-success fs-4"></i><h6 class="mb-0">Select Checklist</h6></div>
+            <div id="checklistSets" class="row g-2"></div>
+        </div>
+    </div>
+
+    <div id="checklistSection" style="display:none">
+        <div class="d-flex justify-content-between align-items-start gap-2 px-1 mb-3">
+            <div><small class="text-muted">Checklist</small><h5 class="text-success mb-0" id="selectedSetName"></h5></div>
+            <span class="badge rounded-pill bg-success-subtle text-success px-3 py-2" id="questionCount">0 Q</span>
+        </div>
+        <form id="checklistForm" novalidate>
+            <div class="cps-question-wrap" id="questionList"></div>
+
+            <div class="cps-submit-bar">
+                <button class="btn btn-primary w-100 cps-submit" type="button" id="btnSubmit">
+                    <i class="ri-send-plane-line me-1"></i> Submit Checklist
+                </button>
+            </div>
+        </form>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        const providerId = @providerId;
+        let screenData = null;
+
+        $(function () {
+            $('#btnSubmit').on('click', submitChecklist);
+            loadScreen();
+        });
+
+        function loadScreen() {
+            $.get('@Url.Action("GetSubmissionScreenData", "ChecklistProvider")', { providerId: providerId })
+                .done(function (res) {
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) { showError((res && (res.message || res.Message)) || 'Unable to load checklist.'); return; }
+                    screenData = res.data ?? res.Data;
+                    renderProvider(screenData.provider ?? screenData.Provider ?? {});
+                    renderSets(screenData.checklistSets ?? screenData.ChecklistSets ?? []);
+                })
+                .fail(function () { showError('Server error while loading the checklist.'); });
+        }
+
+        function renderProvider(p) {
+            $('#providerCard').html(`
+                <div class="cps-provider-name">${html(val(p,'providerName','ProviderName'))}</div>
+                <div class="cps-provider-meta mt-2">
+                    <span><i class="ri-barcode-line me-1"></i>${html(val(p,'providerCode','ProviderCode'))}</span>
+                    <span><i class="ri-phone-line me-1"></i>${html(val(p,'mobileNoNorm','MobileNoNorm'))}</span>
+                    <span><i class="ri-map-pin-2-line me-1"></i>${html(val(p,'areaOfficeName','AreaOfficeName') || val(p,'district','District'))}</span>
+                </div>
+                <div class="mt-3"><span class="cps-provider-tag"><i class="ri-folder-user-line me-1"></i>${html(val(p,'programName','ProgramName'))}</span></div>`);
+        }
+
+        function renderSets(sets) {
+            const $wrap = $('#checklistSets').empty();
+            if (!sets.length) { showError('No active checklist is assigned to this provider program.'); return; }
+            $('#setSection').show();
+            sets.forEach(function (set, index) {
+                const id = val(set,'setId','SetId');
+                const questions = val(set,'questions','Questions') || [];
+                $wrap.append(`<div class="col-12 ${sets.length > 1 ? 'col-md-6' : ''}">
+                    <label class="cps-set-option w-100">
+                        <input type="radio" name="checklistSet" value="${id}" ${index === 0 ? 'checked' : ''}>
+                        <span class="cps-set-card d-flex align-items-start gap-3">
+                            <i class="ri-checkbox-circle-line text-success fs-3"></i>
+                            <span><strong class="d-block">${html(val(set,'setName','SetName'))}</strong>
+                            <span class="cps-set-code">${html(val(set,'setCode','SetCode'))} · ${questions.length} questions</span></span>
+                        </span>
+                    </label>
+                </div>`);
+            });
+            $('input[name="checklistSet"]').on('change', function () { selectSet(this.value); });
+            selectSet(val(sets[0],'setId','SetId'));
+        }
+
+        function selectSet(setId) {
+            const sets = screenData.checklistSets ?? screenData.ChecklistSets ?? [];
+            const set = sets.find(function (x) { return String(val(x,'setId','SetId')) === String(setId); });
+            if (!set) return;
+            const questions = val(set,'questions','Questions') || [];
+            $('#selectedSetName').text(val(set,'setName','SetName'));
+            $('#questionCount').text(questions.length + ' Q');
+            renderQuestions(questions);
+            $('#checklistSection').show();
+        }
+
+        function renderQuestions(questions) {
+            const $list = $('#questionList').empty();
+            if (!questions.length) { $list.html('<div class="cps-empty">No active questions found.</div>'); return; }
+            questions.forEach(function (q, index) {
+                const qid = val(q,'questionId','QuestionId');
+                const sqid = val(q,'setQuestionId','SetQuestionId');
+                const required = boolVal(q,'isMandatory','IsMandatory');
+                const title = val(q,'questionTitle','QuestionTitle');
+                const description = val(q,'questionDescription','QuestionDescription');
+                $list.append(`<div class="cps-question" data-question-id="${qid}" data-set-question-id="${sqid}" data-answer-type="${html(val(q,'answerGroupType','AnswerGroupType'))}" data-mandatory="${required}">
+                    <div class="d-flex align-items-start gap-3">
+                        <span class="cps-number">${index + 1}</span>
+                        <div class="flex-grow-1"><div class="cps-title">${html(title)} ${required ? '<span class="cps-required">*</span>' : ''}</div>
+                        ${description ? `<div class="cps-description">${html(description)}</div>` : ''}</div>
+                    </div>
+                    <div class="mt-3">${renderAnswer(q)}</div>
+                </div>`);
+            });
+        }
+
+        function renderAnswer(q) {
+            const type = String(val(q,'answerGroupType','AnswerGroupType') || 'TextBox');
+            const qid = val(q,'questionId','QuestionId');
+            const sqid = val(q,'setQuestionId','SetQuestionId');
+            const required = boolVal(q,'isMandatory','IsMandatory') ? 'required' : '';
+            const options = val(q,'options','Options') || [];
+            const name = 'answer_' + sqid;
+            if (type === 'TextArea') return `<textarea class="form-control cps-input" rows="4" name="${name}" placeholder="Write details..." ${required}></textarea>`;
+            if (type === 'Int') return `<input class="form-control cps-input" type="number" step="1" name="${name}" placeholder="Enter a number..." ${required}>`;
+            if (type === 'Date') return `<input class="form-control cps-input" type="date" name="${name}" ${required}>`;
+            if (type === 'Time') return `<input class="form-control cps-input" type="time" name="${name}" ${required}>`;
+            if (type === 'File' || boolVal(q,'isFileUpload','IsFileUpload')) return `<input class="form-control cps-input" type="file" name="${name}" ${required}>`;
+            if (type === 'Dropdown') return `<select class="form-select cps-input" name="${name}" ${required}><option value="">Select an option</option>${options.map(optionTag).join('')}</select>`;
+            if (type === 'RadioButton') return options.map(function (o) { return optionChoice(o,name,'radio',required); }).join('');
+            if (type === 'CheckBox') return options.map(function (o) { return optionChoice(o,name,'checkbox',''); }).join('');
+            if (type === 'Rating') return `<div class="cps-rating">${[1,2,3,4,5].map(function(n){return `<label><input type="radio" name="${name}" value="${n}" ${required}><span>${n}</span></label>`;}).join('')}</div>`;
+            return `<input class="form-control cps-input" type="text" name="${name}" data-question-id="${qid}" placeholder="Enter your answer..." ${required}>`;
+        }
+
+        function optionTag(o) { return `<option value="${html(val(o,'questionOptionId','QuestionOptionId'))}">${html(val(o,'optionText','OptionText'))}</option>`; }
+        function optionChoice(o,name,type,required) { return `<label class="cps-option"><input type="${type}" name="${name}" value="${html(val(o,'questionOptionId','QuestionOptionId'))}" ${required}><span>${html(val(o,'optionText','OptionText'))}</span></label>`; }
+
+        async function submitChecklist() {
+            const selectedSetId = $('input[name="checklistSet"]:checked').val();
+            const sets = screenData ? (screenData.checklistSets ?? screenData.ChecklistSets ?? []) : [];
+            const selectedSet = sets.find(function (x) { return String(val(x,'setId','SetId')) === String(selectedSetId); });
+            if (!selectedSet) { showError('Please select a checklist.'); return; }
+
+            const result = await collectAnswers();
+            if (!result.valid) { showError(result.message); return; }
+
+            const payload = {
+                providerId: providerId,
+                assignmentId: Number(val(selectedSet,'assignmentId','AssignmentId')),
+                setId: Number(val(selectedSet,'setId','SetId')),
+                isDraft: false,
+                answers: result.answers
+            };
+
+            const $button = $('#btnSubmit').prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-2"></span>Submitting...');
+            $.ajax({
+                url: '@Url.Action("SaveSubmission", "ChecklistProvider")',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload)
+            }).done(function (res) {
+                const ok = res && (res.success ?? res.Success);
+                const message = (res && (res.message || res.Message)) || (ok ? 'Checklist submitted successfully.' : 'Checklist submission failed.');
+                if (!ok) { showError(message); return; }
+                $('#screenAlert').html(`<div class="alert alert-success">${html(message)}</div>`);
+                setTimeout(function () { window.location.href = '@Url.Action("ChecklistProviderList", "ChecklistProvider")'; }, 900);
+            }).fail(function (xhr) {
+                showError((xhr.responseJSON && (xhr.responseJSON.message || xhr.responseJSON.Message)) || 'Server error while submitting the checklist.');
+            }).always(function () {
+                $button.prop('disabled', false).html('<i class="ri-send-plane-line me-1"></i> Submit Checklist');
+            });
+        }
+
+        async function collectAnswers() {
+            const answers = [];
+            let validationMessage = '';
+            const cards = $('#questionList .cps-question').toArray();
+
+            for (let index = 0; index < cards.length; index++) {
+                const card = cards[index];
+                const $card = $(card);
+                const questionId = Number($card.data('question-id'));
+                const setQuestionId = Number($card.data('set-question-id'));
+                const answerType = String($card.data('answer-type') || 'TextBox');
+                const mandatory = String($card.data('mandatory')).toLowerCase() === 'true';
+                const $inputs = $card.find(':input');
+                let answerText = null, selectedOptionIds = null, imageBase64 = null, hasAnswer = false;
+
+                if (answerType === 'RadioButton' || answerType === 'Rating') {
+                    const $selected = $inputs.filter(':checked');
+                    if ($selected.length) {
+                        hasAnswer = true;
+                        if (answerType === 'RadioButton') selectedOptionIds = [Number($selected.val())];
+                        else answerText = String($selected.val());
+                    }
+                } else if (answerType === 'CheckBox') {
+                    selectedOptionIds = $inputs.filter(':checked').map(function () { return Number(this.value); }).get();
+                    hasAnswer = selectedOptionIds.length > 0;
+                } else if (answerType === 'Dropdown') {
+                    const optionId = Number($inputs.val() || 0);
+                    if (optionId > 0) { selectedOptionIds = [optionId]; hasAnswer = true; }
+                } else if (answerType === 'File' || $inputs.attr('type') === 'file') {
+                    const file = $inputs[0] && $inputs[0].files ? $inputs[0].files[0] : null;
+                    if (file) { answerText = file.name; imageBase64 = await readFileBase64(file); hasAnswer = true; }
+                } else {
+                    answerText = String($inputs.val() == null ? '' : $inputs.val()).trim();
+                    hasAnswer = answerText !== '';
+                }
+
+                if (mandatory && !hasAnswer) {
+                    validationMessage = 'Please answer mandatory question ' + (index + 1) + '.';
+                    card.scrollIntoView({ behavior: 'smooth', block: 'center' });
+                    break;
+                }
+
+                if (hasAnswer) answers.push({ questionId, setQuestionId, answerType, answerText, selectedOptionIds, imageBase64 });
+            }
+
+            return { valid: !validationMessage, message: validationMessage, answers: answers };
+        }
+
+        function readFileBase64(file) {
+            return new Promise(function (resolve, reject) {
+                const reader = new FileReader();
+                reader.onload = function () { resolve(String(reader.result || '').split(',').pop()); };
+                reader.onerror = function () { reject(reader.error); };
+                reader.readAsDataURL(file);
+            });
+        }
+
+        function showError(message) { $('#screenAlert').html(`<div class="alert alert-danger">${html(message)}</div>`); }
+        function val(obj,key,alt) { return obj && obj[key] != null ? obj[key] : (obj && obj[alt] != null ? obj[alt] : ''); }
+        function boolVal(obj,key,alt) { const v=val(obj,key,alt); return v===true || v===1 || String(v).toLowerCase()==='true'; }
+        function html(value) { return $('<div>').text(String(value == null ? '' : value)).html(); }
+    })();
+</script>
+}

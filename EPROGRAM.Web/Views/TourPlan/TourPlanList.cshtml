@@ -1,0 +1,1089 @@
+@{
+    ViewBag.Title = "Tour Plan List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1 mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h5 class="mb-1">Tour Plan List</h5>
+                        <small class="text-muted">Filter by year, month, employee, role and approval status.</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <div class="dropdown epg-col-tools">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                                    data-bs-toggle="dropdown" aria-expanded="false">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools">
+                                <div class="small text-muted px-2 mb-2">Show/Hide + Drag to reorder</div>
+                                <div id="columnToolsList" class="epg-col-tools-list"></div>
+                                <div class="d-flex justify-content-end pt-2">
+                                    <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnSearch">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm" id="btnExport">
+                            <i class="ri-file-excel-2-line me-1"></i> Export
+                        </button>
+                        <button type="button" class="btn btn-light btn-sm" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Month</label>
+                                <select id="ddlMonth" class="form-select form-select-sm select2 filter-compact" data-placeholder="All months">
+                                    <option value="">All months</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Year</label>
+                                <select id="ddlYear" class="form-select form-select-sm select2 filter-compact" data-placeholder="All years">
+                                    <option value="">All years</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 filter-compact" data-placeholder="All programs">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Employee</label>
+                                <select id="ddlEmployee" class="form-select form-select-sm select2 filter-compact" data-placeholder="All employees">
+                                    <option value="">All employees</option>
+                                </select>
+                            </div>
+                            <div></div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Division</label>
+                                <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions" data-allow-clear="true">
+                                    <option value="">All divisions</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts" data-allow-clear="true">
+                                    <option value="">All districts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlGeoThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas" data-allow-clear="true">
+                                    <option value="">All thanas</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <div class="col-md-3 col-sm-6" style="display:none">
+                            <label class="form-label mb-1">User Role</label>
+                            <select id="ddlRole" class="form-select form-select-sm select2" data-placeholder="All roles">
+                                <option value="">All roles</option>
+                            </select>
+                        </div>
+                        <div class="col-md-3 col-sm-6" style="display:none">
+                            <label class="form-label mb-1">Approval Status</label>
+                            <select id="ddlApprovalStatus" class="form-select form-select-sm select2" data-placeholder="All statuses">
+                                <option value="">All statuses</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 epg-heat-table" id="tblTourPlan">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;" data-col-id="sl">SL</th>
+                                <th style="width:120px;" data-col-id="employeeCode">Employee Code</th>
+                                <th style="width:180px;" data-col-id="employeeName">Employee Name</th>
+                                <th style="width:140px;" data-col-id="designation">Designation</th>
+                                <th style="width:90px;" data-col-id="year">Year</th>
+                                <th style="width:110px;" data-col-id="month">Month</th>
+                                <th data-col-id="remarks">Remarks</th>
+                                <th style="width:110px;" class="text-center" data-col-id="action">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <td colspan="8" class="text-center text-muted py-3">Loading data...</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mt-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 plans</small>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ========== TOUR PLAN QUICK VIEW MODAL ========== -->
+<div class="modal fade" id="tourPlanDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Tour Plan Summary
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="tpPdfContent">
+                    <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                        <span class="badge bg-success-subtle text-success border" id="tpEmployee">-</span>
+                        <span class="badge bg-soft-secondary text-secondary border" id="tpDesignation">-</span>
+                        <span class="badge bg-soft-info text-info border" id="tpPlanPeriod">-</span>
+                    </div>
+                    <div id="tpDetailList">
+                        <div class="text-center text-muted py-3">Loading details...</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-outline-secondary rounded-pill px-4"
+                        id="btnDownloadPdf">
+                    <i class="ri-file-pdf-line me-1"></i> PDF
+                </button>
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <style>
+        .epg-col-tools .dropdown-menu {
+            width: 320px;
+        }
+
+        .epg-col-tools-list {
+            max-height: 320px;
+            overflow: auto;
+        }
+
+        .epg-col-tools-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            padding: 6px 4px;
+            border-bottom: 1px dashed #e5e7eb;
+        }
+
+        .epg-col-tools-item:last-child {
+            border-bottom: 0;
+        }
+
+        .epg-col-tools-handle {
+            cursor: move;
+            color: #6b7280;
+        }
+
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .4rem + 2px);
+            padding: .2rem .45rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: calc(1.5em + .4rem);
+            padding-left: 0;
+            padding-right: 0;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: calc(1.5em + .4rem + 2px);
+            right: .5rem;
+        }
+
+        .filter-compact {
+            min-height: calc(1.5em + .4rem + 2px);
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute;
+            right: 1.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-right: 2.25rem;
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let tourPlans = [];
+        let geoThanaLookup = [];
+        let g_columnOrder = [];
+        let g_columnHidden = new Set();
+        let g_columnDefaultOrder = [];
+        let permittedFilters = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+
+        $(function () {
+            initSelect2();
+            initColumnTools();
+            initYearMonth();
+            $.when(loadPermittedDropdowns(), loadRoles(), loadApprovalStatuses()).always(loadList);
+
+            $('#btnSearch').on('click', function () {
+                loadList();
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                loadList();
+            });
+
+            $('#btnExport').on('click', function () {
+                exportCsv();
+            });
+
+            $('#btnDownloadPdf').on('click', function () {
+                downloadTourPlanPdf();
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                loadRegionalOffices();
+                loadAreaOffices();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadEmployees();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                loadAreaOffices();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadEmployees();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadEmployees();
+            });
+
+            $('#ddlProgram').on('change', function () {
+                loadEmployees();
+            });
+
+            $('#ddlGeoDivision').on('change', function () {
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+            });
+
+            $('#ddlGeoDistrict').on('change', function () {
+                loadThanasForDistrict();
+            });
+
+        });
+
+        function initYearMonth() {
+            const now = new Date();
+            const year = now.getFullYear();
+            const $year = $('#ddlYear');
+            $year.empty().append('<option value="">All years</option>');
+
+            for (let y = year + 1; y >= year - 5; y--) {
+                const selected = (y === year) ? ' selected' : '';
+                $year.append(`<option value="${y}"${selected}>${y}</option>`);
+            }
+
+            const monthNames = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            const $month = $('#ddlMonth');
+            $month.empty().append('<option value="">All months</option>');
+            monthNames.forEach(function (name, idx) {
+                const val = idx + 1;
+                const selected = (val === (now.getMonth() + 1)) ? ' selected' : '';
+                $month.append(`<option value="${val}"${selected}>${name}</option>`);
+            });
+        }
+
+        function resetFilters() {
+            initYearMonth();
+            $('#ddlProgram').val('');
+            $('#ddlEmployee').val('');
+            $('#ddlRole').val('');
+            $('#ddlApprovalStatus').val('');
+            $('#ddlDivisionalOffice').val('');
+            $('#ddlRegionalOffice').val('');
+            $('#ddlAreaOffice').val('');
+            $('#ddlGeoDivision').val('');
+            $('#ddlGeoDistrict').val('');
+            $('#ddlGeoThana').val('');
+            loadRegionalOffices();
+            loadAreaOffices();
+            loadDistrictsForDivision();
+            loadThanasForDistrict();
+            if ($.fn.select2) $('#ddlProgram').trigger('change.select2');
+            if ($.fn.select2) $('#ddlEmployee').trigger('change.select2');
+            if ($.fn.select2) $('#ddlDivisionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlRegionalOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlAreaOffice').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDivision').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoDistrict').trigger('change.select2');
+            if ($.fn.select2) $('#ddlGeoThana').trigger('change.select2');
+            loadEmployees();
+        }
+
+        function loadPermittedDropdowns() {
+            return $.get('@Url.Action("GetPermittedDropdowns", "TourPlan")', function (res) {
+                if (!(res && res.success)) return;
+                permittedFilters = normalizePermittedFilters(res.data || {});
+                loadPrograms();
+                loadDivisionalOffices();
+                loadRegionalOffices();
+                loadAreaOffices();
+                loadGeoDivisions();
+                loadDistrictsForDivision();
+                loadThanasForDistrict();
+                loadEmployees();
+            });
+        }
+
+        function normalizePermittedFilters(data) {
+            return {
+                programs: data.programs || data.Programs || [],
+                divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                areaOffices: data.areaOffices || data.AreaOffices || [],
+                divisions: data.divisions || data.Divisions || [],
+                districts: data.districts || data.Districts || [],
+                thanas: data.thanas || data.Thanas || []
+            };
+        }
+
+        function loadPrograms() {
+            const $ddl = $('#ddlProgram');
+            $ddl.empty().append('<option value="">All programs</option>');
+
+            (permittedFilters.programs || []).forEach(function (p) {
+                const id = p.programId ?? p.ProgramId;
+                const name = p.programName ?? p.ProgramName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadEmployees() {
+            const $ddl = $('#ddlEmployee');
+            $ddl.empty().append('<option value="">All employees</option>');
+
+            return $.get('@Url.Action("GetProgramWiseUsers", "TourPlan")', {
+                programId: $('#ddlProgram').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null
+            }, function (res) {
+                if (res && res.success) {
+                    (res.data || []).forEach(function (u) {
+                        const id = u.userId ?? u.UserId;
+                        const name = u.userName ?? u.UserName ?? '';
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            });
+        }
+
+        function loadRoles() {
+            const $ddl = $('#ddlRole');
+            $ddl.empty().append('<option value="">All roles</option>');
+
+            return $.get('@Url.Action("GetRoleLookup", "TourPlan")', function (res) {
+                if (res && res.success) {
+                    (res.data || []).forEach(function (r) {
+                        const id = r.roleId ?? r.RoleId;
+                        const name = r.roleName ?? r.RoleName ?? '';
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+            });
+        }
+
+        function loadApprovalStatuses() {
+            const $ddl = $('#ddlApprovalStatus');
+            $ddl.empty().append('<option value="">All statuses</option>');
+
+            const statuses = ['Posted', 'Approved', 'Rejected'];
+            statuses.forEach(function (status) {
+                $ddl.append(`<option value="${status}">${status}</option>`);
+            });
+
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+
+            (permittedFilters.divisionalOffices || []).forEach(function (item) {
+                const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function clearRegional() {
+            $('#ddlRegionalOffice')
+                .empty()
+                .append('<option value="">All regional offices</option>')
+                .trigger('change.select2');
+        }
+
+        function clearAreaOffice() {
+            $('#ddlAreaOffice')
+                .empty()
+                .append('<option value="">All area offices</option>')
+                .trigger('change.select2');
+        }
+
+        function clearGeoThanas() {
+            const $ddl = $('#ddlGeoThana');
+            $ddl.empty().append('<option value="">All thanas</option>');
+            geoThanaLookup = [];
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function clearGeoDistricts() {
+            const $ddl = $('#ddlGeoDistrict');
+            $ddl.empty().append('<option value="">All districts</option>');
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadRegionalOffices(divisionalId, callback) {
+            const selectedDivisionalId = toInt(divisionalId || $('#ddlDivisionalOffice').val());
+            const currentValue = $('#ddlRegionalOffice').val();
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+            (permittedFilters.regionalOffices || []).forEach(function (item) {
+                const parentId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                if (selectedDivisionalId && Number(parentId) !== selectedDivisionalId) return;
+                const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadAreaOffices(regionalId, callback) {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt(regionalId || $('#ddlRegionalOffice').val());
+            const currentValue = $('#ddlAreaOffice').val();
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+            (permittedFilters.areaOffices || []).forEach(function (item) {
+                const divisionalId = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                const parentId = item.regionalOfficeId ?? item.RegionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                if (selectedRegionalId && Number(parentId) !== selectedRegionalId) return;
+                const id = item.areaOfficeId ?? item.AreaOfficeId;
+                const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadGeoDivisions(callback) {
+            const $ddl = $('#ddlGeoDivision');
+            $ddl.empty().append('<option value="">All divisions</option>');
+
+            (permittedFilters.divisions || []).forEach(function (item) {
+                const id = item.divisionId ?? item.DivisionId;
+                const name = item.divisionName ?? item.DivisionName ?? '';
+                if (!id) return;
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) $ddl.trigger('change.select2');
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadDistrictsForDivision(divisionId, callback) {
+            const selectedDivisionId = toInt(divisionId || $('#ddlGeoDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoDistrict').val();
+            const $ddl = $('#ddlGeoDistrict');
+            const added = new Set();
+            $ddl.empty().append('<option value="">All districts</option>');
+            (permittedFilters.districts || []).forEach(function (item) {
+                const divId = item.divisionId ?? item.DivisionId;
+                const areaId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divId) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && Number(areaId) !== selectedAreaOfficeId) return;
+                const id = item.districtId ?? item.DistrictId;
+                const name = item.districtName ?? item.DistrictName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            if (callback) callback();
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadThanasForDistrict(districtId) {
+            const selectedDivisionId = toInt($('#ddlGeoDivision').val());
+            const selectedDistrictId = toInt(districtId || $('#ddlGeoDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlGeoThana').val();
+            const $ddl = $('#ddlGeoThana');
+            const added = new Set();
+            $ddl.empty().append('<option value="">All thanas</option>');
+            geoThanaLookup = [];
+            (permittedFilters.thanas || []).forEach(function (item) {
+                const divId = item.divisionId ?? item.DivisionId;
+                const distId = item.districtId ?? item.DistrictId;
+                const areaId = item.areaOfficeId ?? item.AreaOfficeId;
+                if (selectedDivisionId && Number(divId) !== selectedDivisionId) return;
+                if (selectedDistrictId && Number(distId) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && Number(areaId) !== selectedAreaOfficeId) return;
+                const id = item.thanaId ?? item.ThanaId;
+                const name = item.thanaName ?? item.ThanaName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                geoThanaLookup.push(item);
+                $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists($ddl, currentValue);
+            return $.Deferred().resolve().promise();
+        }
+
+        function keepValueIfExists(ddl, currentValue) {
+            if (currentValue && ddl.find('option[value="' + currentValue + '"]').length) ddl.val(currentValue);
+            else ddl.val('');
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function toInt(input) {
+            const parsed = parseInt(input, 10);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function buildFilters() {
+            const yearVal = $('#ddlYear').val();
+            const monthVal = $('#ddlMonth').val();
+            const employeeVal = $('#ddlEmployee').val();
+            const programId = $('#ddlProgram').val();
+            const roleVal = $('#ddlRole').val();
+            const statusVal = $('#ddlApprovalStatus').val();
+            const divisionalOfficeId = $('#ddlDivisionalOffice').val();
+            const regionalOfficeId = $('#ddlRegionalOffice').val();
+            const areaOfficeId = $('#ddlAreaOffice').val();
+            const divisionId = $('#ddlGeoDivision').val();
+            const districtId = $('#ddlGeoDistrict').val();
+            const thanaId = $('#ddlGeoThana').val();
+
+            return {
+                planYear: yearVal ? parseInt(yearVal) : null,
+                planMonth: monthVal ? parseInt(monthVal) : null,
+                userId: employeeVal ? parseInt(employeeVal) : null,
+                programId: programId ? parseInt(programId) : null,
+                userRoleId: roleVal ? parseInt(roleVal) : null,
+                divisionalOfficeId: divisionalOfficeId ? parseInt(divisionalOfficeId) : null,
+                regionalOfficeId: regionalOfficeId ? parseInt(regionalOfficeId) : null,
+                areaOfficeId: areaOfficeId ? parseInt(areaOfficeId) : null,
+                divisionId: divisionId ? parseInt(divisionId) : null,
+                districtId: districtId ? parseInt(districtId) : null,
+                thanaId: thanaId ? parseInt(thanaId) : null,
+                approvalStatus: statusVal || null
+            };
+        }
+
+        function setSingleOption(selector, value, text, placeholder) {
+            const $ddl = $(selector);
+            $ddl.empty();
+            const placeholderText = placeholder || 'Select';
+            $ddl.append(`<option value="">${escapeHtml(placeholderText)}</option>`);
+            if (value) {
+                $ddl.append(`<option value="${value}" selected>${escapeHtml(text || '')}</option>`);
+            }
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadList() {
+            const tbody = $('#tblTourPlan tbody');
+            tbody.html(`<tr><td colspan="${getVisibleColumnCount()}" class="text-center text-muted py-3">Loading data...</td></tr>`);
+
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            $.get('@Url.Action("GetList", "TourPlan")', buildFilters(), function (res) {
+                if (res && res.success) {
+                    tourPlans = res.data || [];
+                    renderTable();
+                } else {
+                    if ((res?.message || '').toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        return;
+                    }
+                    tourPlans = [];
+                    renderTable();
+                }
+            }).fail(function () {
+                tourPlans = [];
+                renderTable();
+            });
+        }
+
+        function renderTable() {
+            const tbody = $('#tblTourPlan tbody');
+            tbody.empty();
+
+            $('#lblShowing').text(`Showing 0-0 of ${tourPlans.length} plans`);
+
+            if (!tourPlans.length) {
+                tbody.append(`<tr><td colspan="${getVisibleColumnCount()}" class="text-center text-muted py-3">No records found.</td></tr>`);
+                return;
+            }
+
+            tourPlans.forEach(function (row, idx) {
+                const id = row.tourPlanId ?? row.TourPlanId ?? 0;
+                const userCode = row.userCode ?? row.UserCode ?? '';
+                const userName = row.userName ?? row.UserName ?? '';
+                const designation = row.designationName ?? row.DesignationName ?? '';
+                const year = row.planYear ?? row.PlanYear ?? '';
+                const month = row.planMonth ?? row.PlanMonth ?? '';
+                const remarks = row.remarks ?? row.Remarks ?? '';
+
+                const tr = `
+                    <tr>
+                        <td data-col-id="sl">${idx + 1}</td>
+                        <td data-col-id="employeeCode">${escapeHtml(userCode || '')}</td>
+                        <td data-col-id="employeeName">${escapeHtml(userName || '')}</td>
+                        <td data-col-id="designation">${escapeHtml(designation || '')}</td>
+                        <td data-col-id="year">${escapeHtml(year || '')}</td>
+                        <td data-col-id="month">${escapeHtml(getMonthName(month))}</td>
+                        <td data-col-id="remarks">${escapeHtml(remarks || '')}</td>
+                        <td class="text-center" data-col-id="action">
+                            ${(canView === true || canView === 'true') ? `<button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="viewTourPlan(${id})">
+                                <i class="ri-eye-line"></i>
+                            </button>` : ''}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            applyColumnOrder(g_columnOrder);
+            applyHiddenColumns();
+            $('#lblShowing').text(`Showing 1-${tourPlans.length} of ${tourPlans.length} plans`);
+        }
+
+        function viewTourPlan(id) {
+            if (!(canView === true || canView === 'true')) {
+                renderInlineNoViewMessage();
+                return;
+            }
+
+            const row = tourPlans.find(x => (x.tourPlanId ?? x.TourPlanId) == id);
+            if (!row) return;
+
+            const userName = row.userName ?? row.UserName ?? '';
+            const userCode = row.userCode ?? row.UserCode ?? '';
+            const designation = row.designationName ?? row.DesignationName ?? '';
+            const year = row.planYear ?? row.PlanYear ?? '';
+            const month = row.planMonth ?? row.PlanMonth ?? '';
+
+            $('#tpEmployee').text(userCode ? `Employee: ${userName} (${userCode})` : `Employee: ${userName || '-'}`);
+            $('#tpDesignation').text(designation ? `Designation: ${designation}` : 'Designation: -');
+            $('#tpPlanPeriod').text(year && month ? `Plan: ${getMonthName(month)} ${year}` : 'Plan: -');
+            $('#tpDetailList').html('<div class="text-center text-muted py-3">Loading details...</div>');
+
+            const modalEl = document.getElementById('tourPlanDetailModal');
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+
+            $.get('@Url.Action("GetDetails", "TourPlan")', { tourPlanId: id }, function (res) {
+                if (res && res.success) {
+                    renderTourPlanDetails(res.data || []);
+                } else {
+                    if ((res?.message || '').toLowerCase().indexOf('view permission') !== -1) {
+                        renderInlineNoViewMessage();
+                        modal.hide();
+                        return;
+                    }
+                    renderTourPlanDetails([]);
+                }
+            }).fail(function () {
+                renderTourPlanDetails([]);
+            });
+        }
+
+        function renderInlineNoViewMessage() {
+            const tbody = $('#tblTourPlan tbody');
+            tbody.html(`<tr><td colspan="${getVisibleColumnCount()}" class="text-center text-muted py-3">You do not have view permission.</td></tr>`);
+            $('#lblShowing').text('Showing 0-0 of 0 plans');
+            tourPlans = [];
+        }
+
+        function getMonthName(monthValue) {
+            const month = parseInt(monthValue || '0');
+            if (!month) return '';
+            const names = [
+                'January', 'February', 'March', 'April', 'May', 'June',
+                'July', 'August', 'September', 'October', 'November', 'December'
+            ];
+            return names[month - 1] || '';
+        }
+
+        function exportCsv() {
+            if (!tourPlans.length) return;
+
+            const headers = ['Employee ID', 'Employee Name', 'Designation', 'Year', 'Month', 'Remarks', 'Approval Status'];
+            const lines = [headers.join(',')];
+
+            tourPlans.forEach(function (row) {
+                const userCode = row.userCode ?? row.UserCode ?? '';
+                const userName = row.userName ?? row.UserName ?? '';
+                const designation = row.designationName ?? row.DesignationName ?? '';
+                const year = row.planYear ?? row.PlanYear ?? '';
+                const month = getMonthName(row.planMonth ?? row.PlanMonth ?? '');
+                const remarks = row.remarks ?? row.Remarks ?? '';
+                const status = row.approvalStatus ?? row.ApprovalStatus ?? '';
+
+                const rowValues = [userCode, userName, designation, year, month, remarks, status]
+                    .map(v => `"${String(v ?? '').replace(/\"/g, '""')}"`);
+                lines.push(rowValues.join(','));
+            });
+
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement('a');
+            link.href = url;
+            link.download = 'tour_plan_list.csv';
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return $('<div/>').text(text).html();
+        }
+
+        function initColumnTools() {
+            const $headerCells = $('#tblTourPlan thead th[data-col-id]');
+            g_columnDefaultOrder = $headerCells.map(function () {
+                return $(this).data('col-id');
+            }).get();
+            g_columnOrder = g_columnDefaultOrder.slice();
+            g_columnHidden = new Set();
+
+            buildColumnToolsList();
+            bindColumnToolsEvents();
+            initColumnSortable();
+        }
+
+        function buildColumnToolsList() {
+            const $list = $('#columnToolsList');
+            $list.empty();
+
+            g_columnOrder.forEach(function (colId) {
+                const $th = $('#tblTourPlan thead th[data-col-id="' + colId + '"]');
+                const label = $.trim($th.text()) || colId;
+                const checked = !g_columnHidden.has(colId);
+
+                $list.append(`
+                    <div class="epg-col-tools-item" data-col-id="${colId}">
+                        <i class="ri-drag-move-2-line epg-col-tools-handle"></i>
+                        <input class="form-check-input epg-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                        <span>${escapeHtml(label)}</span>
+                    </div>`);
+            });
+
+            initColumnListSortable();
+        }
+
+        function bindColumnToolsEvents() {
+            $('#columnToolsList').on('change', '.epg-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) g_columnHidden.delete(colId);
+                else g_columnHidden.add(colId);
+                applyHiddenColumns();
+            });
+
+            $('#btnColumnReset').on('click', function () {
+                g_columnOrder = g_columnDefaultOrder.slice();
+                g_columnHidden = new Set();
+                applyColumnOrder(g_columnOrder);
+                applyHiddenColumns();
+                buildColumnToolsList();
+            });
+        }
+
+        function initColumnSortable() {
+            const headerRow = document.querySelector('#tblTourPlan thead tr');
+            if (!headerRow || typeof Sortable === 'undefined') return;
+
+            Sortable.create(headerRow, {
+                animation: 150,
+                items: 'th[data-col-id]',
+                onEnd: function () {
+                    g_columnOrder = $('#tblTourPlan thead th[data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                    buildColumnToolsList();
+                }
+            });
+        }
+
+        function initColumnListSortable() {
+            const list = document.getElementById('columnToolsList');
+            if (!list || typeof Sortable === 'undefined') return;
+
+            Sortable.create(list, {
+                animation: 150,
+                handle: '.epg-col-tools-handle',
+                onEnd: function () {
+                    g_columnOrder = $('#columnToolsList [data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                }
+            });
+        }
+
+        function applyColumnOrder(order) {
+            const $headRow = $('#tblTourPlan thead tr');
+            const $bodyRows = $('#tblTourPlan tbody tr');
+
+            order.forEach(function (colId) {
+                const $th = $headRow.find('th[data-col-id="' + colId + '"]');
+                if ($th.length) $headRow.append($th);
+
+                $bodyRows.each(function () {
+                    const $td = $(this).find('td[data-col-id="' + colId + '"]');
+                    if ($td.length) $(this).append($td);
+                });
+            });
+        }
+
+        function applyHiddenColumns() {
+            $('#tblTourPlan thead th[data-col-id], #tblTourPlan tbody td[data-col-id]').each(function () {
+                const colId = $(this).data('col-id');
+                $(this).toggle(!g_columnHidden.has(colId));
+            });
+        }
+
+        function getVisibleColumnCount() {
+            const total = $('#tblTourPlan thead th[data-col-id]').length;
+            const visible = total - g_columnHidden.size;
+            return visible > 0 ? visible : 1;
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+
+        function renderTourPlanDetails(details) {
+            const container = $('#tpDetailList');
+            container.empty();
+
+            if (!details.length) {
+                container.append('<div class="text-center text-muted py-3">No providers found.</div>');
+                return;
+            }
+
+            const groups = {};
+            details.forEach(function (row) {
+                const rawDate = row.planDate ?? row.PlanDate;
+                const dateObj = parseDate(rawDate);
+                const key = dateObj ? dateObj.toISOString().slice(0, 10) : 'unknown';
+                const label = dateObj ? formatDate(dateObj) : 'Unknown date';
+                const name = row.providerName ?? row.ProviderName ?? '';
+                const code = row.providerCode ?? row.ProviderCode ?? '';
+                const providerId = row.providerId ?? row.ProviderId ?? '';
+
+                if (!groups[key]) {
+                    groups[key] = { label: label, date: dateObj, names: [] };
+                }
+
+                let displayName = name || (providerId ? `Provider #${providerId}` : 'Unknown provider');
+                if (code) displayName = `${displayName} (${code})`;
+                groups[key].names.push(displayName);
+            });
+
+            const ordered = Object.keys(groups)
+                .map(k => groups[k])
+                .sort(function (a, b) {
+                    if (!a.date && !b.date) return 0;
+                    if (!a.date) return 1;
+                    if (!b.date) return -1;
+                    return a.date - b.date;
+                });
+
+            ordered.forEach(function (group) {
+                const uniqueNames = Array.from(new Set(group.names.filter(Boolean)));
+                const listItems = uniqueNames.map(function (n) {
+                    return `<li class="mb-1">${escapeHtml(n)}</li>`;
+                }).join('');
+
+                container.append(`
+                    <div class="d-flex border rounded-3 mb-2 overflow-hidden tp-day">
+                        <div class="px-3 py-2 bg-light border-end fw-semibold tp-date" style="min-width:120px;">
+                            ${escapeHtml(group.label)}
+                        </div>
+                        <div class="p-2 flex-grow-1 tp-list">
+                            <ul class="mb-0 ps-3">${listItems}</ul>
+                        </div>
+                    </div>
+                `);
+            });
+        }
+
+        function parseDate(val) {
+            if (!val) return null;
+            const d = new Date(val);
+            return isNaN(d.getTime()) ? null : d;
+        }
+
+        function formatDate(d) {
+            return d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+        }
+
+        function downloadTourPlanPdf() {
+            const detailNode = document.getElementById('tpDetailList');
+            if (!detailNode) return;
+
+            const employee = escapeHtmlText($('#tpEmployee').text() || '');
+            const designation = escapeHtmlText($('#tpDesignation').text() || '');
+            const planPeriod = escapeHtmlText($('#tpPlanPeriod').text() || '');
+            const detailHtml = detailNode.innerHTML || '<div>No providers found.</div>';
+
+            const win = window.open('', '_blank', 'width=1000,height=800');
+            if (!win) return;
+
+            win.document.write(`
+                <!DOCTYPE html>
+                <html>
+                <head>
+                    <title>Tour Plan Summary</title>
+                    <style>
+                        body { font-family: Arial, sans-serif; color: #111; margin: 24px; }
+                        h2 { margin: 0 0 12px 0; }
+                        .meta { margin-bottom: 16px; font-size: 14px; }
+                        .meta span { display: inline-block; margin: 0 8px 8px 0; padding: 4px 10px; border-radius: 999px; background: #f1f5f9; }
+                        .tp-day { border: 1px solid #e5e7eb; border-radius: 8px; overflow: hidden; margin-bottom: 12px; display: flex; }
+                        .tp-date { min-width: 120px; background: #f8fafc; border-right: 1px solid #e5e7eb; padding: 10px 12px; font-weight: 600; }
+                        .tp-list { padding: 10px 12px; }
+                        .tp-list ul { margin: 0; padding-left: 18px; }
+                        .tp-list li { margin-bottom: 4px; }
+                    </style>
+                </head>
+                \x3Cbody\x3E
+                    <h2>Tour Plan Summary</h2>
+                    <div class="meta">
+                        <span>${employee}</span>
+                        <span>${designation}</span>
+                        <span>${planPeriod}</span>
+                    </div>
+                    ${detailHtml}
+                    \x3Cscript\x3E
+                        window.onload = function () {
+                            window.print();
+                        };
+                    \x3C/script\x3E
+                \x3C/body\x3E
+                </html>
+            `);
+            win.document.close();
+        }
+
+        function escapeHtmlText(text) {
+            return String(text || '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/\"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+}

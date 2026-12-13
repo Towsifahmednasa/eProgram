@@ -1,0 +1,644 @@
+﻿@{
+    ViewBag.Title = "Regional Office";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+
+    .regional-search .input-group {
+        max-width: 640px;
+    }
+
+    .regional-filter-panel .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    .regional-action-bar {
+        min-height: 34px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-2 regional-action-bar">
+                    <button type="button" class="btn btn-light btn-sm me-1" id="btnReset">
+                        <i class="ri-refresh-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("RegionalOfficeEntry", "RegionalOffice")"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="ri-add-line me-1"></i> New Regional Office
+                        </a>
+                    }
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3 regional-filter-panel">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">Divisional Office</label>
+                            <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                <option value="">All divisional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">Regional Office</label>
+                            <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                <option value="">All regional offices</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0 regional-search">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by divisional or regional name..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblRegionalOffice">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">SL</th>
+                                <th style="width: 240px;">Divisional Office</th>
+                                <th>Regional Office Name</th>
+                                <th style="width: 170px;">Status</th>
+                                <th style="width: 130px;" class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                    <div class="small text-muted" id="pagerInfo">
+                        Showing 0-0 of 0 regional offices
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="small text-muted">Rows per page</span>
+                            <select id="ddlPageSize"
+                                    class="form-select form-select-sm"
+                                    style="width:auto;">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button"
+                                    id="btnPrevPage"
+                                    class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-left-s-line"></i>
+                            </button>
+                            <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                            <button type="button"
+                                    id="btnNextPage"
+                                    class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-right-s-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="listMessage" class="mt-2 small text-muted"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let rawRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let currentDivisionalOfficeId = "";
+        let currentRegionalOfficeId = "";
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            initSelect2();
+            loadDivisionalOffices();
+            loadRegionalOffices();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').trim().toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                currentDivisionalOfficeId = $(this).val() || "";
+                currentRegionalOfficeId = "";
+                clearRegionalDropdown();
+                if (currentDivisionalOfficeId) {
+                    loadRegionalOfficeDropdown(currentDivisionalOfficeId);
+                }
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                currentRegionalOfficeId = $(this).val() || "";
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) { currentPage--; renderTable(); }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const total = getFiltered().length;
+                const totalPages = getTotalPages(total);
+                if (currentPage < totalPages) { currentPage++; renderTable(); }
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                renderTable();
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportFilteredToCsv('RegionalOfficeList.csv');
+            });
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('.select2').select2({
+                width: '100%',
+                allowClear: true
+            });
+        }
+
+        function loadDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+
+            return $.get('@Url.Action("GetDivisionalDropdown", "RegionalOffice")', function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+
+                        const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                        const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                        if (!id) return;
+
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            }).fail(function () {
+                $('#listMessage').text('Failed to load divisional offices.');
+            });
+        }
+
+        function clearRegionalDropdown() {
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+            $ddl.val('');
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadRegionalOfficeDropdown(divisionalOfficeId) {
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+
+            if (!divisionalOfficeId) {
+                if ($.fn.select2) $ddl.trigger('change.select2');
+                return;
+            }
+
+            return $.get('@Url.Action("GetByDivisional", "RegionalOffice")',
+                { divisionalOfficeId: divisionalOfficeId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+
+                            const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                            const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                            if (!id) return;
+
+                            $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                        });
+                    } else {
+                        $('#listMessage').text((res && res.message) || 'Failed to load regional offices.');
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }).fail(function () {
+                    $('#listMessage').text('Failed to load regional offices.');
+                });
+        }
+
+        function loadRegionalOffices() {
+            $('#listMessage').text('Loading regional offices...');
+
+            $.get('@Url.Action("GetAll", "RegionalOffice")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load regional offices.');
+                    rawRows = [];
+                    currentPage = 1;
+                    renderTable();
+                    return;
+                }
+
+                rawRows = (res.data || []).map(function (r) {
+                    const hasChildArea = (r.hasChildArea ?? r.HasChildArea ?? null);
+                    return {
+                        regionalOfficeId: r.regionalOfficeId ?? r.RegionalOfficeId ?? 0,
+                        divisionalOfficeId: r.divisionalOfficeId ?? r.DivisionalOfficeId ?? 0,
+                        divisionalOfficeName: r.divisionalOfficeName ?? r.DivisionalOfficeName ?? '',
+                        regionalOfficeName: r.regionalOfficeName ?? r.RegionalOfficeName ?? '',
+                        isActive: (typeof (r.isActive ?? r.IsActive) === 'undefined')
+                            ? true
+                            : !!(r.isActive ?? r.IsActive),
+                        divisionalIsActive: (typeof (r.divisionalIsActive ?? r.DivisionalIsActive) === 'undefined')
+                            ? true
+                            : !!(r.divisionalIsActive ?? r.DivisionalIsActive),
+                        hasChildArea: (hasChildArea === null)
+                            ? !!(r.hasActiveArea ?? r.HasActiveArea ?? false)
+                            : (hasChildArea == 1 || hasChildArea === true)
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                renderTable();
+            }).fail(function () {
+                $('#listMessage').text('Server error while loading regional offices.');
+                rawRows = [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        function getFiltered() {
+            return rawRows.filter(function (x) {
+                const divName = (x.divisionalOfficeName || '').toLowerCase();
+                const regName = (x.regionalOfficeName || '').toLowerCase();
+                const divisionalMatches = !currentDivisionalOfficeId || String(x.divisionalOfficeId) === String(currentDivisionalOfficeId);
+                const regionalMatches = !currentRegionalOfficeId || String(x.regionalOfficeId) === String(currentRegionalOfficeId);
+                const textMatches = !currentFilter || divName.indexOf(currentFilter) !== -1 || regName.indexOf(currentFilter) !== -1;
+
+                return divisionalMatches && regionalMatches && textMatches;
+            });
+        }
+
+        function getTotalPages(total) {
+            if (!total || total <= 0) return 1;
+            return Math.max(1, Math.ceil(total / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblRegionalOffice tbody');
+            tbody.empty();
+
+            const data = getFiltered();
+            const total = data.length;
+
+            if (total === 0) {
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo(0, 0, 0);
+                initRowTooltips();
+                return;
+            }
+
+            const totalPages = getTotalPages(total);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            const parentBlockedTooltip =
+                "Parent divisional office is inactive. Reactivate the parent division to edit/delete this regional office.";
+
+            const childLockTooltip =
+                "Area Office exists under this Regional Office. Delete is locked.";
+
+            pageItems.forEach(function (row, i) {
+                const isActive = !!row.isActive;
+                const isParentActive = !!row.divisionalIsActive;
+                const hasChildArea = !!row.hasChildArea;
+
+                const mainBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                let statusHtml = mainBadge;
+
+                if (!isParentActive) {
+                    statusHtml = `
+                        <div class="d-flex flex-column gap-1">
+                            ${mainBadge}
+                            <span class="badge bg-warning-subtle text-warning fw-normal">Parent inactive</span>
+                        </div>`;
+                }
+
+                let editBtn = '';
+                if (isParentActive && (canEdit === true || canEdit === 'true')) {
+                    editBtn = `
+                        <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                type="button"
+                                onclick="editRegional(${row.regionalOfficeId})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Edit this regional office">
+                            <i class="ri-edit-line"></i>
+                        </button>`;
+                } else if (!isParentActive) {
+                    editBtn = `
+                        <span class="d-inline-block" data-bs-toggle="tooltip" data-bs-placement="top" title="${parentBlockedTooltip}">
+                            <button class="btn btn-sm btn-soft-secondary me-1 epg-action-btn"
+                                    type="button" disabled style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-edit-line"></i>
+                            </button>
+                        </span>`;
+                }
+
+                let actionBtn = '';
+
+                if (!isParentActive) {
+                    actionBtn = `
+                        <span class="d-inline-block" data-bs-toggle="tooltip" data-bs-placement="top" title="${parentBlockedTooltip}">
+                            <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                    type="button" disabled style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-lock-2-line"></i>
+                            </button>
+                        </span>`;
+                }
+                else if (hasChildArea) {
+                    actionBtn = `
+                        <span class="d-inline-block" data-bs-toggle="tooltip" data-bs-placement="top" title="${childLockTooltip}">
+                            <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                    type="button" disabled style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-lock-2-line"></i>
+                            </button>
+                        </span>`;
+                }
+                else {
+                    actionBtn = `
+                        <button class="btn btn-sm btn-soft-danger epg-action-btn"
+                                type="button"
+                                onclick="deleteRegional(${row.regionalOfficeId})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Delete / Inactivate (No area office exists)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>`;
+                }
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(row.divisionalOfficeName)}</td>
+                        <td>${escapeHtml(row.regionalOfficeName)}</td>
+                        <td>${statusHtml}</td>
+                        <td class="text-center">
+                            ${editBtn}
+                            ${actionBtn}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            });
+
+            updatePagerInfo(total, startIndex, endIndex);
+            initRowTooltips();
+        }
+
+        function updatePagerInfo(total, startIndex, endIndex) {
+            if (!total || total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 regional offices');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages(total);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} regional offices`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function resetFilters() {
+            currentFilter = "";
+            currentDivisionalOfficeId = "";
+            currentRegionalOfficeId = "";
+            currentPage = 1;
+
+            $('#txtSearch').val('');
+            $('#ddlDivisionalOffice').val('');
+            clearRegionalDropdown();
+
+            if ($.fn.select2) {
+                $('#ddlDivisionalOffice').trigger('change.select2');
+                $('#ddlRegionalOffice').trigger('change.select2');
+            }
+        }
+
+        function editRegional(id) {
+            window.location.href =
+                '@Url.Action("RegionalOfficeEntry", "RegionalOffice")' + '?id=' + id;
+        }
+
+        function deleteRegional(id) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Proceed?',
+                text: 'No area office found under this regional office. System will proceed to delete / inactivate.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Proceed',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Processing…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.post('@Url.Action("Delete", "RegionalOffice")',
+                    { id: id },
+                    function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: 'Done',
+                                text: res.message || 'Completed successfully.',
+                                confirmButtonText: 'OK',
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading',
+                                    confirmButton: 'btn btn-primary rounded-pill px-4'
+                                }
+                            }).then(loadRegionalOffices);
+                        } else {
+                            const msg = (res && res.message) || 'Operation failed.';
+                            let extraHtml = '';
+
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml =
+                                    '<ul class="swal-ios-list mb-0">' +
+                                    res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('') +
+                                    '</ul>';
+                            }
+
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed',
+                                html: `<p class="mb-2">${escapeHtml(msg)}</p>${extraHtml}`,
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading',
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    })
+                .fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#f97373',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'swal-ios-card',
+                            title: 'swal-ios-heading',
+                            confirmButton: 'btn btn-danger rounded-pill px-4'
+                        }
+                    });
+                });
+            });
+        }
+
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const els = [].slice.call(document.querySelectorAll('#tblRegionalOffice [data-bs-toggle="tooltip"]'));
+
+            els.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            els.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/\"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function exportFilteredToCsv(fileName) {
+            const rows = getFiltered();
+            const headers = ['SL', 'Divisional Office', 'Regional Office Name', 'Status'];
+            const lines = [headers.join(',')];
+
+            rows.forEach(function (row, idx) {
+                const statusParts = [];
+                statusParts.push(row.isActive ? 'Active' : 'Inactive');
+                if (!row.divisionalIsActive) statusParts.push('Parent inactive');
+
+                const values = [
+                    idx + 1,
+                    row.divisionalOfficeName || '',
+                    row.regionalOfficeName || '',
+                    statusParts.join(' - ')
+                ].map(csvEscape);
+
+                lines.push(values.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'RegionalOfficeList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

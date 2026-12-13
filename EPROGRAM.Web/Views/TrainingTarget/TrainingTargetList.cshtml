@@ -1,0 +1,491 @@
+@{
+    ViewBag.Title = "Training Target List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+            <div class="row g-3 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label for="ddlYearFilter" class="form-label fw-semibold">Financial Year</label>
+                    <select id="ddlYearFilter" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="ddlProgramFilter" class="form-label fw-semibold">Program</label>
+                    <select id="ddlProgramFilter" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <label for="ddlTrainingTypeFilter" class="form-label fw-semibold">Training Type</label>
+                    <select id="ddlTrainingTypeFilter" class="form-select">
+                        <option value="">All</option>
+                        <option value="Basic">Basic</option>
+                        <option value="Refresher">Refresher</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="button" id="btnClear" class="btn btn-soft-secondary border w-100">
+                        Clear
+                    </button>
+                </div>
+
+                <div class="col-md-2 text-md-end">
+                    <a href="@Url.Action("TrainingTargetEntry", "TrainingTarget")" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center h-100 px-4">
+                        <i class="ri-add-line me-1"></i> New Training Target
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3 justify-content-end mb-3">
+                <div class="col-md-4">
+                    <div class="p-3 rounded-3 border bg-white h-100">
+                        <div class="text-muted small fw-semibold text-uppercase mb-2">Total Quantity</div>
+                        <div class="fs-5 fw-bold text-dark" id="lblSummaryTotalQty">0</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblTrainingTargetList">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:8%;">SL</th>
+                            <th style="width:28%;">Program</th>
+                            <th style="width:20%;">Financial Year</th>
+                            <th style="width:14%;">Training Type</th>
+                            <th style="width:20%;" class="text-end">Total Quantity</th>
+                            <th style="width:10%;" class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> records
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="trainingTargetViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Training Target Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Financial Year</div>
+                            <div class="fw-semibold" id="lblViewFinancialYear">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Training Type</div>
+                            <div class="fw-semibold" id="lblViewTrainingType">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Program</div>
+                            <div class="fw-semibold" id="lblViewProgram">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Total Quantity</div>
+                            <div class="fw-semibold" id="lblViewTotalQty">0</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-nowrap align-middle mb-0 epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Area Office Name</th>
+                                <th style="width:200px;" class="text-end">Quantity</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyTrainingTargetDetails">
+                            <tr>
+                                <td colspan="3" class="text-center text-muted py-3">No items.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentYearFilter = '';
+        let currentProgramFilter = '';
+        let currentTrainingTypeFilter = '';
+        let groupedRows = [];
+
+        $(function () {
+            loadRows();
+
+            $('#ddlYearFilter').on('change', function () {
+                currentYearFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlProgramFilter').on('change', function () {
+                currentProgramFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlTrainingTypeFilter').on('change', function () {
+                currentTrainingTypeFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnClear').on('click', function () {
+                currentYearFilter = '';
+                currentProgramFilter = '';
+                currentTrainingTypeFilter = '';
+                $('#ddlYearFilter').val('');
+                $('#ddlProgramFilter').val('');
+                $('#ddlTrainingTypeFilter').val('');
+                currentPage = 1;
+                render();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    render();
+                }
+            });
+        });
+
+        function loadRows() {
+            $.get('@Url.Action("GetAll", "TrainingTarget")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire({ icon: 'error', title: 'Operation failed', text: res?.message || 'Failed to load data.' });
+                    return;
+                }
+
+                allRows = res.data || [];
+                bindFilters();
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function bindFilters() {
+            const yearDdl = $('#ddlYearFilter');
+            const programDdl = $('#ddlProgramFilter');
+            const selectedYear = yearDdl.val() || '';
+            const selectedProgram = programDdl.val() || '';
+
+            const years = [...new Set(allRows.map(x => x.financialYearName ?? x.FinancialYearName ?? '').filter(Boolean))];
+            const programs = [...new Set(allRows.map(x => x.programName ?? x.ProgramName ?? '').filter(Boolean))];
+
+            yearDdl.empty().append('<option value="">All</option>');
+            years.forEach(function (x) {
+                yearDdl.append(`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`);
+            });
+
+            programDdl.empty().append('<option value="">All</option>');
+            programs.forEach(function (x) {
+                programDdl.append(`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`);
+            });
+
+            yearDdl.val(selectedYear);
+            programDdl.val(selectedProgram);
+        }
+
+        function getFilteredRows() {
+            return allRows.filter(function (x) {
+                const year = x.financialYearName ?? x.FinancialYearName ?? '';
+                const program = x.programName ?? x.ProgramName ?? '';
+                const trainingType = x.trainingType ?? x.TrainingType ?? '';
+
+                if (currentYearFilter && year !== currentYearFilter) return false;
+                if (currentProgramFilter && program !== currentProgramFilter) return false;
+                if (currentTrainingTypeFilter && trainingType !== currentTrainingTypeFilter) return false;
+                return true;
+            });
+        }
+
+        function buildMasterRows(detailRows) {
+            const groups = {};
+
+            (detailRows || []).forEach(function (row) {
+                const masterId = row.trainingTargetMasterId ?? row.TrainingTargetMasterId ?? 0;
+                const financialYearId = row.financialYearId ?? row.FinancialYearId ?? 0;
+                const programId = row.programId ?? row.ProgramId ?? 0;
+                const trainingType = row.trainingType ?? row.TrainingType ?? '';
+                const key = masterId > 0 ? `m-${masterId}` : `g-${financialYearId}-${programId}-${trainingType}`;
+                const qty = parseNumber(row.targetQty ?? row.TargetQty ?? 0);
+
+                if (!groups[key]) {
+                    groups[key] = {
+                        key: key,
+                        trainingTargetMasterId: masterId,
+                        financialYearId: financialYearId,
+                        financialYearName: row.financialYearName ?? row.FinancialYearName ?? '',
+                        programId: programId,
+                        programName: row.programName ?? row.ProgramName ?? '',
+                        trainingType: trainingType,
+                        totalQty: 0,
+                        details: []
+                    };
+                }
+
+                groups[key].totalQty += qty;
+                groups[key].details.push(row);
+            });
+
+            return Object.keys(groups).map(function (key) {
+                return groups[key];
+            }).sort(function (a, b) {
+                return String(a.financialYearName).localeCompare(String(b.financialYearName))
+                    || String(a.programName).localeCompare(String(b.programName));
+            });
+        }
+
+        function updateSummary(detailRows) {
+            const totalQty = (detailRows || []).reduce(function (sum, row) {
+                return sum + parseNumber(row.targetQty ?? row.TargetQty ?? 0);
+            }, 0);
+
+            $('#lblSummaryTotalQty').text(formatCompactNumber(totalQty));
+        }
+
+        function render() {
+            const tbody = $('#tblTrainingTargetList tbody');
+            tbody.empty();
+
+            const detailData = getFilteredRows();
+            updateSummary(detailData);
+
+            const data = buildMasterRows(detailData);
+            groupedRows = data;
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            pageItems.forEach(function (row, index) {
+                const masterId = row.trainingTargetMasterId ?? 0;
+
+                tbody.append(`
+                    <tr>
+                        <td>${startIndex + index + 1}</td>
+                        <td>${escapeHtml(row.programName)}</td>
+                        <td>${escapeHtml(row.financialYearName)}</td>
+                        <td>${escapeHtml(row.trainingType || '-')}</td>
+                        <td class="text-end">${formatCompactNumber(row.totalQty)}</td>
+                        <td class="text-center">
+                            <button type="button"
+                                    class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    title="View details"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-trigger="hover"
+                                    data-bs-placement="top"
+                                    onclick="viewRow('${escapeJs(row.key)}')">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                            ${masterId > 0 ? `
+                            <button type="button"
+                                    class="btn btn-sm btn-soft-primary epg-action-btn"
+                                    title="Edit"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-trigger="hover"
+                                    data-bs-placement="top"
+                                    onclick="editRow(${masterId})">
+                                <i class="ri-edit-line"></i>
+                            </button>` : ''}
+                        </td>
+                    </tr>
+                `);
+            });
+
+            renderPager(totalPages);
+            initRowTooltips();
+        }
+
+        function renderPager(totalPages) {
+            const pager = $('#pager');
+            pager.empty();
+            if (totalPages <= 1) return;
+
+            const prevDisabled = currentPage === 1 ? ' disabled' : '';
+            pager.append(`<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = p === currentPage ? ' active' : '';
+                pager.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+            }
+
+            const nextDisabled = currentPage === totalPages ? ' disabled' : '';
+            pager.append(`<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editRow(id) {
+            if (!id || id <= 0) return;
+            window.location.href = '@Url.Action("TrainingTargetEntry", "TrainingTarget")' + '?id=' + id;
+        }
+
+        function viewRow(key) {
+            const row = (groupedRows || []).find(function (x) { return x.key === key; });
+            if (!row) return;
+
+            $('#lblViewFinancialYear').text(row.financialYearName || '-');
+            $('#lblViewProgram').text(row.programName || '-');
+            $('#lblViewTrainingType').text(row.trainingType || '-');
+            $('#lblViewTotalQty').text(formatCompactNumber(row.totalQty));
+
+            const tbody = $('#tbodyTrainingTargetDetails');
+            tbody.empty();
+
+            const details = row.details || [];
+            if (!details.length) {
+                tbody.append('<tr><td colspan="3" class="text-center text-muted py-3">No items.</td></tr>');
+            } else {
+                details.forEach(function (d, idx) {
+                    tbody.append(`
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${escapeHtml(d.areaOfficeName ?? '')}</td>
+                            <td class="text-end">${formatCompactNumber(d.targetQty ?? d.targetQty ?? 0)}</td>
+                        </tr>
+                    `);
+                });
+            }
+
+            const modalEl = document.getElementById('trainingTargetViewModal');
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Delete this record?',
+                text: 'This will delete the selected training target and all associated area office rows.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                $.post('@Url.Action("Delete", "TrainingTarget")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Deleted', text: res.message || 'Deleted successfully.' })
+                            .then(function () { loadRows(); });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Delete Failed', text: res?.message || 'Delete failed.' });
+                    }
+                }).fail(function () {
+                    Swal.fire({ icon: 'error', title: 'Server error', text: 'Something went wrong. Please try again later.' });
+                });
+            });
+        }
+
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const tooltipElements =
+                [].slice.call(document.querySelectorAll('#tblTrainingTargetList [data-bs-toggle="tooltip"]'));
+
+            tooltipElements.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            tooltipElements.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function parseNumber(value) {
+            const num = parseFloat(value || 0);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function formatCompactNumber(value) {
+            const num = parseNumber(value);
+            return num.toLocaleString('en-US');
+        }
+
+        function escapeJs(value) {
+            return String(value ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '&quot;')
+                .replace(/\r/g, '')
+                .replace(/\n/g, '');
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+}

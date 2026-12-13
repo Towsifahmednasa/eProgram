@@ -1,0 +1,714 @@
+@{
+    ViewBag.Title = "Provider Dropout Approval";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .pda-summary-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid #f3d6c1;
+        background: #fff6ef;
+        color: #b45309;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .pda-meta {
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+
+    .pda-detail-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.9rem;
+        padding: 0.85rem 0.95rem;
+        background: #fff;
+        height: 100%;
+    }
+
+    .pda-detail-label {
+        font-size: 0.82rem;
+        color: #6b7280;
+        margin-bottom: 0.2rem;
+    }
+
+    .pda-detail-value {
+        font-weight: 600;
+        color: #111827;
+        word-break: break-word;
+    }
+
+    .epg-swal-popup {
+        border-radius: 1.1rem !important;
+        padding: 1.5rem 1.5rem 1.25rem !important;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+    }
+
+    .epg-swal-title {
+        font-size: 1.45rem !important;
+        font-weight: 700 !important;
+        color: #1f2937 !important;
+    }
+
+    .epg-swal-html {
+        font-size: 1rem !important;
+        color: #4b5563 !important;
+        line-height: 1.65 !important;
+    }
+
+    .epg-swal-confirm {
+        min-width: 112px;
+        border-radius: 0.65rem !important;
+        padding: 0.7rem 1.1rem !important;
+        font-weight: 600 !important;
+        box-shadow: 0 12px 28px rgba(22, 163, 74, 0.24);
+    }
+
+    .epg-swal-cancel {
+        min-width: 112px;
+        border-radius: 0.65rem !important;
+        padding: 0.7rem 1.1rem !important;
+        font-weight: 600 !important;
+        border: 1px solid #d1d5db !important;
+        background: #fff !important;
+        color: #374151 !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+                    <div>
+                        <h5 class="mb-1">Provider Dropout Approval</h5>
+                        <small class="text-muted">Pending provider dropout requests assigned to your approval step.</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light btn-sm" id="btnRefreshQueue">
+                            <i class="ri-refresh-line me-1"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0" placeholder="Search by provider / code / program / requester..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblProviderDropoutApproval">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Provider Code</th>
+                                <th>Provider Name</th>
+                                <th>Program</th>
+                                <th>Mobile No</th>
+                                <th>Present Address</th>
+                                <th>Dropout Reason</th>
+                                <th>Effective Date</th>
+                                <th>Requested By</th>
+                                <th>Request Date</th>
+                                <th>Current Step</th>
+                                <th>First Approver</th>
+                                <th>First Approve Date</th>
+                                <th>Second Approver</th>
+                                <th>Status</th>
+                                <th class="text-center" style="width:220px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2 gap-2">
+                    <small class="text-muted mb-0">
+                        Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of <span id="totalCount">0</span> records
+                    </small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px;">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPrevPage"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="pageLabel">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnNextPage"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+
+                <div id="queueMessage" class="small text-muted mt-2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="dropoutDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title"><i class="ri-eye-line me-1"></i> Provider Dropout Approval Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Provider Name</div>
+                            <div class="pda-detail-value" id="lblProviderName">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Provider Code</div>
+                            <div class="pda-detail-value" id="lblProviderCode">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Program</div>
+                            <div class="pda-detail-value" id="lblProgram">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Current Step</div>
+                            <div class="pda-detail-value" id="lblCurrentStep">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">First Approver</div>
+                            <div class="pda-detail-value" id="lblStep1Approver">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Second Approver</div>
+                            <div class="pda-detail-value" id="lblStep2Approver">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Mobile No</div>
+                            <div class="pda-detail-value" id="lblMobileNo">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Dropout Reason</div>
+                            <div class="pda-detail-value" id="lblDropoutReason">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Effective Date</div>
+                            <div class="pda-detail-value" id="lblEffectiveDate">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Requested By</div>
+                            <div class="pda-detail-value" id="lblRequestedBy">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Present Address</div>
+                            <div class="pda-detail-value" id="lblPresentAddress">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Gender</div>
+                            <div class="pda-detail-value" id="lblGender">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Date Of Birth</div>
+                            <div class="pda-detail-value" id="lblDateOfBirth">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">NID</div>
+                            <div class="pda-detail-value" id="lblNID">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Email</div>
+                            <div class="pda-detail-value" id="lblEmail">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Ward / Market</div>
+                            <div class="pda-detail-value" id="lblWardOrMarket">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Division</div>
+                            <div class="pda-detail-value" id="lblDivision">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">District</div>
+                            <div class="pda-detail-value" id="lblDistrict">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-2">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Upazila</div>
+                            <div class="pda-detail-value" id="lblUpazila">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Union/Pourashava/City Corporation</div>
+                            <div class="pda-detail-value" id="lblUnionName">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="pda-detail-card">
+                            <div class="pda-detail-label">Remarks</div>
+                            <div class="pda-detail-value" id="lblRemarks">-</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let queueRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let detailsModalInstance = null;
+
+        $(document).ready(function () {
+            detailsModalInstance = new bootstrap.Modal(document.getElementById('dropoutDetailsModal'));
+
+            $('#txtSearch').on('input', function () {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10', 10);
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                } else if (totalPages === 0) {
+                    currentPage = 1;
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            $('#btnRefreshQueue').on('click', function () {
+                loadQueue();
+            });
+
+            $(document).on('click', '.btn-view-approval', function () {
+                const requestId = parseInt($(this).data('id'), 10);
+                const row = queueRows.find(x => x.dropoutRequestId === requestId);
+                if (row) {
+                    showDetails(row);
+                }
+            });
+
+            $(document).on('click', '.btn-approve-queue', function () {
+                const requestId = parseInt($(this).data('id'), 10);
+                approveRequest(requestId);
+            });
+
+            $(document).on('click', '.btn-reject-queue', function () {
+                const requestId = parseInt($(this).data('id'), 10);
+                rejectRequest(requestId);
+            });
+
+            loadQueue();
+        });
+
+        function loadQueue() {
+            $('#queueMessage').text('Loading approval queue...');
+
+            $.get('@Url.Action("GetApprovalQueue", "ProviderDropoutApproval")')
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        queueRows = [];
+                        filteredRows = [];
+                        renderTable();
+                        $('#queueMessage').text(res && res.message ? res.message : 'Failed to load approval queue.');
+                        return;
+                    }
+
+                    queueRows = (res.data && res.data.rows) ? res.data.rows : [];
+                    currentPage = 1;
+                    applyFilters();
+                    $('#queueMessage').text(queueRows.length ? '' : 'No pending approval request found.');
+                })
+                .fail(function () {
+                    queueRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    $('#queueMessage').text('Failed to load approval queue.');
+                });
+        }
+
+        function applyFilters() {
+            const search = ($('#txtSearch').val() || '').toString().trim().toLowerCase();
+
+            filteredRows = queueRows.filter(function (item) {
+                const haystack = [
+                    item.providerCode,
+                    item.providerName,
+                    item.programName,
+                    item.mobileNoNorm,
+                    item.requestedByUserName,
+                    item.presentAddress,
+                    item.approvalStatus
+                ].join(' ').toLowerCase();
+
+                return !search || haystack.indexOf(search) !== -1;
+            });
+
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = $('#tblProviderDropoutApproval tbody');
+            tbody.empty();
+
+            const total = filteredRows.length;
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages && totalPages > 0) {
+                currentPage = totalPages;
+            }
+
+            if (!total) {
+                tbody.append('<tr><td colspan="16" class="text-center text-muted py-3">No approval request found.</td></tr>');
+                updatePager(0, 0, 0, 0);
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const pageRows = filteredRows.slice(startIndex, startIndex + pageSize);
+
+            pageRows.forEach(function (item, index) {
+                const sl = startIndex + index + 1;
+
+                const approveButtonHtml = item.canApprove
+                    ? `<button type="button" class="btn btn-sm btn-soft-success me-1 btn-approve-queue" data-id="${item.dropoutRequestId}" title="Approve Request">
+                            <i class="ri-check-line me-1"></i> Approved
+                       </button>`
+                    : `<button type="button" class="btn btn-sm btn-soft-secondary me-1 btn-approve-queue" disabled title="Not Assigned Approver cannot approve.">
+                            <i class="ri-lock-line me-1"></i> Approved
+                       </button>`;
+
+                const rejectButtonHtml = item.canApprove
+                    ? `<button type="button" class="btn btn-sm btn-soft-danger btn-reject-queue" data-id="${item.dropoutRequestId}" title="Return Request">
+                            <i class="ri-arrow-go-back-line me-1"></i> Returned
+                       </button>`
+                    : `<button type="button" class="btn btn-sm btn-soft-secondary btn-reject-queue" disabled title="Not Assigned Approver cannot return.">
+                            <i class="ri-lock-line me-1"></i> Returned
+                       </button>`;
+
+                tbody.append(`
+                    <tr>
+                        <td>${sl}</td>
+                        <td>
+                            <div class="fw-semibold">${htmlEncode(item.providerCode || '-')}</div>
+                        </td>
+                        <td>${htmlEncode(item.providerName || '-')}</td>
+                        <td>${htmlEncode(item.programName || '-')}</td>
+                        <td>${htmlEncode(item.mobileNoNorm || '-')}</td>
+                        <td>${htmlEncode(item.presentAddress || '-')}</td>
+                        <td>${htmlEncode(item.dropoutReason || '-')}</td>
+                        <td>${formatDate(item.effectiveDate)}</td>
+                        <td>${htmlEncode(item.requestedByUserName || '-')}</td>
+                        <td>${formatDateTime(item.createdAt)}</td>
+                        <td><span class="pda-summary-chip">${formatCurrentStep(item.currentStep)}</span></td>
+                        <td>${htmlEncode(item.step1ApproverName || '-')}</td>
+                        <td>${formatDateTime(item.step1ActionAt)}</td>
+                        <td>${htmlEncode(item.step2ApproverName || '-')}</td>
+                        <td><span class="badge bg-warning-subtle text-warning">${htmlEncode(item.approvalStatus || 'Pending')}</span></td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm btn-soft-info me-1 btn-view-approval" data-id="${item.dropoutRequestId}" title="View Details">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                            ${approveButtonHtml}
+                            ${rejectButtonHtml}
+                        </td>
+                    </tr>
+                `);
+            });
+
+            updatePager(startIndex + 1, startIndex + pageRows.length, total, totalPages);
+        }
+
+        function showDetails(row) {
+            $('#lblProviderName').text(row.providerName || '-');
+            $('#lblProviderCode').text(row.providerCode || '-');
+            $('#lblProgram').text(row.programName || '-');
+            $('#lblCurrentStep').text(formatCurrentStep(row.currentStep));
+            $('#lblStep1Approver').text(row.step1ApproverName || '-');
+            $('#lblStep2Approver').text(row.step2ApproverName || '-');
+            $('#lblMobileNo').text(row.mobileNoNorm || '-');
+            $('#lblDropoutReason').text(row.dropoutReason || '-');
+            $('#lblEffectiveDate').text(formatDate(row.effectiveDate));
+            $('#lblRequestedBy').text(row.requestedByUserName || '-');
+            $('#lblPresentAddress').text(row.presentAddress || '-');
+            $('#lblGender').text(row.gender || '-');
+            $('#lblDateOfBirth').text(formatDate(row.dateOfBirth));
+            $('#lblNID').text(row.nid || '-');
+            $('#lblEmail').text(row.email || '-');
+            $('#lblWardOrMarket').text(row.wardOrMarket || '-');
+            $('#lblDivision').text(row.division || '-');
+            $('#lblDistrict').text(row.district || '-');
+            $('#lblUpazila').text(row.upazila || '-');
+            $('#lblUnionName').text(row.unionName || '-');
+            $('#lblRemarks').text(row.remarks || '-');
+
+            detailsModalInstance.show();
+        }
+
+        function approveRequest(requestId) {
+            const row = queueRows.find(x => x.dropoutRequestId === requestId);
+            const title = row && row.providerName ? row.providerName : 'this request';
+
+            Swal.fire({
+                title: 'Approve request?',
+                text: `You are approving dropout request for ${title}.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Approve',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    popup: 'epg-swal-popup',
+                    title: 'epg-swal-title',
+                    htmlContainer: 'epg-swal-html',
+                    confirmButton: 'btn btn-success epg-swal-confirm',
+                    cancelButton: 'epg-swal-cancel'
+                },
+                confirmButtonClass: 'btn btn-success w-xs me-2 mt-2',
+                cancelButtonClass: 'btn btn-light w-xs mt-2',
+                buttonsStyling: false
+            }).then(function (result) {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("Approve", "ProviderDropoutApproval")',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ dropoutRequestId: requestId })
+                }).done(function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            title: 'Approved',
+                            text: res.message || 'Provider dropout request approved successfully.',
+                            icon: 'success',
+                            showConfirmButton: false,
+                            timer: 1000,
+                            timerProgressBar: true,
+                            customClass: {
+                                popup: 'epg-swal-popup',
+                                title: 'epg-swal-title',
+                                htmlContainer: 'epg-swal-html'
+                            }
+                        }).then(function () {
+                            loadQueue();
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'Failed',
+                            text: res && res.message ? res.message : 'Approval action failed.',
+                            icon: 'error',
+                            customClass: {
+                                popup: 'epg-swal-popup',
+                                title: 'epg-swal-title',
+                                htmlContainer: 'epg-swal-html',
+                                confirmButton: 'btn btn-primary epg-swal-confirm'
+                            },
+                            confirmButtonClass: 'btn btn-primary',
+                            buttonsStyling: false
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        title: 'Failed',
+                        text: 'Approval action failed.',
+                        icon: 'error',
+                        customClass: {
+                            popup: 'epg-swal-popup',
+                            title: 'epg-swal-title',
+                            htmlContainer: 'epg-swal-html',
+                            confirmButton: 'btn btn-primary epg-swal-confirm'
+                        },
+                        confirmButtonClass: 'btn btn-primary',
+                        buttonsStyling: false
+                    });
+                });
+            });
+        }
+
+        function rejectRequest(requestId) {
+            const row = queueRows.find(x => x.dropoutRequestId === requestId);
+            const title = row && row.providerName ? row.providerName : 'this request';
+
+            Swal.fire({
+                title: 'Return dropout request?',
+                text: `You are returning the dropout request for ${title}.`,
+                input: 'textarea',
+                inputPlaceholder: 'Enter return remarks (optional)...',
+                inputAttributes: {
+                    'aria-label': 'Enter return remarks'
+                },
+                icon: 'warning',
+                iconColor: '#ef4444',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Return',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                customClass: {
+                    popup: 'epg-swal-popup',
+                    title: 'epg-swal-title',
+                    htmlContainer: 'epg-swal-html',
+                    confirmButton: 'btn btn-danger epg-swal-confirm',
+                    cancelButton: 'epg-swal-cancel'
+                },
+                confirmButtonClass: 'btn btn-danger w-xs me-2 mt-2',
+                cancelButtonClass: 'btn btn-light w-xs mt-2',
+                buttonsStyling: false
+            }).then(function (result) {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                const remarks = result.value || '';
+
+                $.ajax({
+                    url: '@Url.Action("Reject", "ProviderDropoutApproval")',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ dropoutRequestId: requestId, remarks: remarks })
+                }).done(function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            title: 'Returned',
+                            text: res.message || 'Provider dropout request returned successfully.',
+                            icon: 'success',
+                            showConfirmButton: false,
+                            timer: 1000,
+                            timerProgressBar: true,
+                            customClass: {
+                                popup: 'epg-swal-popup',
+                                title: 'epg-swal-title',
+                                htmlContainer: 'epg-swal-html'
+                            }
+                        }).then(function () {
+                            loadQueue();
+                        });
+                    } else {
+                        Swal.fire({
+                            title: 'Failed',
+                            text: res && res.message ? res.message : 'Return action failed.',
+                            icon: 'error',
+                            customClass: {
+                                popup: 'epg-swal-popup',
+                                title: 'epg-swal-title',
+                                htmlContainer: 'epg-swal-html',
+                                confirmButton: 'btn btn-primary epg-swal-confirm'
+                            },
+                            confirmButtonClass: 'btn btn-primary',
+                            buttonsStyling: false
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        title: 'Failed',
+                        text: 'Return action failed.',
+                        icon: 'error',
+                        customClass: {
+                            popup: 'epg-swal-popup',
+                            title: 'epg-swal-title',
+                            htmlContainer: 'epg-swal-html',
+                            confirmButton: 'btn btn-primary epg-swal-confirm'
+                        },
+                        confirmButtonClass: 'btn btn-primary',
+                        buttonsStyling: false
+                    });
+                });
+            });
+        }
+
+        function updatePager(showFrom, showTo, total, totalPages) {
+            $('#showFrom').text(showFrom);
+            $('#showTo').text(showTo);
+            $('#totalCount').text(total);
+            $('#pageLabel').text(`Page ${totalPages ? currentPage : 1} of ${totalPages || 1}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1 || totalPages === 0);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages || totalPages === 0);
+        }
+
+        function getTotalPages() {
+            return filteredRows.length ? Math.ceil(filteredRows.length / pageSize) : 0;
+        }
+
+        function formatCurrentStep(step) {
+            if (step === 1) return 'First Approval';
+            if (step === 2) return 'Second Approval';
+            return 'Step ' + step;
+        }
+
+        function formatDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('en-GB');
+        }
+
+        function formatDateTime(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function htmlEncode(value) {
+            return $('<div/>').text(value || '').html();
+        }
+    </script>
+}

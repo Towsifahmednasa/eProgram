@@ -1,0 +1,913 @@
+@{
+    ViewBag.Title = "Provider Visit Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canView = ViewBag.CanView is bool b && b;
+}
+
+<style>
+    .pvr-card { border: 1px solid #e1e9f3; border-radius: 8px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+    .pvr-filter-panel { padding: 16px; border: 1px solid #dfe5ed; border-radius: 6px; background: #f8fafc; }
+    .pvr-filter label { display: block; margin-bottom: 5px; color: #52657d; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    
+    .pvr-filter-compact {
+        height: calc(1.5em + .5rem + 2px);
+        min-height: calc(1.5em + .5rem + 2px);
+        font-size: 0.82rem;
+    }
+
+    select.pvr-filter-compact + .select2-container .select2-selection--single,
+    select.form-select-sm + .select2-container .select2-selection--single {
+        height: calc(1.5em + .5rem + 2px) !important;
+        min-height: calc(1.5em + .5rem + 2px) !important;
+        border: 1px solid #ced4da;
+        border-radius: .25rem;
+        background-color: #fff;
+    }
+
+    select.pvr-filter-compact + .select2-container .select2-selection--single .select2-selection__rendered,
+    select.form-select-sm + .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .5rem) !important;
+        padding-left: .5rem !important;
+        padding-right: 1.75rem !important;
+        color: #212529;
+        font-size: .82rem;
+    }
+
+    select.pvr-filter-compact + .select2-container .select2-selection--single .select2-selection__arrow,
+    select.form-select-sm + .select2-container .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .5rem) !important;
+        right: .35rem;
+    }
+
+    .pvr-table-wrap {
+        position: relative;
+        overflow-x: auto;
+        max-height: 650px;
+        min-height: 380px;
+    }
+
+    .pvr-table {
+        margin-bottom: 0;
+        white-space: nowrap;
+    }
+
+    .pvr-table th, .pvr-table td {
+        padding: .35rem .5rem !important;
+        vertical-align: middle;
+        font-size: 0.82rem;
+    }
+
+    .pvr-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: #fff !important;
+        background-color: #4a5db5 !important;
+        border-color: #3f4f9d !important;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .pvr-col-sl { width: 50px; text-align: center; }
+
+    .radio-card-group { display: flex; gap: 4px; align-items: center; width: 100%; }
+    .radio-pill { cursor: pointer; display: inline-flex; align-items: center; justify-content: center; gap: 4px; padding: 4px 10px; border: 1px solid #ced4da; border-radius: 6px; font-weight: 500; font-size: 0.78rem; color: #495057; background: #fff; transition: all 0.2s ease; user-select: none; height: calc(1.5em + .5rem + 2px); white-space: nowrap; flex: 1 1 0; min-width: 0; }
+    .radio-pill input { display: none; }
+    .radio-pill:hover { border-color: #405189; color: #405189; }
+    .radio-pill.active { background: #405189; border-color: #405189; color: #fff; box-shadow: 0 2px 6px rgba(64, 81, 137, .2); }
+
+    .pvr-table-loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        min-height: 320px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 12px;
+        color: #4a5db5;
+        font-size: .92rem;
+        font-weight: 600;
+        background: rgba(255, 255, 255, .90);
+        backdrop-filter: blur(2px);
+        z-index: 50;
+        transition: opacity 0.2s ease;
+    }
+
+    .pvr-table-loader.show {
+        display: flex;
+    }
+
+    .pvr-loader-ring {
+        width: 48px;
+        height: 48px;
+        display: inline-block;
+        box-sizing: border-box;
+        border: 4px solid #e2e8f0;
+        border-top-color: #4a5db5;
+        border-right-color: #4a5db5;
+        border-radius: 50%;
+        animation: pvr-loader-rotation .75s linear infinite;
+    }
+
+    @@keyframes pvr-loader-rotation {
+        to { transform: rotate(360deg); }
+    }
+
+    .pvr-column-menu {
+        width: 290px;
+        max-height: 380px;
+        overflow-y: auto;
+    }
+
+    .pvr-column-option {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 5px 8px;
+        border-bottom: 1px dashed #e5eaf1;
+        font-size: .8rem;
+    }
+    .pvr-column-option:last-child { border-bottom: 0; }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1 mb-3">
+            <div class="card-body">
+                @if (!canView)
+                {
+                    <div class="alert alert-warning mb-0">You do not have permission to view Provider Visit Report.</div>
+                }
+                else
+                {
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                        <h5 class="mb-0 text-primary fw-bold">
+                            <i class="ri-survey-line me-1"></i> Provider Visit Report
+                        </h5>
+                        <div class="d-flex align-items-center gap-2 ms-auto flex-wrap">
+                            <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold" id="lblTotalRecords">0 Records</span>
+                            <button class="btn btn-light btn-sm" type="button" id="btnResetFilter">
+                                <i class="ri-refresh-line me-1"></i> Reset
+                            </button>
+                            <button class="btn btn-primary btn-sm" type="button" id="btnApplyFilter" style="background-color: #4a5db5; border-color: #3f4f9d;">
+                                <i class="ri-filter-3-line me-1"></i> Apply Filters
+                            </button>
+                            <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                                <i class="ri-file-excel-2-line me-1"></i> Excel
+                            </button>
+                            <div class="dropdown" id="dropdownColumnsWrap">
+                                <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                    <i class="ri-layout-column-line me-1"></i> Columns
+                                </button>
+                                <div class="dropdown-menu dropdown-menu-end pvr-column-menu p-2" id="columnMenu"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Hidden fallback for Divisional Office if needed -->
+                    <input type="hidden" id="ddlDivisionalOffice" value="" />
+
+                    <!-- Filter Panel (Matching EDMS Summary Report Style) -->
+                    <div class="p-3 rounded-3 border bg-light mb-3">
+                        <div class="row g-3">
+                            <!-- Col 1: Area Office, Program, From Date -->
+                            <div class="col-lg-4 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Area Office</label>
+                                    <select id="ddlAreaOffice" class="form-select form-select-sm" data-placeholder="All area offices">
+                                        <option value="">All area offices</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Program</label>
+                                    <select id="ddlProgram" class="form-select form-select-sm" data-placeholder="All programs">
+                                        <option value="">All programs</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label mb-1">From Date</label>
+                                    <input type="date" id="txtFromDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+
+                            <!-- Col 2: District, Program Officer (PO), To Date -->
+                            <div class="col-lg-4 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">District</label>
+                                    <select id="ddlDistrict" class="form-select form-select-sm" data-placeholder="All districts">
+                                        <option value="">All districts</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Program Officer (PO)</label>
+                                    <select id="ddlUser" class="form-select form-select-sm" data-placeholder="All program officers">
+                                        <option value="">All program officers</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label mb-1">To Date</label>
+                                    <input type="date" id="txtToDate" class="form-control form-control-sm" />
+                                </div>
+                            </div>
+
+                            <!-- Col 3: Thana, Set Name, Visit Type -->
+                            <div class="col-lg-4 col-md-6">
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Thana</label>
+                                    <select id="ddlThana" class="form-select form-select-sm" data-placeholder="All thanas">
+                                        <option value="">All thanas</option>
+                                    </select>
+                                </div>
+                                <div class="mb-2">
+                                    <label class="form-label mb-1">Set Name</label>
+                                    <select id="ddlSet" class="form-select form-select-sm" data-placeholder="All sets">
+                                        <option value="">All sets</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="form-label mb-1">Visit Type</label>
+                                    <div class="radio-card-group">
+                                        <label class="radio-pill active flex-fill" id="pillAllVisit">
+                                            <input type="radio" name="visitType" value="AllVisit" checked />
+                                            <i class="ri-list-check-2"></i> All Visit
+                                        </label>
+                                        <label class="radio-pill flex-fill" id="pillUniqueVisit">
+                                            <input type="radio" name="visitType" value="UniqueVisit" />
+                                            <i class="ri-user-star-line"></i> Unique Visit (Latest one)
+                                        </label>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Search Input (Matching EDMS Style) -->
+                    <div class="row align-items-center mb-1">
+                        <div class="col-md-7 mb-2 mb-md-0">
+                            <div class="input-group">
+                                <span class="input-group-text bg-light border-0">
+                                    <i class="ri-search-line"></i>
+                                </span>
+                                <input type="text"
+                                       id="txtSearch"
+                                       class="form-control border-0"
+                                       placeholder="Search by Code / POF / Sales Office / Thana / Market / Outlet / Mobile..." />
+                            </div>
+                        </div>
+                        <div class="col-md-5 text-md-end text-muted small">
+                            Showing <strong id="lblRecordRange" class="text-dark">0-0</strong> of <strong id="lblFilteredCount" class="text-dark">0</strong> records
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+
+        @if (canView)
+        {
+            <!-- Table Card (Matching EDMS Summary Report Table) -->
+            <div class="card shadow-sm border-1">
+                <div class="card-body p-0">
+                    <div class="pvr-table-wrap">
+                        <table class="table table-sm table-bordered table-hover align-middle mb-0 pvr-table" id="tblProviderVisitReport">
+                            <thead id="tblHead">
+                                <tr>
+                                    <th class="pvr-col-sl">SL</th>
+                                    <th>Visited Date</th>
+                                    <th>Submission Id</th>
+                                    <th>Provider Code</th>
+                                    <th>Provider Name</th>
+                                    <th>Program</th>
+                                    <th>Set Name</th>
+                                    <th>User Name</th>
+                                    <th>Mobile</th>
+                                    <th>Address</th>
+                                    <th>Division</th>
+                                    <th>District</th>
+                                </tr>
+                            </thead>
+                            <tbody id="tblBody">
+                                <tr>
+                                    <td colspan="12" class="text-center py-4">
+                                        <div class="spinner-border spinner-border-sm text-primary me-2" role="status"></div>
+                                        <span class="text-muted">Loading default All Visit report...</span>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+
+                        <div class="pvr-table-loader" id="tableLoader">
+                            <div class="pvr-loader-ring"></div>
+                            <span>Loading Provider Visit Report...</span>
+                        </div>
+                    </div>
+
+                    <!-- Pagination -->
+                    <div class="d-flex flex-column flex-md-row justify-content-between align-items-center p-3 border-top bg-light">
+                        <div class="d-flex align-items-center gap-2 mb-2 mb-md-0">
+                            <span class="small text-muted fw-semibold">Rows per page:</span>
+                            <select id="ddlPageSize" class="form-select form-select-sm" style="width: 85px;">
+                                <option value="10" selected>10</option>
+                                <option value="15">15</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+                        <nav>
+                            <ul class="pagination pagination-sm mb-0" id="pager"></ul>
+                        </nav>
+                    </div>
+                </div>
+            </div>
+        }
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let allRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let totalRecordsCount = 0;
+        let hiddenColumns = new Set();
+
+        const baseColumns = [
+            { key: 'SL', label: 'SL', isBase: true },
+            { key: 'VisitedDate', label: 'Visited Date', isBase: true },
+            { key: 'SubmissionId', label: 'Submission Id', isBase: true },
+            { key: 'ProviderCode', label: 'Provider Code', isBase: true },
+            { key: 'ProviderName', label: 'Provider Name', isBase: true },
+            { key: 'ProgramName', label: 'Program', isBase: true },
+            { key: 'SetName', label: 'Set Name', isBase: true },
+            { key: 'UserName', label: 'User Name', isBase: true },
+            { key: 'Mobile', label: 'Mobile', isBase: true },
+            { key: 'Address', label: 'Address', isBase: true },
+            { key: 'DivisionName', label: 'Division', isBase: true },
+            { key: 'DistrictName', label: 'District', isBase: true }
+        ];
+
+        let dynamicQuestionColumns = []; // QuestionTitle columns from pivot result
+
+        let permittedData = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+
+        $(function () {
+            initSelect2();
+            setDefaultDateRange();
+            bindEvents();
+            loadPermittedDropdowns();
+            loadSetDDL();
+            loadUsers();
+            loadReportData(); // Auto-load default report
+        });
+
+        function setDefaultDateRange() {
+            const today = new Date();
+            const firstDay = new Date(today.getFullYear(), today.getMonth(), 1);
+            $('#txtFromDate').val(formatDateInput(firstDay));
+            $('#txtToDate').val(formatDateInput(today));
+        }
+
+        function formatDateInput(date) {
+            const yyyy = date.getFullYear();
+            const mm = String(date.getMonth() + 1).padStart(2, '0');
+            const dd = String(date.getDate()).padStart(2, '0');
+            return `${yyyy}-${mm}-${dd}`;
+        }
+
+        function initSelect2() {
+            if ($.fn.select2) {
+                $('#ddlProgram, #ddlSet, #ddlUser, #ddlAreaOffice, #ddlDistrict, #ddlThana').select2({
+                    width: '100%',
+                    allowClear: true
+                });
+            }
+        }
+
+        function bindEvents() {
+            // Radio Pills toggle: clicking All Visit / Unique Visit immediately triggers reload
+            $('.radio-pill').on('click', function () {
+                $('.radio-pill').removeClass('active');
+                $(this).addClass('active');
+                $(this).find('input[type="radio"]').prop('checked', true);
+                currentPage = 1;
+                loadReportData();
+            });
+
+            $('#btnApplyFilter').on('click', function () {
+                currentPage = 1;
+                loadReportData();
+            });
+
+            $('#btnResetFilter').on('click', resetFilters);
+            $('#txtSearch').on('keyup', debounce(filterLocalData, 250));
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10');
+                currentPage = 1;
+                loadReportData();
+            });
+
+            $('#ddlProgram').on('change', function () {
+                const progId = $(this).val();
+                loadSetDDL(progId);
+                loadUsers();
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                populateAreaOffices();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                populateDistricts();
+                loadUsers();
+            });
+
+            $('#ddlDistrict').on('change', function () {
+                populateThanas();
+            });
+
+            $('#btnExportExcel').on('click', exportToExcel);
+        }
+
+        function loadPermittedDropdowns() {
+            $.get('@Url.Action("GetPermittedDropdowns", "ProviderVisitReport")', function (res) {
+                if (!res || !res.success || !res.data) return;
+                permittedData = res.data;
+
+                // Programs
+                const ddlProg = $('#ddlProgram');
+                ddlProg.empty().append('<option value="">All programs</option>');
+                (permittedData.programs || []).forEach(x => {
+                    ddlProg.append(`<option value="${x.programId || x.ProgramId}">${escapeHtml(x.programName || x.ProgramName)}</option>`);
+                });
+
+                // Divisional Offices
+                const ddlDivOff = $('#ddlDivisionalOffice');
+                ddlDivOff.empty().append('<option value="">All div offices</option>');
+                (permittedData.divisionalOffices || []).forEach(x => {
+                    ddlDivOff.append(`<option value="${x.divisionalOfficeId || x.DivisionalOfficeId}">${escapeHtml(x.divisionalOfficeName || x.DivisionalOfficeName)}</option>`);
+                });
+
+                populateAreaOffices(true);
+
+                if ($.fn.select2) {
+                    $('#ddlProgram').trigger('change.select2');
+                }
+            });
+        }
+
+        function populateAreaOffices(skipLoadUsers) {
+            const ddl = $('#ddlAreaOffice');
+            const selectedDivOfficeId = parseInt($('#ddlDivisionalOffice').val() || '0');
+            const prevVal = ddl.val();
+            ddl.empty().append('<option value="">All area offices</option>');
+
+            (permittedData.areaOffices || []).forEach(x => {
+                const id = x.areaOfficeId || x.AreaOfficeId;
+                const name = x.areaOfficeName || x.AreaOfficeName;
+                const divId = x.divisionalOfficeId || x.DivisionalOfficeId || 0;
+
+                if (!selectedDivOfficeId || divId === selectedDivOfficeId || divId === 0) {
+                    if (id) ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                }
+            });
+
+            if (prevVal && ddl.find(`option[value="${prevVal}"]`).length > 0) {
+                ddl.val(prevVal);
+            } else {
+                ddl.val('');
+            }
+
+            if ($.fn.select2) ddl.trigger('change.select2');
+            populateDistricts();
+            if (!skipLoadUsers) loadUsers();
+        }
+
+        function populateDistricts() {
+            const ddl = $('#ddlDistrict');
+            const selectedAreaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            const prevVal = ddl.val();
+            ddl.empty().append('<option value="">All districts</option>');
+
+            const added = new Set();
+            (permittedData.districts || []).forEach(x => {
+                const id = x.districtId || x.DistrictId;
+                const name = x.districtName || x.DistrictName;
+                const aoId = x.areaOfficeId || x.AreaOfficeId || 0;
+
+                if (!selectedAreaOfficeId || aoId === selectedAreaOfficeId || aoId === 0) {
+                    if (id && !added.has(id)) {
+                        added.add(id);
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    }
+                }
+            });
+
+            if (prevVal && ddl.find(`option[value="${prevVal}"]`).length > 0) {
+                ddl.val(prevVal);
+            } else {
+                ddl.val('');
+            }
+
+            if ($.fn.select2) ddl.trigger('change.select2');
+            populateThanas();
+        }
+
+        function populateThanas() {
+            const ddl = $('#ddlThana');
+            const selectedDistrictId = parseInt($('#ddlDistrict').val() || '0');
+            const selectedAreaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            const prevVal = ddl.val();
+            ddl.empty().append('<option value="">All thanas</option>');
+
+            const added = new Set();
+            (permittedData.thanas || []).forEach(x => {
+                const id = x.thanaId || x.ThanaId;
+                const name = x.thanaName || x.ThanaName;
+                const dId = x.districtId || x.DistrictId || 0;
+                const aoId = x.areaOfficeId || x.AreaOfficeId || 0;
+
+                const matchDistrict = !selectedDistrictId || dId === selectedDistrictId || dId === 0;
+                const matchArea = !selectedAreaOfficeId || aoId === selectedAreaOfficeId || aoId === 0;
+
+                if (matchDistrict && matchArea) {
+                    if (id && !added.has(id)) {
+                        added.add(id);
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    }
+                }
+            });
+
+            if (prevVal && ddl.find(`option[value="${prevVal}"]`).length > 0) {
+                ddl.val(prevVal);
+            } else {
+                ddl.val('');
+            }
+
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function loadSetDDL(programId) {
+            const ddl = $('#ddlSet');
+            ddl.empty().append('<option value="">All sets</option>');
+
+            $.get('@Url.Action("GetSetDDL", "ProviderVisitReport")', { programId: programId || null }, function (res) {
+                if (!res || !res.success || !res.data) return;
+                res.data.forEach(x => {
+                    ddl.append(`<option value="${x.setId || x.SetId}">${escapeHtml(x.setName || x.SetName)}</option>`);
+                });
+                if ($.fn.select2) ddl.trigger('change.select2');
+            });
+        }
+
+        function loadUsers() {
+            const ddl = $('#ddlUser');
+            ddl.empty().append('<option value="">All users</option>');
+
+            const progId = $('#ddlProgram').val() || null;
+            const aoId = $('#ddlAreaOffice').val() || null;
+
+            $.get('@Url.Action("GetProgramWiseUsers", "ProviderVisitReport")', { programId: progId, areaOfficeId: aoId }, function (res) {
+                if (!res || !res.success || !res.data) return;
+                res.data.forEach(x => {
+                    ddl.append(`<option value="${x.userId || x.UserId}">${escapeHtml(x.userName || x.UserName)}</option>`);
+                });
+                if ($.fn.select2) ddl.trigger('change.select2');
+            });
+        }
+
+        function getFilterPayload() {
+            return {
+                FromDate: $('#txtFromDate').val() || null,
+                ToDate: $('#txtToDate').val() || null,
+                VisitType: $('input[name="visitType"]:checked').val() || 'AllVisit',
+                ProgramId: $('#ddlProgram').val() || null,
+                SetId: $('#ddlSet').val() || null,
+                DivisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                AreaOfficeId: $('#ddlAreaOffice').val() || null,
+                DistrictId: $('#ddlDistrict').val() || null,
+                ThanaId: $('#ddlThana').val() || null,
+                UserId: $('#ddlUser').val() || null,
+                SearchText: ($('#txtSearch').val() || '').trim() || null,
+                PageNo: currentPage,
+                PageSize: pageSize,
+                IsExport: false
+            };
+        }
+
+        function loadReportData() {
+            $('#tableLoader').addClass('show');
+
+            const payload = getFilterPayload();
+
+            $.ajax({
+                url: '@Url.Action("GetReportList", "ProviderVisitReport")',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    $('#tableLoader').removeClass('show');
+                    if (!res || !res.success) {
+                        Swal.fire('Error', (res && res.message) || 'Failed to load report.', 'error');
+                        return;
+                    }
+
+                    allRows = res.data || [];
+                    totalRecordsCount = res.total || 0;
+                    $('#lblTotalRecords').text(totalRecordsCount.toLocaleString() + ' Records');
+
+                    detectDynamicQuestionColumns();
+                    renderColumnMenu();
+                    renderHeaders();
+                    filterLocalData();
+                },
+                error: function () {
+                    $('#tableLoader').removeClass('show');
+                    Swal.fire('Error', 'Server error while loading report.', 'error');
+                }
+            });
+        }
+
+        function detectDynamicQuestionColumns() {
+            const baseKeysLower = new Set(
+                baseColumns.map(c => c.key.toLowerCase()).concat(['totalcount'])
+            );
+            const colMap = new Map();
+
+            allRows.forEach(function (row) {
+                Object.keys(row || {}).forEach(function (k) {
+                    const kl = String(k || '').toLowerCase();
+                    if (!kl || baseKeysLower.has(kl)) return;
+                    if (!colMap.has(kl)) {
+                        colMap.set(kl, k);
+                    }
+                });
+            });
+
+            dynamicQuestionColumns = Array.from(colMap.values());
+        }
+
+        function renderHeaders() {
+            const thead = $('#tblHead');
+            let tr = '<tr>';
+
+            baseColumns.forEach(c => {
+                if (!hiddenColumns.has(c.key)) {
+                    const cls = c.key === 'SL' ? 'class="pvr-col-sl"' : '';
+                    tr += `<th ${cls} data-col="${escapeHtml(c.key)}">${escapeHtml(c.label)}</th>`;
+                }
+            });
+
+            dynamicQuestionColumns.forEach(qCol => {
+                if (!hiddenColumns.has(qCol)) {
+                    const safeTitle = escapeHtml(qCol);
+                    tr += `<th data-col="${safeTitle}" title="${safeTitle}" style="min-width: 150px;">${safeTitle}</th>`;
+                }
+            });
+
+            tr += '</tr>';
+            thead.html(tr);
+        }
+
+        function renderColumnMenu() {
+            const menu = $('#columnMenu');
+            menu.empty();
+
+            menu.append('<div class="small text-muted fw-bold px-1 mb-1">Toggle Columns:</div>');
+
+            const allCols = baseColumns.concat(dynamicQuestionColumns.map(k => ({ key: k, label: k })));
+
+            allCols.forEach(col => {
+                const isChecked = !hiddenColumns.has(col.key);
+                const opt = `
+                    <label class="pvr-column-option cursor-pointer mb-0">
+                        <input type="checkbox" class="form-check-input col-toggle-chk" value="${escapeHtml(col.key)}" ${isChecked ? 'checked' : ''} />
+                        <span>${escapeHtml(col.label)}</span>
+                    </label>`;
+                menu.append(opt);
+            });
+
+            $('.col-toggle-chk').off('change').on('change', function () {
+                const colKey = $(this).val();
+                if ($(this).is(':checked')) {
+                    hiddenColumns.delete(colKey);
+                } else {
+                    hiddenColumns.add(colKey);
+                }
+                renderHeaders();
+                renderTable();
+            });
+        }
+
+        function filterLocalData() {
+            const term = ($('#txtSearch').val() || '').trim().toLowerCase();
+
+            if (!term) {
+                filteredRows = allRows.slice();
+            } else {
+                filteredRows = allRows.filter(function (r) {
+                    const baseValues = [
+                        getCellValue(r, 'ProviderCode'),
+                        getCellValue(r, 'ProviderName'),
+                        getCellValue(r, 'Mobile'),
+                        getCellValue(r, 'UserName'),
+                        getCellValue(r, 'Address'),
+                        getCellValue(r, 'DistrictName'),
+                        getCellValue(r, 'ProgramName'),
+                        getCellValue(r, 'SetName')
+                    ];
+                    const qValues = dynamicQuestionColumns.map(qCol => getCellValue(r, qCol));
+                    const combined = baseValues.concat(qValues).join(' ').toLowerCase();
+                    return combined.includes(term);
+                });
+            }
+
+            $('#lblFilteredCount').text(filteredRows.length.toLocaleString());
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = $('#tblBody');
+            tbody.empty();
+
+            if (!filteredRows || !filteredRows.length) {
+                const totalCol = (baseColumns.length + dynamicQuestionColumns.length) - hiddenColumns.size;
+                tbody.html(`<tr><td colspan="${Math.max(totalCol, 1)}" class="text-center text-muted py-4">No records found for given filters.</td></tr>`);
+                $('#lblRecordRange').text('0-0');
+                renderPager(0);
+                return;
+            }
+
+            const total = totalRecordsCount;
+            const totalPages = Math.ceil(total / pageSize);
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + filteredRows.length, total);
+
+            $('#lblRecordRange').text((startIdx + 1) + '-' + endIdx);
+
+            filteredRows.forEach(function (r, index) {
+                const sl = getCellValue(r, 'SL') || (startIdx + index + 1);
+                let tr = '<tr>';
+
+                if (!hiddenColumns.has('SL')) tr += `<td class="pvr-col-sl">${sl}</td>`;
+                if (!hiddenColumns.has('VisitedDate')) tr += `<td>${escapeHtml(getCellValue(r, 'VisitedDate'))}</td>`;
+                if (!hiddenColumns.has('SubmissionId')) tr += `<td class="text-center">${escapeHtml(getCellValue(r, 'SubmissionId'))}</td>`;
+                if (!hiddenColumns.has('ProviderCode')) tr += `<td class="fw-bold" style="color: #4a5db5;">${escapeHtml(getCellValue(r, 'ProviderCode'))}</td>`;
+                if (!hiddenColumns.has('ProviderName')) tr += `<td class="fw-semibold">${escapeHtml(getCellValue(r, 'ProviderName'))}</td>`;
+                if (!hiddenColumns.has('ProgramName')) tr += `<td><span class="badge bg-light text-dark border">${escapeHtml(getCellValue(r, 'ProgramName'))}</span></td>`;
+                if (!hiddenColumns.has('SetName')) tr += `<td>${escapeHtml(getCellValue(r, 'SetName'))}</td>`;
+                if (!hiddenColumns.has('UserName')) tr += `<td>${escapeHtml(getCellValue(r, 'UserName'))}</td>`;
+                if (!hiddenColumns.has('Mobile')) tr += `<td>${escapeHtml(getCellValue(r, 'Mobile'))}</td>`;
+                if (!hiddenColumns.has('Address')) tr += `<td class="small" style="max-width: 220px; overflow: hidden; text-overflow: ellipsis;">${escapeHtml(getCellValue(r, 'Address'))}</td>`;
+                if (!hiddenColumns.has('DivisionName')) tr += `<td>${escapeHtml(getCellValue(r, 'DivisionName'))}</td>`;
+                if (!hiddenColumns.has('DistrictName')) tr += `<td>${escapeHtml(getCellValue(r, 'DistrictName'))}</td>`;
+
+                dynamicQuestionColumns.forEach(qCol => {
+                    if (!hiddenColumns.has(qCol)) {
+                        const val = getCellValue(r, qCol);
+                        tr += `<td>${escapeHtml(val)}</td>`;
+                    }
+                });
+
+                tr += '</tr>';
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function getCellValue(row, key) {
+            if (!row || !key) return '';
+            if (row[key] !== undefined && row[key] !== null) return row[key];
+            const target = String(key).toLowerCase();
+            const hit = Object.keys(row).find(k => String(k).toLowerCase() === target);
+            if (!hit) return '';
+            const v = row[hit];
+            return v === undefined || v === null ? '' : v;
+        }
+
+        function renderPager(totalPages) {
+            const pager = $('#pager');
+            pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = currentPage === 1 ? 'disabled' : '';
+            pager.append(`<li class="page-item ${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const active = i === currentPage ? 'active' : '';
+                pager.append(`<li class="page-item ${active}"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`);
+            }
+
+            const nextDisabled = currentPage === totalPages ? 'disabled' : '';
+            pager.append(`<li class="page-item ${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+
+            pager.find('a.page-link').on('click', function (e) {
+                e.preventDefault();
+                const targetPage = parseInt($(this).data('page') || '1');
+                if (targetPage > 0 && targetPage <= totalPages && targetPage !== currentPage) {
+                    currentPage = targetPage;
+                    loadReportData();
+                }
+            });
+        }
+
+        function resetFilters() {
+            setDefaultDateRange();
+            $('#ddlProgram').val('');
+            $('#ddlSet').val('');
+            $('#ddlUser').val('');
+            $('#ddlDivisionalOffice').val('');
+            $('#ddlAreaOffice').val('');
+            $('#ddlDistrict').val('');
+            $('#ddlThana').val('');
+            $('#txtSearch').val('');
+
+            $('.radio-pill').removeClass('active');
+            $('#pillAllVisit').addClass('active');
+            $('#pillAllVisit').find('input[type="radio"]').prop('checked', true);
+
+            populateAreaOffices(true);
+            loadSetDDL();
+            loadUsers();
+
+            hiddenColumns.clear();
+            currentPage = 1;
+            loadReportData();
+        }
+
+        function exportToExcel() {
+            const payload = getFilterPayload();
+            payload.IsExport = true;
+            payload.PageSize = 0;
+
+            $('#tableLoader').addClass('show');
+
+            fetch('@Url.Action("ExportExcel", "ProviderVisitReport")', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(payload)
+            })
+            .then(res => {
+                $('#tableLoader').removeClass('show');
+                if (!res.ok) throw new Error('Export failed');
+                return res.blob();
+            })
+            .then(blob => {
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `Provider_Visit_Report_${new Date().toISOString().slice(0, 10)}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                a.remove();
+                window.URL.revokeObjectURL(url);
+            })
+            .catch(err => {
+                $('#tableLoader').removeClass('show');
+                Swal.fire('Error', 'Failed to export Excel.', 'error');
+            });
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function debounce(func, wait) {
+            let timeout;
+            return function () {
+                const context = this, args = arguments;
+                clearTimeout(timeout);
+                timeout = setTimeout(function () {
+                    func.apply(context, args);
+                }, wait);
+            };
+        }
+    </script>
+}

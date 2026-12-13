@@ -1,0 +1,407 @@
+@{
+    ViewBag.Title = "Donor List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1 soft-3d">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by donor name or contact..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("DonorEntry", "Donor")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Donor
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblDonor">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Donor Name</th>
+                            @* <th style="width: 140px;">Code</th> *@
+                            <th style="width: 120px;">Type</th>
+                            <th>Contact Person</th>
+                            <th style="width: 150px;">Contact No</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 210px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">
+                    Showing 0-0 of 0 donors
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize"
+                                class="form-select form-select-sm"
+                                style="width: auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                id="btnPrevPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">
+                            Page 1 of 1
+                        </span>
+                        <button type="button"
+                                id="btnNextPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- View Modal -->
+<div class="modal fade" id="donorViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0">Donor Details</h5>
+                    <small class="text-muted" id="vDonorSubTitle">-</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Donor Name</label>
+                        <div id="vDonorName">-</div>
+                    </div>
+                    @* <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Donor Code</label>
+                        <div id="vDonorCode">-</div>
+                    </div> *@
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Donor Type</label>
+                        <div id="vDonorType">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Status</label>
+                        <div id="vDonorStatus">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Contact Person</label>
+                        <div id="vContactPerson">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Contact Number</label>
+                        <div id="vContactNumber">-</div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="btnViewEdit">
+                    <i class="ri-edit-line me-1"></i> Edit
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .epg-action-btn {
+            min-width: 32px;
+        }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let rawRows = [];
+        let filteredRows = [];
+
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let currentViewId = 0;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadDonors();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            $('#btnViewEdit').on('click', function () {
+                if (!currentViewId) return;
+                window.location.href = '@Url.Action("DonorEntry", "Donor")' + '?id=' + currentViewId;
+            });
+        });
+
+        function loadDonors() {
+            $('#listMessage').text('Loading donors...');
+
+            $.get('@Url.Action("GetAll", "Donor")', { onlyActive: false }, function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load donors.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                    return;
+                }
+
+                const data = res.data || res.Data || [];
+                rawRows = data.map(function (d) {
+                    return {
+                        id: d.donorId ?? d.DonorId ?? 0,
+                        name: d.donorName ?? d.DonorName ?? '',
+                        // code: d.donorCode ?? d.DonorCode ?? '',
+                        donorType: d.donorType ?? d.DonorType ?? 'L',
+                        contactPerson: d.donorContactPerson ?? d.DonorContactPerson ?? '',
+                        contactNumber: d.contactNumber ?? d.ContactNumber ?? '',
+                        isActive: d.isActive ?? d.IsActive ?? true
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                applyFilters();
+            })
+            .fail(function () {
+                $('#listMessage').text('Server error while loading donors.');
+                rawRows = [];
+                filteredRows = [];
+                renderTable();
+            });
+        }
+
+        function applyFilters() {
+            const keyword = currentFilter || '';
+
+            filteredRows = rawRows.filter(function (r) {
+                if (keyword) {
+                    const hay = ((r.name || '') + ' ' + (r.contactPerson || '') + ' ' + (r.contactNumber || '')).toLowerCase();
+                    if (hay.indexOf(keyword) === -1) return false;
+                }
+                return true;
+            });
+
+            renderTable();
+        }
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblDonor tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                tbody.append('<tr><td colspan="7" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+                const isActive = !!r.isActive;
+                const typeLabel = (r.donorType || 'L').toUpperCase() === 'I' ? 'International' : 'Local';
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const viewButtonHtml = (canView === true || canView === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewDonor(${r.id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="View">
+                        <i class="ri-eye-line"></i>
+                    </button>`
+                    : '';
+
+                const editButtonHtml = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editDonor(${r.id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Edit">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                const tr = `
+                    <tr>
+                        <td>${i + 1}</td>
+                        <td>${escapeHtml(r.name)}</td>
+                        @* <td>${escapeHtml(r.code)}</td> *@
+                        <td>${typeLabel}</td>
+                        <td>${escapeHtml(r.contactPerson)}</td>
+                        <td>${escapeHtml(r.contactNumber)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${viewButtonHtml}
+                            ${editButtonHtml}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            }
+
+            updatePagerInfo();
+            initTooltips();
+        }
+
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 donors');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} donors`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function editDonor(id) {
+            if (!id) return;
+            window.location.href = '@Url.Action("DonorEntry", "Donor")' + '?id=' + id;
+        }
+
+        function findRowById(id) {
+            return rawRows.find(x => x.id === id) || filteredRows.find(x => x.id === id);
+        }
+
+        function viewDonor(id) {
+            if (!(canView === true || canView === 'true')) return;
+            const r = findRowById(id);
+            if (!r) return;
+
+            currentViewId = id;
+
+            $('#vDonorSubTitle').text(r.isActive ? 'Active donor' : 'Inactive donor');
+            $('#vDonorName').text(r.name || '-');
+            @* $('#vDonorCode').text(r.code || '-'); *@
+            $('#vDonorType').text((r.donorType || 'L').toUpperCase() === 'I' ? 'International' : 'Local');
+            $('#vDonorStatus').html(r.isActive
+                ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>');
+            $('#vContactPerson').text(r.contactPerson || '-');
+            $('#vContactNumber').text(r.contactNumber || '-');
+
+            const modalEl = document.getElementById('donorViewModal');
+            if (modalEl) new bootstrap.Modal(modalEl).show();
+
+            if (!(canEdit === true || canEdit === 'true')) {
+                $('#btnViewEdit').hide();
+            } else {
+                $('#btnViewEdit').show();
+            }
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}
+﻿

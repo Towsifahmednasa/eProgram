@@ -1,0 +1,793 @@
+@{
+    ViewBag.Title = "Pink Star Provider Reactivation";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canEdit = ViewBag.CanEdit is bool b && b;
+}
+
+<style>
+    .psr-card { border: 1px solid #e1e9f3; border-radius: 8px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+    .psr-filter-panel { padding: 16px; border: 1px solid #dfe5ed; border-radius: 6px; background: #f8fafc; }
+    .psr-filter label { display: block; margin-bottom: 5px; color: #52657d; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    
+    .psr-filter-compact {
+        height: calc(1.5em + .5rem + 2px);
+        min-height: calc(1.5em + .5rem + 2px);
+        font-size: 0.82rem;
+    }
+
+    select.psr-filter-compact + .select2-container .select2-selection--single {
+        height: calc(1.5em + .5rem + 2px) !important;
+        min-height: calc(1.5em + .5rem + 2px) !important;
+        border: 1px solid #ced4da;
+        border-radius: .25rem;
+        background-color: #fff;
+    }
+
+    select.psr-filter-compact + .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .5rem) !important;
+        padding-left: .5rem !important;
+        padding-right: 1.75rem !important;
+        color: #212529;
+        font-size: .82rem;
+    }
+
+    select.psr-filter-compact + .select2-container .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .5rem) !important;
+        right: .35rem;
+    }
+
+    .psr-table-wrap {
+        position: relative;
+        overflow-x: auto;
+        max-height: 600px;
+        min-height: 380px;
+    }
+
+    .psr-table {
+        margin-bottom: 0;
+    }
+
+    .psr-table th, .psr-table td {
+        padding: .35rem .5rem !important;
+        vertical-align: middle;
+        white-space: nowrap;
+        font-size: 0.82rem;
+    }
+
+    .psr-table thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        color: #fff !important;
+        background-color: #4a5db5 !important;
+        border-color: #3f4f9d !important;
+        font-weight: 600;
+        text-align: center;
+    }
+
+    .psr-table-loader {
+        position: absolute;
+        top: 0;
+        left: 0;
+        right: 0;
+        bottom: 0;
+        min-height: 320px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 12px;
+        color: #4a5db5;
+        font-size: .92rem;
+        font-weight: 600;
+        background: rgba(255, 255, 255, .90);
+        backdrop-filter: blur(2px);
+        z-index: 50;
+        transition: opacity 0.2s ease;
+    }
+
+    .psr-table-loader.show {
+        display: flex;
+    }
+
+    .psr-loader-ring {
+        width: 48px;
+        height: 48px;
+        display: inline-block;
+        box-sizing: border-box;
+        border: 4px solid #e2e8f0;
+        border-top-color: #4a5db5;
+        border-right-color: #4a5db5;
+        border-radius: 50%;
+        animation: psr-loader-rotation .75s linear infinite;
+    }
+
+    @@keyframes psr-loader-rotation {
+        to { transform: rotate(360deg); }
+    }
+
+    .badge-inactive {
+        background-color: #fee2e2;
+        color: #b91c1c;
+        border: 1px solid #fca5a5;
+        font-weight: 600;
+        font-size: 0.75rem;
+        padding: 3px 8px;
+        border-radius: 6px;
+    }
+
+    .btn-reactivate-action {
+        background-color: #4a5db5;
+        border-color: #3f4f9d;
+        color: #fff;
+    }
+
+    .btn-reactivate-action:hover {
+        background-color: #3b4c9b;
+        border-color: #334287;
+        color: #fff;
+    }
+
+    .swal2-container {
+        z-index: 100000 !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1 mb-3">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+                    <h5 class="mb-0 text-primary fw-bold">
+                        <i class="ri-heart-pulse-line me-1"></i> Pink Star Provider Reactivation
+                    </h5>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <span class="badge bg-primary-subtle text-primary border border-primary-subtle px-3 py-2 rounded-pill fw-semibold" id="lblTotalInactive">0 Inactive Providers</span>
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button class="btn btn-primary btn-sm" type="button" id="btnFilter" style="background-color: #4a5db5; border-color: #3f4f9d;">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Filter Panel (Matching EDMS Summary Report Style) -->
+                <div class="p-3 rounded-3 border bg-light mb-3 psr-filter">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div>
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm psr-filter-compact" data-placeholder="All Area Offices">
+                                    <option value="">All Area Offices</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <div>
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlDistrict" class="form-select form-select-sm psr-filter-compact" data-placeholder="All Districts">
+                                    <option value="">All Districts</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlThana" class="form-select form-select-sm psr-filter-compact" data-placeholder="All Thanas">
+                                    <option value="">All Thanas</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search Panel (Matching EDMS Style) -->
+                <div class="row align-items-center mb-1">
+                    <div class="col-md-7 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by Code, Name, Mobile, Address, Thana, District..." />
+                        </div>
+                    </div>
+                    <div class="col-md-5 text-md-end text-muted small">
+                        Showing <strong id="lblRecordRange" class="text-dark">0-0</strong> of <strong id="lblFilteredCount" class="text-dark">0</strong> records
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Table Card (Matching EDMS Summary Report Table) -->
+        <div class="card shadow-sm border-1">
+            <div class="card-body p-0">
+                <div class="psr-table-wrap">
+                    <table class="table table-sm table-bordered table-hover align-middle mb-0 psr-table" id="tblInactiveProviders">
+                        <thead>
+                            <tr>
+                                <th style="width: 50px;" class="text-center">SL</th>
+                                <th style="width: 120px;" class="text-center">Provider Code</th>
+                                <th style="width: 180px;">Provider Name</th>
+                                <th style="width: 120px;" class="text-center">Mobile No</th>
+                                <th style="min-width: 220px;">Address / Facility</th>
+                                <th style="width: 130px;">Thana</th>
+                                <th style="width: 130px;">District</th>
+                                <th style="width: 130px;">Area Office</th>
+                                <th style="width: 90px;" class="text-center">Status</th>
+                                <th style="width: 140px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+
+                    <div class="psr-table-loader" id="tableLoader">
+                        <div class="psr-loader-ring"></div>
+                        <span>Loading inactive providers...</span>
+                    </div>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-center p-3 border-top bg-light">
+                    <div class="d-flex align-items-center gap-2 mb-2 mb-md-0">
+                        <span class="small text-muted fw-semibold">Rows per page:</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width: 85px;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+                    <nav>
+                        <ul class="pagination pagination-sm mb-0" id="pager"></ul>
+                    </nav>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Reactivation Modal -->
+<div class="modal fade" id="modalReactivate" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header text-white py-2" style="background-color: #4a5db5;">
+                <h6 class="modal-title mb-0 text-white">
+                    <i class="ri-user-follow-line me-1"></i> Reactivate Pink Star Provider
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="modalProviderId" value="0" />
+
+                <div class="p-3 bg-light rounded-3 mb-3 border">
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted small">Provider Code:</span>
+                        <span class="fw-bold text-dark" id="modalProviderCode">-</span>
+                    </div>
+                    <div class="d-flex justify-content-between mb-1">
+                        <span class="text-muted small">Provider Name:</span>
+                        <span class="fw-semibold text-dark" id="modalProviderName">-</span>
+                    </div>
+                    <div class="d-flex justify-content-between">
+                        <span class="text-muted small">Mobile No:</span>
+                        <span class="text-dark" id="modalMobileNo">-</span>
+                    </div>
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small" for="txtReactivationDate">
+                        Reactivation Date <span class="text-danger">*</span>
+                    </label>
+                    <input type="date" class="form-control form-control-sm" id="txtReactivationDate" />
+                </div>
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold small" for="txtReactivationReason">
+                        Reactivation Reason <span class="text-danger">*</span>
+                    </label>
+                    <input type="text" class="form-control form-control-sm" id="txtReactivationReason" 
+                           placeholder="Enter reactivation reason..." />
+                </div>
+
+                <div class="mb-2">
+                    <label class="form-label fw-semibold small" for="txtRemarks">Remarks / Notes</label>
+                    <textarea class="form-control form-control-sm" id="txtRemarks" rows="2" 
+                              placeholder="Enter any additional notes for reactivation..."></textarea>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Cancel</button>
+                <button type="button" class="btn btn-primary btn-sm px-3" id="btnConfirmReactivate" style="background-color: #4a5db5; border-color: #3f4f9d;">
+                    <i class="ri-check-line me-1"></i> Confirm Reactivate
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- History Modal -->
+<div class="modal fade" id="modalHistory" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header py-2 text-white" style="background-color: #4a5db5;">
+                <h6 class="modal-title mb-0 text-white">
+                    <i class="ri-history-line me-1"></i> Reactivation History Log
+                </h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-0">
+                <div class="table-responsive" style="max-height: 420px;">
+                    <table class="table table-sm table-bordered table-striped align-middle mb-0 psr-table" id="tblHistory">
+                        <thead>
+                            <tr>
+                                <th style="width: 45px;" class="text-center">SL</th>
+                                <th style="width: 110px;" class="text-center">Dropout Date</th>
+                                <th style="width: 140px;">Dropout Reason</th>
+                                <th style="width: 115px;" class="text-center">Reactivation Date</th>
+                                <th style="width: 140px;">Reactivation Reason</th>
+                                <th>Remarks</th>
+                                <th style="width: 130px;">Reactivated By</th>
+                                <th style="width: 130px;" class="text-center">Logged At</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer py-2">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let allInactiveRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        const canEdit = @(canEdit ? "true" : "false");
+
+        let filterData = {
+            areaOffices: [],
+            districts: [],
+            thanas: []
+        };
+
+        $(function () {
+            initSelect2();
+            setDefaultReactivationDate();
+            loadDropdowns();
+            loadInactiveProviders();
+
+            $('#btnFilter').on('click', applyFilters);
+            $('#btnReset').on('click', resetFilters);
+            $('#txtSearch').on('keyup', function () {
+                currentPage = 1;
+                filterLocalData();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10');
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnConfirmReactivate').on('click', submitReactivation);
+        });
+
+        function setDefaultReactivationDate() {
+            const today = new Date().toISOString().split('T')[0];
+            $('#txtReactivationDate').val(today);
+        }
+
+        function initSelect2() {
+            if ($.fn.select2) {
+                $('#ddlAreaOffice, #ddlDistrict, #ddlThana').select2({
+                    width: '100%',
+                    allowClear: true
+                });
+            }
+        }
+
+        function loadDropdowns() {
+            $.get('@Url.Action("GetFilterDropdowns", "PinkStarProviderReactivation")', function (res) {
+                if (!res || !res.success || !res.data) return;
+
+                const data = res.data;
+                const permitted = data.permitted || data.Permitted || {};
+                const areaOffices = data.areaOffices || data.AreaOffices || permitted.areaOffices || permitted.AreaOffices || [];
+                const districts = data.districts || data.Districts || permitted.districts || permitted.Districts || [];
+                const thanas = data.thanas || data.Thanas || permitted.thanas || permitted.Thanas || [];
+
+                filterData.areaOffices = areaOffices;
+                filterData.districts = districts;
+                filterData.thanas = thanas;
+
+                populateAreaOffices();
+                populateDistricts();
+                populateThanas();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                populateDistricts();
+                populateThanas();
+            });
+
+            $('#ddlDistrict').on('change', function () {
+                populateThanas();
+            });
+        }
+
+        function populateAreaOffices() {
+            const ddl = $('#ddlAreaOffice');
+            ddl.empty().append('<option value="">All Area Offices</option>');
+            (filterData.areaOffices || []).forEach(function (x) {
+                const id = x.areaOfficeId || x.AreaOfficeId;
+                const name = x.areaOfficeName || x.AreaOfficeName;
+                if (id) ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function populateDistricts() {
+            const ddl = $('#ddlDistrict');
+            const selectedAreaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            ddl.empty().append('<option value="">All Districts</option>');
+
+            (filterData.districts || []).forEach(function (x) {
+                const id = x.districtId || x.DistrictId;
+                const name = x.districtName || x.DistrictName;
+                const aoId = x.areaOfficeId || x.AreaOfficeId || 0;
+
+                if (!selectedAreaOfficeId || aoId === selectedAreaOfficeId || aoId === 0) {
+                    if (id) ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                }
+            });
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function populateThanas() {
+            const ddl = $('#ddlThana');
+            const selectedDistrictId = parseInt($('#ddlDistrict').val() || '0');
+            const selectedAreaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            ddl.empty().append('<option value="">All Thanas</option>');
+
+            (filterData.thanas || []).forEach(function (x) {
+                const id = x.thanaId || x.ThanaId;
+                const name = x.thanaName || x.ThanaName;
+                const dId = x.districtId || x.DistrictId || 0;
+                const aoId = x.areaOfficeId || x.AreaOfficeId || 0;
+
+                const matchDistrict = !selectedDistrictId || dId === selectedDistrictId || dId === 0;
+                const matchArea = !selectedAreaOfficeId || aoId === selectedAreaOfficeId || aoId === 0;
+
+                if (matchDistrict && matchArea) {
+                    if (id) ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                }
+            });
+            if ($.fn.select2) ddl.trigger('change.select2');
+        }
+
+        function loadInactiveProviders() {
+            $('#tableLoader').addClass('show');
+
+            const areaOfficeId = $('#ddlAreaOffice').val() || null;
+            const districtId = $('#ddlDistrict').val() || null;
+            const thanaId = $('#ddlThana').val() || null;
+
+            $.get('@Url.Action("GetInactiveList", "PinkStarProviderReactivation")', {
+                areaOfficeId: areaOfficeId,
+                districtId: districtId,
+                thanaId: thanaId,
+                searchTerm: null
+            }, function (res) {
+                $('#tableLoader').removeClass('show');
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load inactive providers.', 'error');
+                    return;
+                }
+
+                allInactiveRows = res.data || [];
+                $('#lblTotalInactive').text(allInactiveRows.length + ' Inactive Providers');
+                currentPage = 1;
+                filterLocalData();
+            }).fail(function () {
+                $('#tableLoader').removeClass('show');
+                Swal.fire('Error', 'Server error while loading data.', 'error');
+            });
+        }
+
+        function applyFilters() {
+            loadInactiveProviders();
+        }
+
+        function resetFilters() {
+            $('#ddlAreaOffice').val('');
+            $('#ddlDistrict').val('');
+            $('#ddlThana').val('');
+            $('#txtSearch').val('');
+            if ($.fn.select2) {
+                $('#ddlAreaOffice, #ddlDistrict, #ddlThana').trigger('change.select2');
+            }
+            populateDistricts();
+            populateThanas();
+            loadInactiveProviders();
+        }
+
+        function filterLocalData() {
+            const term = ($('#txtSearch').val() || '').trim().toLowerCase();
+
+            if (!term) {
+                filteredRows = allInactiveRows.slice();
+            } else {
+                filteredRows = allInactiveRows.filter(function (p) {
+                    const code = (p.providerCode || '').toLowerCase();
+                    const name = (p.providerName || '').toLowerCase();
+                    const mobile = (p.mobileNo || '').toLowerCase();
+                    const addr = (p.presentAddress || '').toLowerCase();
+                    const thana = (p.thanaName || '').toLowerCase();
+                    const dist = (p.districtName || '').toLowerCase();
+                    const ao = (p.areaOfficeName || '').toLowerCase();
+
+                    return code.includes(term) || name.includes(term) || mobile.includes(term)
+                        || addr.includes(term) || thana.includes(term) || dist.includes(term) || ao.includes(term);
+                });
+            }
+
+            $('#lblFilteredCount').text(filteredRows.length);
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = $('#tblInactiveProviders tbody');
+            tbody.empty();
+
+            if (!filteredRows || !filteredRows.length) {
+                tbody.html('<tr><td colspan="10" class="text-center text-muted py-4">No inactive Pink Star providers found.</td></tr>');
+                $('#lblRecordRange').text('0-0');
+                renderPager(0);
+                return;
+            }
+
+            const total = filteredRows.length;
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, total);
+            const pageRows = filteredRows.slice(startIdx, endIdx);
+
+            $('#lblRecordRange').text((startIdx + 1) + '-' + endIdx);
+
+            pageRows.forEach(function (p, index) {
+                const sl = startIdx + index + 1;
+                const tr = `
+                    <tr>
+                        <td class="text-center edms-col-sl">${sl}</td>
+                        <td class="fw-bold text-center" style="color: #4a5db5;">${escapeHtml(p.providerCode || '')}</td>
+                        <td class="fw-semibold">${escapeHtml(p.providerName || '')}</td>
+                        <td class="text-center">${escapeHtml(p.mobileNo || '')}</td>
+                        <td class="small">${escapeHtml(p.presentAddress || '')}</td>
+                        <td>${escapeHtml(p.thanaName || '')}</td>
+                        <td>${escapeHtml(p.districtName || '')}</td>
+                        <td>${escapeHtml(p.areaOfficeName || '')}</td>
+                        <td class="text-center"><span class="badge-inactive">Inactive</span></td>
+                        <td class="text-center">
+                            <button type="button" class="btn btn-sm rounded-pill px-3 py-1 btn-reactivate-action btn-reactivate me-1" 
+                                    style="font-size: 0.76rem;"
+                                    data-providerid="${p.providerId}" 
+                                    data-code="${escapeHtml(p.providerCode || '')}" 
+                                    data-name="${escapeHtml(p.providerName || '')}" 
+                                    data-mobile="${escapeHtml(p.mobileNo || '')}" 
+                                    title="Reactivate Provider">
+                                <i class="ri-user-follow-line me-1"></i> Reactivate
+                            </button>
+                            <button type="button" class="btn btn-sm btn-light rounded-pill px-2 py-1 btn-history" 
+                                    style="font-size: 0.76rem; border: 1px solid #ced4da;"
+                                    data-providerid="${p.providerId}" 
+                                    title="View History">
+                                <i class="ri-history-line"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            const pager = $('#pager');
+            pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = currentPage === 1 ? 'disabled' : '';
+            pager.append(`<li class="page-item ${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            const startPage = Math.max(1, currentPage - 2);
+            const endPage = Math.min(totalPages, currentPage + 2);
+
+            for (let i = startPage; i <= endPage; i++) {
+                const active = i === currentPage ? 'active' : '';
+                pager.append(`<li class="page-item ${active}"><a class="page-link" href="#" data-page="${i}">${i}</a></li>`);
+            }
+
+            const nextDisabled = currentPage === totalPages ? 'disabled' : '';
+            pager.append(`<li class="page-item ${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+
+            pager.find('a.page-link').on('click', function (e) {
+                e.preventDefault();
+                const targetPage = parseInt($(this).data('page') || '1');
+                if (targetPage > 0 && targetPage <= totalPages && targetPage !== currentPage) {
+                    currentPage = targetPage;
+                    renderTable();
+                }
+            });
+        }
+
+        // Open Reactivation Modal
+        $(document).on('click', '.btn-reactivate', function () {
+            const id = $(this).data('providerid');
+            const code = $(this).data('code');
+            const name = $(this).data('name');
+            const mobile = $(this).data('mobile');
+
+            $('#modalProviderId').val(id);
+            $('#modalProviderCode').text(code);
+            $('#modalProviderName').text(name);
+            $('#modalMobileNo').text(mobile);
+            $('#txtRemarks').val('');
+            $('#txtReactivationReason').val('');
+            setDefaultReactivationDate();
+
+            const modal = new bootstrap.Modal(document.getElementById('modalReactivate'));
+            modal.show();
+        });
+
+        function submitReactivation() {
+            const providerId = parseInt($('#modalProviderId').val() || '0');
+            const reactivationDate = $('#txtReactivationDate').val();
+            const reason = ($('#txtReactivationReason').val() || '').trim();
+            const remarks = $('#txtRemarks').val();
+
+            if (!providerId) {
+                Swal.fire('Error', 'Invalid provider selected.', 'error');
+                return;
+            }
+
+            if (!reactivationDate) {
+                Swal.fire('Validation', 'Please select a reactivation date.', 'warning');
+                return;
+            }
+
+            if (!reason) {
+                Swal.fire('Validation', 'Please enter a reactivation reason.', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#22c55e',
+                title: 'Confirm Reactivation',
+                text: 'Are you sure you want to reactivate this Pink Star provider?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Reactivate',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-success rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Reactivating...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Reactivate", "PinkStarProviderReactivation")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify({
+                        ProviderId: providerId,
+                        ReactivationDate: reactivationDate,
+                        ReactivationReason: reason,
+                        Remarks: remarks
+                    }),
+                    success: function (res) {
+                        if (res && res.success) {
+                            const modalEl = document.getElementById('modalReactivate');
+                            const modal = bootstrap.Modal.getInstance(modalEl);
+                            if (modal) modal.hide();
+
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: 'Reactivated!',
+                                text: res.message || 'Provider reactivated successfully.',
+                                timer: 1500,
+                                showConfirmButton: false
+                            });
+
+                            // Remove reactivated provider from local dataset and refresh table
+                            allInactiveRows = allInactiveRows.filter(x => x.providerId !== providerId);
+                            $('#lblTotalInactive').text(allInactiveRows.length + ' Inactive Providers');
+                            filterLocalData();
+                        } else {
+                            Swal.fire('Error', (res && res.message) || 'Failed to reactivate.', 'error');
+                        }
+                    },
+                    error: function () {
+                        Swal.fire('Server error', 'Failed to communicate with server.', 'error');
+                    }
+                });
+            });
+        }
+
+        // Open History Modal
+        $(document).on('click', '.btn-history', function () {
+            const providerId = $(this).data('providerid');
+            const tbody = $('#tblHistory tbody');
+            tbody.html('<tr><td colspan="8" class="text-center text-muted py-3">Loading history...</td></tr>');
+
+            const modal = new bootstrap.Modal(document.getElementById('modalHistory'));
+            modal.show();
+
+            $.get('@Url.Action("GetReactivationHistory", "PinkStarProviderReactivation")', { providerId: providerId }, function (res) {
+                tbody.empty();
+                if (!res || !res.success || !res.data || !res.data.length) {
+                    tbody.html('<tr><td colspan="8" class="text-center text-muted py-3">No previous reactivation logs found for this provider.</td></tr>');
+                    return;
+                }
+
+                res.data.forEach(function (row, idx) {
+                    const dropDate = row.dropoutDate ? row.dropoutDate.split('T')[0] : '-';
+                    const reactDate = row.reactivationDate ? row.reactivationDate.split('T')[0] : '';
+                    const logDate = row.reactivatedDateTime ? row.reactivatedDateTime.replace('T', ' ').substring(0, 19) : '';
+                    const tr = `
+                        <tr>
+                            <td class="text-center">${idx + 1}</td>
+                            <td class="text-center small">${escapeHtml(dropDate)}</td>
+                            <td><span class="badge bg-danger-subtle text-danger border border-danger-subtle">${escapeHtml(row.dropoutReason || '-')}</span></td>
+                            <td class="text-center small fw-semibold text-success">${escapeHtml(reactDate)}</td>
+                            <td><span class="badge bg-light text-dark border">${escapeHtml(row.reactivationReason || '')}</span></td>
+                            <td class="small">${escapeHtml(row.remarks || '')}</td>
+                            <td class="small">${escapeHtml(row.reactivatedByName || row.reactivatedBy || '')}</td>
+                            <td class="text-muted small text-center">${escapeHtml(logDate)}</td>
+                        </tr>`;
+                    tbody.append(tr);
+                });
+            }).fail(function () {
+                tbody.html('<tr><td colspan="8" class="text-center text-danger py-3">Failed to load history.</td></tr>');
+            });
+        });
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}

@@ -1,0 +1,1269 @@
+@{
+    ViewBag.Title = "Program / Project Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.ProjectId as int?;
+}
+
+<style>
+    .select2-container--default .select2-selection--multiple {
+        min-height: calc(1.5em + .75rem + 2px);
+        padding: .1rem .5rem;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+        padding: 0;
+        margin: 0;
+    }
+
+    .select2-container--default .select2-selection--multiple .select2-selection__choice {
+        margin-top: .15rem;
+        margin-bottom: .15rem;
+    }
+
+    .select2-container--default .select2-results__option {
+        padding: .25rem .5rem;
+    }
+
+    .select2-container .select2-selection--single {
+        height: calc(1.5em + .75rem + 2px);
+        padding: .375rem .75rem;
+    }
+
+    .select2-container .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .75rem);
+        padding-left: 0;
+        padding-right: 2.25rem;
+    }
+
+    .select2-container .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .75rem + 2px);
+        right: .5rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+    }
+
+    .btn-mini-refresh {
+        width: 26px;
+        height: 26px;
+        border-radius: 999px;
+        padding: 0;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid #e2e8f0;
+        background: #f8fafc;
+        color: #4f46e5;
+        transition: transform .15s ease, box-shadow .15s ease;
+    }
+
+    .btn-mini-refresh:hover {
+        transform: rotate(20deg);
+        box-shadow: 0 4px 10px rgba(79, 70, 229, 0.18);
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Program / Project Setup</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0
+                                                        ? "Update existing program/project."
+                                                        : "Create a new program/project.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("ProgramList", "ProgramManagement")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnProjectId" value="@editId.GetValueOrDefault()" />
+                <input type="hidden" id="hdnIsActive" value="true" />
+
+
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtProjectName">
+                            Program / Project Name <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="txtProjectName" class="form-control rounded-3"
+                               placeholder="e.g. Blue Star Expansion Program" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtShortName">
+                            Program Short Name (3-5 chars) <span class="text-danger">*</span>
+                        </label>
+                        <input type="text" id="txtShortName" class="form-control rounded-3"
+                               maxlength="5"
+                               placeholder="e.g. BSEP" />
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">New Provider Group?</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="newProviderGroup" id="rdoNewProviderGroupYes" value="true" />
+                                <label class="form-check-label" for="rdoNewProviderGroupYes">Yes</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="newProviderGroup" id="rdoNewProviderGroupNo" value="false" checked />
+                                <label class="form-check-label" for="rdoNewProviderGroupNo">No</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlProviderGroups">
+                            Working With Other Groups
+                        </label>
+                        <select id="ddlProviderGroups" class="form-select rounded-3 select2-multi" multiple data-placeholder="Select group(s)">
+                            <!-- options from JS -->
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlProviderGroupDescriptions">
+                                Provider Group Description
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshProviderGroupDescriptionbtnRefreshProviderGroupDescription"
+                                        title="Refresh provider group descriptions"
+                                        aria-label="Refresh provider group descriptions">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddProviderGroupDescription">
+                                    <i class="ri-add-line"></i> Add Provider Group
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlProviderGroupDescriptions" class="form-select rounded-3 select2-multi" multiple data-placeholder="Select provider group(s)">
+                            <!-- options from JS -->
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">Provider Training Required?</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="providerTrainingRequired" id="rdoTrainingYes" value="true" />
+                                <label class="form-check-label" for="rdoTrainingYes">Yes</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="providerTrainingRequired" id="rdoTrainingNo" value="false" checked />
+                                <label class="form-check-label" for="rdoTrainingNo">No</label>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold d-block">Field Visit Checklist Required?</label>
+                        <div class="d-flex gap-3">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="checklistRequired" id="rdoChecklistYes" value="true" />
+                                <label class="form-check-label" for="rdoChecklistYes">Yes</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio" name="checklistRequired" id="rdoChecklistNo" value="false" checked />
+                                <label class="form-check-label" for="rdoChecklistNo">No</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlReportingCycle">
+                            Reporting Cycle
+                        </label>
+                        <div class="input-group">
+                            <input type="number" min="1" id="ddlReportingCycle" class="form-control rounded-3" placeholder="Months" />
+                            <span class="input-group-text">months</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="ddlStartingMonth">
+                            Starting Month
+                        </label>
+                        <select id="ddlStartingMonth" class="form-select rounded-3 select2">
+                            <option value="">-- Select --</option>
+                            <option value="1">January</option>
+                            <option value="2">February</option>
+                            <option value="3">March</option>
+                            <option value="4">April</option>
+                            <option value="5">May</option>
+                            <option value="6">June</option>
+                            <option value="7">July</option>
+                            <option value="8">August</option>
+                            <option value="9">September</option>
+                            <option value="10">October</option>
+                            <option value="11">November</option>
+                            <option value="12">December</option>
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlDonor">
+                                Donor
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshDonor"
+                                        title="Refresh donors"
+                                        aria-label="Refresh donors">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddDonor">
+                                    <i class="ri-add-line"></i> Add Donor
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlDonor" class="form-select rounded-3 select2">
+                            <option value="">-- Select Donor --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtDonorCoordinator">
+                            Donor Coordinator / Focal Person
+                        </label>
+                        <input type="text" id="txtDonorCoordinator" class="form-control rounded-3" />
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlSMCCoordinator">
+                                SMC Coordinator / Focal Person
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshSMCCoordinator"
+                                        title="Refresh focal persons"
+                                        aria-label="Refresh focal persons">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddSMCCoordinator">
+                                    <i class="ri-add-line"></i> Add Focal Person
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlSMCCoordinator" class="form-select rounded-3 select2">
+                            <option value="">-- Select person --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlKeyIndicators">
+                                Project Key Indicators (Multiple)
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshKeyIndicators"
+                                        title="Refresh key indicators"
+                                        aria-label="Refresh key indicators">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddKeyIndicator">
+                                    <i class="ri-add-line"></i> Add Indicator
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlKeyIndicators" class="form-select rounded-3 select2-multi" multiple data-placeholder="Select key indicator(s)">
+                            <!-- options from JS -->
+                        </select>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="d-flex justify-content-between align-items-center">
+                            <label class="form-label fw-semibold mb-0" for="ddlDocumentTypes">
+                                Document Type
+                            </label>
+                            <div class="d-flex align-items-center gap-2">
+                                <button type="button"
+                                        class="btn btn-mini-refresh"
+                                        id="btnRefreshDocumentTypes"
+                                        title="Refresh document types"
+                                        aria-label="Refresh document types">
+                                    <i class="ri-refresh-line"></i>
+                                </button>
+                                <button type="button"
+                                        class="btn btn-link btn-sm text-decoration-none"
+                                        id="btnAddDocumentType">
+                                    <i class="ri-add-line"></i> Add Document
+                                </button>
+                            </div>
+                        </div>
+                        <select id="ddlDocumentTypes" class="form-select rounded-3 select2-multi" multiple data-placeholder="Select Document type(s)">
+                            <!-- options from JS -->
+                        </select>
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtProjectObjective">
+                            Project Objective
+                        </label>
+                        <textarea id="txtProjectObjective" class="form-control rounded-3" rows="2"
+                                  placeholder="Write project objective"></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtProjectGoal">
+                            Project Goal
+                        </label>
+                        <textarea id="txtProjectGoal" class="form-control rounded-3" rows="2"
+                                  placeholder="Write project goal"></textarea>
+                    </div>
+                </div>
+                <div class="row g-3 mt-1">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtProviderCodePrefix">
+                            Provider Code Prefix
+                        </label>
+                        <input type="text" id="txtProviderCodePrefix" class="form-control rounded-3"
+                               placeholder="Max 5 digit" maxlength="5" inputmode="numeric" />
+                    </div>
+                    <div class="col-md-6"></div>
+                </div>
+
+                <div class="row g-3 mt-1">
+                    <div class="col-12">
+                        <button type="button"
+                                id="btnContractInfo"
+                                class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i>
+                            Add Contract Info
+                        </button>
+                        <span class="small text-muted ms-2" id="contractInfoHint"></span>
+                    </div>
+                </div>
+                <div class="d-flex justify-content-between gap-2 mt-4">
+                    <button type="button"
+                            id="btnReset"
+                            class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i>
+                        Reset
+                    </button>
+
+                    <button type="button"
+                            id="btnSave"
+                            class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i>
+                        Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+<div class="modal fade" id="contractInfoModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title mb-0">Contract Info</h5>
+                    <small class="text-muted">Add or update contract info.</small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="hdnProgramPeriodId" value="0" />
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label fw-semibold d-block">Period Status</label>
+                        <div class="d-flex gap-4">
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio"
+                                       name="rdoPeriodStatus" id="rdoPeriodNew" value="New">
+                                <label class="form-check-label" for="rdoPeriodNew">New</label>
+                            </div>
+                            <div class="form-check">
+                                <input class="form-check-input" type="radio"
+                                       name="rdoPeriodStatus" id="rdoPeriodRenew" value="Renew">
+                                <label class="form-check-label" for="rdoPeriodRenew">Renew</label>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="dtContactFrom">Contact Period From</label>
+                        <input type="date" id="dtContactFrom" class="form-control rounded-3" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="dtContactTo">Contact Period To</label>
+                        <input type="date" id="dtContactTo" class="form-control rounded-3" />
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="txtProgramFunding">Program Funding Amount</label>
+                        <input type="number" step="0.01" min="0"
+                               id="txtProgramFunding" class="form-control rounded-3"
+                               placeholder="Enter amount" />
+                    </div>
+                </div>
+
+                <div id="contractInfoHistorySection" class="mt-4 d-none">
+                    <div class="d-flex justify-content-between align-items-center mb-2">
+                        <label class="form-label fw-semibold mb-0">Saved Contract Info</label>
+                        <button type="button" class="btn btn-sm btn-soft-secondary"
+                                id="btnContractInfoClear">
+                            New Entry
+                        </button>
+                    </div>
+                    <div class="table-responsive border rounded-3">
+                        <table class="table table-sm mb-0" id="tblContractInfo">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 70px;">Select</th>
+                                    <th>From</th>
+                                    <th>To</th>
+                                    <th>Funding</th>
+                                    <th>Status</th>
+                                </tr>
+                            </thead>
+                            <tbody></tbody>
+                        </table>
+                    </div>
+                    <div class="small text-muted mt-2">
+                        Select a row to edit. Leave unselected to add as Renew.
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary" id="btnContractInfoApply">
+                    Apply
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let masterData = null;
+        let programPeriods = [];
+        let contractInfo = null;
+
+        $(function () {
+            const id = parseInt($('#hdnProjectId').val() || '0');
+
+            initSelect2();
+
+            loadMasters(function () {
+                if (id > 0) {
+                    $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                    loadProgram(id);
+                } else {
+                    resetForm();
+                }
+            });
+
+            $('#btnSave').on('click', saveProgram);
+            $('#btnContractInfo').on('click', openContractInfoModal);
+            $('#btnContractInfoApply').on('click', applyContractInfo);
+            $('#btnContractInfoClear').on('click', function () { clearContractInfoSelection(true); });
+            $('#txtShortName').on('input', function () {
+                const val = $(this).val() || '';
+                if (val.length > 5) {
+                    $(this).val(val.substring(0, 5));
+                }
+            });
+            $('#btnReset').on('click', function () {
+                const id = parseInt($('#hdnProjectId').val() || '0');
+                if (id > 0) loadProgram(id); else resetForm();
+            });
+
+            $('#btnAddProviderGroupDescription').on('click', function () {
+                window.open('@Url.Action("ProviderGroupDescriptionEntry", "ProviderGroupDescription")', '_blank');
+            });
+            $('#btnRefreshProviderGroupDescription').on('click', function () {
+                const current = getSelectedInts('#ddlProviderGroupDescriptions');
+                loadMasters(function () {
+                    setMulti('#ddlProviderGroupDescriptions', current);
+                });
+            });
+
+            $('#btnAddDonor').on('click', function () {
+                window.open('@Url.Action("DonorEntry", "Donor")', '_blank');
+            });
+            $('#btnRefreshDonor').on('click', function () {
+                const current = $('#ddlDonor').val() || '';
+                loadMasters(function () {
+                    $('#ddlDonor').val(current);
+                    if ($.fn.select2) $('#ddlDonor').trigger('change.select2');
+                });
+            });
+
+            $('#btnAddSMCCoordinator').on('click', function () {
+                window.open('@Url.Action("UserEntry", "AuthUser")', '_blank');
+            });
+            $('#btnRefreshSMCCoordinator').on('click', function () {
+                const current = $('#ddlSMCCoordinator').val() || '';
+                loadUsers().always(function () {
+                    if (current) $('#ddlSMCCoordinator').val(current);
+                    if ($.fn.select2) $('#ddlSMCCoordinator').trigger('change.select2');
+                });
+            });
+
+            $('#btnAddKeyIndicator').on('click', function () {
+                window.open('@Url.Action("ProjectKeyIndicatorEntry", "ProjectKeyIndicator")', '_blank');
+            });
+            $('#btnRefreshKeyIndicators').on('click', function () {
+                const current = getSelectedInts('#ddlKeyIndicators');
+                loadMasters(function () {
+                    setMulti('#ddlKeyIndicators', current);
+                });
+            });
+
+            $('#btnAddDocumentType').on('click', function () {
+                window.open('@Url.Action("DocumentTypeEntry", "DocumentType")', '_blank');
+            });
+            $('#btnRefreshDocumentTypes').on('click', function () {
+                const current = getSelectedInts('#ddlDocumentTypes');
+                loadMasters(function () {
+                    setMulti('#ddlDocumentTypes', current);
+                });
+            });
+        });
+
+        // ---------- MASTER LOADERS ----------
+
+        function loadMasters(callback) {
+            const projectId = parseInt($("#hdnProjectId").val() || '0', 10);
+            const data = projectId > 0 ? { projectId: projectId } : {};
+            $.get('@Url.Action("GetMasters", "ProgramManagement")', data,
+                function (res) {
+                    if (!res || !res.success) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Failed to load master data.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                        return;
+                    }
+
+                    masterData = res;
+
+                    fillSimpleSelect('#ddlDonor', res.donors, false);
+                    fillSimpleSelect('#ddlProviderGroups', res.providerGroups, true);
+                    fillSimpleSelect('#ddlProviderGroupDescriptions', res.providerGroupDescriptions, true);
+                    fillSimpleSelect('#ddlKeyIndicators', res.keyIndicators, true);
+                    fillSimpleSelect('#ddlDocumentTypes', res.documentTypes, true);
+
+                    const userReq = loadUsers();
+
+                    if (typeof callback === 'function') {
+                        $.when(userReq).always(function () { callback(); });
+                    }
+                });
+        }
+
+        // items: list of { Id/Name } or { id/name }
+        function fillSimpleSelect(selector, items, isMulti) {
+            const $sel = $(selector);
+            $sel.empty();
+
+            if (!isMulti) {
+                $sel.append('<option value="">-- Select --</option>');
+            }
+
+            if (!items) return;
+
+            items.forEach(function (x) {
+                const id = x.id ?? x.Id;
+                const name = x.name ?? x.Name;
+                if (id == null) return;
+                    $sel.append('<option value="' + id + '">' + name + '</option>');
+            });
+
+            if ($.fn.select2 && $sel.hasClass('select2')) {
+                $sel.trigger('change.select2');
+            }
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+
+            $('.select2')
+                .on('select2:clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+
+            $('.select2-multi').select2({
+                width: '100%',
+                closeOnSelect: false,
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                templateResult: formatOptionWithCheckbox,
+                templateSelection: formatSelectionText
+            });
+
+            $('.select2-multi').on('select2:open select2:select select2:unselect', function () {
+                const $select = $(this);
+                setTimeout(function () { syncSelect2Checkboxes($select); }, 0);
+            });
+
+            $(document).on('click', '.select2-container--open .select2-results__option--selectable', function () {
+                const $opt = $(this);
+                const checked = $opt.attr('aria-selected') === 'true';
+                $opt.find('input[type="checkbox"]').prop('checked', checked);
+            });
+        }
+
+        function formatOptionWithCheckbox(option) {
+            if (!option.id) return option.text;
+            const isSelected = option.selected ? 'checked' : '';
+            return $('<span><input type="checkbox" class="me-2" ' + isSelected + '> ' + escapeHtml(option.text) + '</span>');
+        }
+
+        function formatSelectionText(option) {
+            return option.text || '';
+        }
+
+        function syncSelect2Checkboxes($select) {
+            const data = $select.select2('data') || [];
+            const selected = new Set(data.map(x => String(x.id)));
+            const instance = $select.data('select2');
+            if (!instance || !instance.$dropdown) return;
+
+            instance.$dropdown.find('.select2-results__option--selectable').each(function () {
+                const opt = $(this).data('data');
+                if (!opt || !opt.id) return;
+                const checked = selected.has(String(opt.id));
+                $(this).find('input[type="checkbox"]').prop('checked', checked);
+            });
+        }
+
+        function loadUsers() {
+            return $.get('@Url.Action("GetUserLookup", "UserWiseProviderAssign")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load users.', 'error');
+                    return;
+                }
+
+                const ddl = $('#ddlSMCCoordinator');
+                ddl.empty();
+                ddl.append('<option value="">-- Select person --</option>');
+                (res.data || []).forEach(function (u) {
+                    const id = u.userId || u.UserId;
+                    const name = u.userName || u.UserName || u.loginName || u.LoginName || '';
+                    ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if ($.fn.select2) {
+                    ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        // ---------- RESET & LOAD PROGRAM ----------
+
+        function resetForm() {
+            $('#txtProviderCodePrefix').val('');
+            $('#txtProviderCodePrefix').prop('disabled', false);
+            $('#txtProjectName').val('');
+            $('#txtShortName').val('');
+            $('#txtProjectObjective').val('');
+            $('#txtProjectGoal').val('');
+            $('#hdnIsActive').val('true');
+            setNewProviderGroupRadios(false);
+            setChecklistRadios(false);
+            setTrainingRadios(false);
+            $('#ddlStartingMonth').val('');
+            $('#ddlReportingCycle').val('');
+            $('#ddlDonor').val('');
+            $('#txtDonorCoordinator').val('');
+            $('#ddlSMCCoordinator').val('');
+            setMulti('#ddlProviderGroups', []);
+            setMulti('#ddlProviderGroupDescriptions', []);
+            setMulti('#ddlKeyIndicators', []);
+            setMulti('#ddlDocumentTypes', []);
+            programPeriods = [];
+            contractInfo = null;
+            $('#contractInfoHint').text('');
+
+            if ($.fn.select2) {
+                $('#ddlStartingMonth').trigger('change.select2');
+                $('#ddlDonor').trigger('change.select2');
+                $('#ddlSMCCoordinator').trigger('change.select2');
+            }
+        }
+
+        function loadProgram(id) {
+            $.get('@Url.Action("GetByIdWithMappings", "ProgramManagement")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Failed to load program.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                        return;
+                    }
+
+                    const p = res.data;
+
+                    $('#hdnProjectId').val(p.projectId ?? p.ProjectId ?? 0);
+                    $('#txtProviderCodePrefix').val(p.providerCodePrefix ?? p.ProviderCodePrefix ?? '');
+                    $('#txtProviderCodePrefix').prop('disabled', true);
+                    $('#txtProjectName').val(p.projectName ?? p.ProjectName ?? '');
+                    $('#txtShortName').val(p.shortName ?? p.ShortName ?? '');
+                    $('#txtProjectObjective').val(p.projectObjective ?? p.ProjectObjective ?? '');
+                    $('#txtProjectGoal').val(p.projectGoal ?? p.ProjectGoal ?? '');
+
+                    $('#hdnIsActive').val(!!(p.isActive ?? p.IsActive));
+                    setNewProviderGroupRadios(!!(p.newProviderGroup ?? p.NewProviderGroup));
+                    setChecklistRadios(!!(p.isFieldVisitChecklistRequired ?? p.IsFieldVisitChecklistRequired));
+                    setTrainingRadios(!!(p.isProviderTrainingRequired ?? p.IsProviderTrainingRequired));
+
+                    $('#ddlStartingMonth').val(toStr(p.startingMonthId ?? p.StartingMonthId));
+                    $('#ddlReportingCycle').val(toStr(p.reportingCycleMonths ?? p.ReportingCycleMonths));
+                    $('#ddlDonor').val(toStr(p.donorId ?? p.DonorId));
+
+                    $('#txtDonorCoordinator').val(p.donorCoordinator ?? p.DonorCoordinator ?? '');
+                    const smcVal = p.userId ?? p.UserId ?? '';
+                    if (smcVal) {
+                        const exists = $('#ddlSMCCoordinator option[value="' + smcVal + '"]').length > 0;
+                        if (!exists) {
+                            $('#ddlSMCCoordinator').append('<option value="' + smcVal + '">' + escapeHtml(smcVal) + '</option>');
+                        }
+                    }
+                    $('#ddlSMCCoordinator').val(smcVal);
+
+                    if ($.fn.select2) {
+                        $('#ddlStartingMonth').trigger('change.select2');
+                        $('#ddlDonor').trigger('change.select2');
+                        $('#ddlSMCCoordinator').trigger('change.select2');
+                    }
+
+                    setMulti('#ddlProviderGroups', p.providerGroupIds ?? p.ProviderGroupIds);
+                    setMulti('#ddlProviderGroupDescriptions', p.providerGroupDescriptionIds ?? p.ProviderGroupDescriptionIds);
+                    setMulti('#ddlKeyIndicators', p.projectKeyIndicatorIds ?? p.ProjectKeyIndicatorIds);
+                    setMulti('#ddlDocumentTypes', p.documentTypeIds ?? p.DocumentTypeIds);
+
+                    programPeriods = p.programPeriods ?? p.ProgramPeriods ?? [];
+                    contractInfo = null;
+                    $('#contractInfoHint').text('');
+                });
+        }
+
+        function toStr(val) {
+            if (val === null || val === undefined) return '';
+            return String(val);
+        }
+
+        function setMulti(selector, ids) {
+            if (!ids) ids = [];
+            const strIds = ids.map(x => String(x));
+            $(selector).val(strIds);
+
+            if ($.fn.select2 && $(selector).hasClass('select2-multi')) {
+                $(selector).trigger('change.select2');
+            }
+        }
+
+        function setNewProviderGroupRadios(isYes) {
+            if (isYes) {
+                $('#rdoNewProviderGroupYes').prop('checked', true);
+            } else {
+                $('#rdoNewProviderGroupNo').prop('checked', true);
+            }
+        }
+
+        function getNewProviderGroupValue() {
+            return $('input[name="newProviderGroup"]:checked').val() === 'true';
+        }
+
+        function setChecklistRadios(isYes) {
+            if (isYes) {
+                $('#rdoChecklistYes').prop('checked', true);
+            } else {
+                $('#rdoChecklistNo').prop('checked', true);
+            }
+        }
+
+        function getChecklistValue() {
+            return $('input[name="checklistRequired"]:checked').val() === 'true';
+        }
+
+        function setTrainingRadios(isYes) {
+            if (isYes) {
+                $('#rdoTrainingYes').prop('checked', true);
+            } else {
+                $('#rdoTrainingNo').prop('checked', true);
+            }
+        }
+
+        function getTrainingValue() {
+            return $('input[name="providerTrainingRequired"]:checked').val() === 'true';
+        }
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function openContractInfoModal() {
+            const programId = parseInt($('#hdnProjectId').val() || '0');
+            const isNewProgram = programId <= 0;
+
+            $('#rdoPeriodRenew').prop('disabled', isNewProgram);
+
+            if (contractInfo) {
+                $('#hdnProgramPeriodId').val(contractInfo.ProgramPeriodId || 0);
+                $('#dtContactFrom').val(formatDateForInput(contractInfo.ContactPeriodFrom));
+                $('#dtContactTo').val(formatDateForInput(contractInfo.ContactPeriodTo));
+                $('#txtProgramFunding').val(contractInfo.ProjectFundingAmount ?? '');
+                setPeriodStatus(contractInfo.PeriodStatus, isNewProgram);
+            } else {
+                clearContractInfoSelection(true, isNewProgram);
+            }
+
+            renderProgramPeriodList(isNewProgram);
+
+            const modalEl = document.getElementById('contractInfoModal');
+            if (modalEl) new bootstrap.Modal(modalEl).show();
+        }
+
+        function renderProgramPeriodList(isNewProgram) {
+            const $section = $('#contractInfoHistorySection');
+            const $tbody = $('#tblContractInfo tbody').empty();
+
+            if (isNewProgram || !programPeriods || programPeriods.length === 0) {
+                $section.addClass('d-none');
+                return;
+            }
+
+            $section.removeClass('d-none');
+
+            const selectedId = parseInt($('#hdnProgramPeriodId').val() || '0');
+
+            programPeriods.forEach(function (p) {
+                const id = p.programPeriodId ?? p.ProgramPeriodId ?? 0;
+                const from = p.contactPeriodFrom ?? p.ContactPeriodFrom;
+                const to = p.contactPeriodTo ?? p.ContactPeriodTo;
+                const funding = p.projectFundingAmount ?? p.ProjectFundingAmount;
+                const status = p.periodStatus ?? p.PeriodStatus ?? '';
+
+                const checked = (selectedId > 0 && id === selectedId) ? 'checked' : '';
+                const row = `
+                    <tr>
+                        <td class="text-center">
+                            <input class="form-check-input"
+                                   type="radio"
+                                   name="rdoProgramPeriodSelect"
+                                   value="${id}"
+                                   ${checked} />
+                        </td>
+                        <td>${formatDate(from) || '-'}</td>
+                        <td>${formatDate(to) || '-'}</td>
+                        <td>${formatAmount(funding)}</td>
+                        <td>${escapeHtml(status)}</td>
+                    </tr>`;
+                $tbody.append(row);
+            });
+        }
+
+        function applyContractInfo() {
+            const from = $('#dtContactFrom').val();
+            const to = $('#dtContactTo').val();
+            const funding = $('#txtProgramFunding').val();
+
+            if (!from) return warnContractInfo('Contact Period From is required.');
+            if (!to) return warnContractInfo('Contact Period To is required.');
+            if (to && new Date(to) < new Date(from))
+                return warnContractInfo('Contact Period To must be on or after Contact Period From.');
+            if (!funding) return warnContractInfo('Program Funding Amount is required.');
+
+            const programId = parseInt($('#hdnProjectId').val() || '0');
+            const isNewProgram = programId <= 0;
+
+            let status = $('input[name="rdoPeriodStatus"]:checked').val() || (isNewProgram ? 'New' : 'Renew');
+            if (isNewProgram) status = 'New';
+
+            contractInfo = {
+                ProgramPeriodId: parseInt($('#hdnProgramPeriodId').val() || '0'),
+                ContactPeriodFrom: from,
+                ContactPeriodTo: to,
+                ProjectFundingAmount: parseFloat(funding),
+                PeriodStatus: status
+            };
+
+            updateContractInfoHint();
+
+            const modalEl = document.getElementById('contractInfoModal');
+            const modal = modalEl ? bootstrap.Modal.getInstance(modalEl) : null;
+            if (modal) modal.hide();
+        }
+
+        function clearContractInfoSelection(clearFields, isNewProgramOverride) {
+            const programId = parseInt($('#hdnProjectId').val() || '0');
+            const isNewProgram = (isNewProgramOverride !== undefined)
+                ? isNewProgramOverride
+                : programId <= 0;
+
+            $('#hdnProgramPeriodId').val('0');
+            $('input[name="rdoProgramPeriodSelect"]').prop('checked', false);
+
+            if (clearFields) {
+                $('#dtContactFrom').val('');
+                $('#dtContactTo').val('');
+                $('#txtProgramFunding').val('');
+            }
+
+            setPeriodStatus(isNewProgram ? 'New' : 'Renew', isNewProgram);
+        }
+
+        function setPeriodStatus(status, isNewProgram) {
+            if (isNewProgram) {
+                $('#rdoPeriodNew').prop('checked', true);
+                $('#rdoPeriodRenew').prop('checked', false);
+                return;
+            }
+
+            const normalized = (status || '').toLowerCase();
+            if (normalized === 'new') {
+                $('#rdoPeriodNew').prop('checked', true);
+                $('#rdoPeriodRenew').prop('checked', false);
+            } else {
+                $('#rdoPeriodRenew').prop('checked', true);
+                $('#rdoPeriodNew').prop('checked', false);
+            }
+        }
+
+        function warnContractInfo(message) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Validation error',
+                text: message,
+                confirmButtonText: 'OK',
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-warning rounded-pill px-4'
+                }
+            });
+        }
+
+        function updateContractInfoHint() {
+            if (!contractInfo) {
+                $('#contractInfoHint').text('');
+                return;
+            }
+
+            $('#contractInfoHint').text('Contract info added.');
+        }
+
+        function formatDateForInput(val) {
+            if (!val) return '';
+            if (typeof val === 'string' && val.length >= 10 && val.indexOf('T') > 0) {
+                return val.substring(0, 10);
+            }
+            if (typeof val === 'string' && val.length >= 10 && val.indexOf('-') > -1) {
+                return val.substring(0, 10);
+            }
+            try {
+                const d = new Date(val);
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return d.getFullYear() + '-' + month + '-' + day;
+            } catch {
+                return '';
+            }
+        }
+
+        function formatDate(val) {
+            if (!val) return '';
+            if (typeof val === 'string' && val.length >= 10) return val.substring(0, 10);
+            try {
+                const d = new Date(val);
+                const month = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return d.getFullYear() + '-' + month + '-' + day;
+            } catch {
+                return '';
+            }
+        }
+
+        function formatAmount(val) {
+            if (val === null || val === undefined || val === '') return '-';
+            const num = Number(val);
+            if (Number.isNaN(num)) return String(val);
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        $(document).on('change', 'input[name="rdoProgramPeriodSelect"]', function () {
+            const id = parseInt($(this).val() || '0');
+            const row = (programPeriods || []).find(function (p) {
+                const pid = p.programPeriodId ?? p.ProgramPeriodId ?? 0;
+                return pid === id;
+            });
+
+            $('#hdnProgramPeriodId').val(id);
+
+            if (!row) return;
+
+            $('#dtContactFrom').val(formatDateForInput(row.contactPeriodFrom ?? row.ContactPeriodFrom));
+            $('#dtContactTo').val(formatDateForInput(row.contactPeriodTo ?? row.ContactPeriodTo));
+            $('#txtProgramFunding').val(row.projectFundingAmount ?? row.ProjectFundingAmount ?? '');
+
+            const status = row.periodStatus ?? row.PeriodStatus ?? '';
+            setPeriodStatus(status, false);
+        });
+
+        // ---------- COLLECT & SAVE ----------
+
+        function collectPayload() {
+            const id = parseInt($('#hdnProjectId').val() || '0');
+            const name = ($('#txtProjectName').val() || '').trim();
+            const shortName = ($('#txtShortName').val() || '').trim();
+            const projectObjective = ($('#txtProjectObjective').val() || '').trim();
+            const projectGoal = ($('#txtProjectGoal').val() || '').trim();
+            const providerCodePrefix = ($('#txtProviderCodePrefix').val() || '').trim();
+
+            if (!name) return { error: "Program/Project Name is required." };
+            if (!shortName) return { error: "Short Name is required." };
+
+            const smcUserId = parseInt($('#ddlSMCCoordinator').val() || '0');
+            const periodPayload = contractInfo ? {
+                ProgramPeriodId: contractInfo.ProgramPeriodId || 0,
+                ContactPeriodFrom: contractInfo.ContactPeriodFrom || null,
+                ContactPeriodTo: contractInfo.ContactPeriodTo || null,
+                ProjectFundingAmount: contractInfo.ProjectFundingAmount,
+                PeriodStatus: contractInfo.PeriodStatus
+            } : null;
+
+            return {
+                ProjectId: id,
+                // ProjectCode removed intentionally
+                ProjectName: name,
+                ShortName: shortName,
+                ProjectObjective: projectObjective || null,
+                ProjectGoal: projectGoal || null,
+                ProviderCodePrefix: providerCodePrefix,
+                IsActive: String($('#hdnIsActive').val()).toLowerCase() === 'true',
+                NewProviderGroup: getNewProviderGroupValue(),
+                IsFieldVisitChecklistRequired: getChecklistValue(),
+                IsProviderTrainingRequired: getTrainingValue(),
+                StartingMonthId: $('#ddlStartingMonth').val() || null,
+                ReportingCycleMonths: $('#ddlReportingCycle').val() || null,
+                DonorId: $('#ddlDonor').val() || null,
+                DonorCoordinator: ($('#txtDonorCoordinator').val() || '').trim(),
+                UserId: smcUserId > 0 ? smcUserId : null,
+                ProgramPeriod: periodPayload,
+                ProviderGroupIds: getSelectedInts('#ddlProviderGroups'),
+                ProviderGroupDescriptionIds: getSelectedInts('#ddlProviderGroupDescriptions'),
+                ProjectKeyIndicatorIds: getSelectedInts('#ddlKeyIndicators'),
+                DocumentTypeIds: getSelectedInts('#ddlDocumentTypes')
+            };
+        }
+
+        function getSelectedInts(selector) {
+            const vals = $(selector).val() || [];
+            return vals
+                .map(v => parseInt(v))
+                .filter(x => !isNaN(x));
+        }
+
+        function saveProgram() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'warning',
+                    iconColor: '#f97316',
+                    title: 'Validation error',
+                    text: payload.error,
+                    confirmButtonText: 'OK',
+                    buttonsStyling: false,
+                    customClass: {
+                        confirmButton: 'btn btn-warning rounded-pill px-4'
+                    }
+                });
+                return;
+            }
+
+            const isUpdate = payload.ProjectId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate
+                    ? 'Do you want to update this program?'
+                    : 'Do you want to save this program?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving ',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithMappings", "ProgramManagement")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Program saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href =
+                                    '@Url.Action("ProgramList", "ProgramManagement")';
+                            });
+                        } else {
+                            let extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml =
+                                    '<ul class="mb-0">' +
+                                    res.errors.map(e => '<li>' + e + '</li>').join('') +
+                                    '</ul>';
+                            }
+
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: extraHtml || (res && res.message
+                                    ? res.message
+                                    : 'Unable to save. Please try again.'),
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                });
+            });
+        }
+    </script>
+}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+

@@ -1,0 +1,432 @@
+﻿@{
+    ViewBag.Title = "Project Key Indicator Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.ProjectKeyIndicatorId as int? ?? 0;
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-10">
+        <div class="card soft-3d shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Project Key Indicator</h5>
+                        <small class="text-muted">
+                            @(editId > 0 ? "Update existing indicator." : "Create a new indicator.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("ProjectKeyIndicatorList", "ProjectKeyIndicator")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnProjectKeyIndicatorId" value="@editId" />
+
+                <!-- Indicator Name -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtIndicatorName">
+                        Indicator Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="txtIndicatorName"
+                           class="form-control rounded-3"
+                           placeholder="e.g. Monthly Target Achievement" />
+                    <small class="text-muted">This name will appear in reports and dropdowns.</small>
+                </div>
+
+                <!-- Short Name (Hidden - DAO compatibility) -->
+                <div class="mb-3" style="display:none !important;">
+                    <label class="form-label fw-semibold" for="txtShortName">
+                        Short Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="txtShortName"
+                           class="form-control rounded-3"
+                           placeholder="e.g. MTA" />
+                </div>
+
+                <!-- Remarks -->
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtRemarks">
+                        Remarks
+                    </label>
+                    <textarea id="txtRemarks"
+                              rows="3"
+                              class="form-control rounded-3"
+                              placeholder="Optional remarks (e.g. KPI used for monthly dashboard)."></textarea>
+                </div>
+
+                <!-- Indicator Code (Hidden - DAO compatibility) -->
+                <div class="mb-3" style="display:none !important;">
+                    <label class="form-label fw-semibold" for="txtIndicatorCode">
+                        Indicator Code
+                    </label>
+                    <input type="text"
+                           id="txtIndicatorCode"
+                           class="form-control rounded-3"
+                           placeholder="Optional code (e.g. KPI-01)" />
+                </div>
+
+                <!-- Status + Link Badges (ProviderGroup pattern) -->
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this indicator.
+                            <span id="linkBadges" class="ms-2"></span>
+                        </p>
+                    </div>
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-4"></small>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="btn btn-soft-secondary flex-fill rounded-3 border" id="btnReset">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-primary flex-fill rounded-3" id="btnSave">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <style>
+        .form-control:focus {
+            border-color: rgba(79,70,229,.35);
+            box-shadow: 0 0 0 .2rem rgba(79,70,229,.15);
+        }
+
+        .btn-soft-secondary {
+            background: linear-gradient(#ffffff, #f8fafc);
+        }
+
+        /* SweetAlert — iOS-ish look (ProviderGroup) */
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+
+        .swal-ios-body {
+            font-size: .95rem;
+        }
+
+        .swal2-container {
+            backdrop-filter: blur(2px);
+        }
+
+        .swal-circle-icon {
+            width: 96px;
+            height: 96px;
+            border: 4px solid #6366f1;
+            border-radius: 9999px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 700;
+            font-size: 42px;
+            line-height: 1;
+            color: #6366f1;
+            margin: 0 auto 10px;
+        }
+
+        .swal-rounded {
+            border-radius: 9999px !important;
+        }
+
+        .swal-no-ring {
+            border: 0 !important;
+            box-shadow: none !important;
+        }
+
+        .swal-error-list {
+            margin: .5rem 0 0 0;
+            padding-left: 1.2rem;
+        }
+
+            .swal-error-list li {
+                color: #ef4444;
+                margin: .2rem 0;
+            }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        // ===== ProviderGroup style state =====
+        let originalIsActive = true;
+        let hasProgram = false;
+        let hasActiveProgram = false;
+
+        $(function () {
+            const id = parseInt($('#hdnProjectKeyIndicatorId').val() || '0', 10);
+
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+                loadIndicator(id);
+            } else {
+                resetForm();
+                renderBadges();
+            }
+
+            $('#btnReset').on('click', function () {
+                const eid = parseInt($('#hdnProjectKeyIndicatorId').val() || '0', 10);
+                if (eid > 0) loadIndicator(eid); else { resetForm(); renderBadges(); }
+            });
+
+            // ✅ block deactivate like ProviderGroup
+            $('#chkIsActive').on('change', function () {
+                const id = parseInt($('#hdnProjectKeyIndicatorId').val() || '0', 10);
+                if (id > 0 && originalIsActive && !$(this).is(':checked') && hasActiveProgram) {
+                    blockDeactivate();
+                    $(this).prop('checked', true);
+                }
+            });
+
+            $('#btnSave').on('click', saveIndicator);
+        });
+
+        function resetForm() {
+            $('#txtIndicatorName').val('');
+            $('#txtShortName').val('');
+            $('#txtRemarks').val('');
+            $('#txtIndicatorCode').val('');
+            $('#chkIsActive').prop('checked', true);
+            $('#entryMessage').text('');
+
+            originalIsActive = true;
+            hasProgram = false;
+            hasActiveProgram = false;
+
+            $('#statusHelp').text('');
+            $('#linkBadges').empty();
+        }
+
+        function renderBadges() {
+            const $badge = $('#linkBadges');
+            const $help = $('#statusHelp');
+            $badge.empty(); $help.text('');
+
+            if (hasActiveProgram) {
+                $badge.append('<span class="badge bg-danger-subtle text-danger ms-1">Active programs linked</span>');
+                $help.text('Cannot inactivate: active programs exist under this indicator.');
+            } else if (hasProgram) {
+                $badge.append('<span class="badge bg-warning-subtle text-warning ms-1">Programs linked (all inactive)</span>');
+                $help.text('You may inactivate; linked programs are inactive.');
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No programs linked</span>');
+                $help.text('You can toggle Active/Inactive freely.');
+            }
+        }
+
+        function swalError(msg, errors) {
+            let items = '';
+            if (errors && errors.length) {
+                items = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
+            }
+
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#ef4444',
+                title: 'Operation failed !!',
+                html: `
+                    <div class="mb-2">${escapeHtml(msg || 'Validation failed.')}</div>
+                    ${items ? '<hr class="my-3"/><ul class="swal-error-list">' + items + '</ul>' : ''}
+                `,
+                buttonsStyling: false,
+                confirmButtonText: 'Close',
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    htmlContainer: 'swal-ios-body',
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function swalLoading(title) {
+            Swal.fire({
+                title: title || 'Loading…',
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => Swal.showLoading(),
+                customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+            });
+        }
+
+        function blockDeactivate() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed !!',
+                text: 'Cannot inactivate this indicator while active programs are linked.',
+                buttonsStyling: false,
+                confirmButtonText: 'Close',
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function loadIndicator(id) {
+            swalLoading('Loading…');
+
+            $.get('@Url.Action("GetById", "ProjectKeyIndicator")', { id }, function (res) {
+                Swal.close();
+
+                if (!res || !res.success || !res.data) {
+                    swalError(res?.message || 'Failed to load data.');
+                    return;
+                }
+
+                const d = res.data;
+
+                $('#hdnProjectKeyIndicatorId').val(d.projectKeyIndicatorId ?? d.ProjectKeyIndicatorId ?? 0);
+                $('#txtIndicatorName').val(d.indicatorName ?? d.IndicatorName ?? '');
+                $('#txtShortName').val(d.shortName ?? d.ShortName ?? '');
+                $('#txtRemarks').val(d.remarks ?? d.Remarks ?? '');
+                $('#txtIndicatorCode').val(d.indicatorCode ?? d.IndicatorCode ?? '');
+
+                const act = !!(d.isActive ?? d.IsActive);
+                $('#chkIsActive').prop('checked', act);
+
+                // ✅ new flags from SP
+                hasProgram = !!(d.hasProgram ?? d.HasProgram);
+                hasActiveProgram = !!(d.hasActiveProgram ?? d.HasActiveProgram);
+
+                originalIsActive = act;
+
+                renderBadges();
+            }).fail(function () {
+                Swal.close();
+                swalError('Server error. Something went wrong. Please try again later.');
+            });
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnProjectKeyIndicatorId').val() || '0', 10);
+
+            const name = ($('#txtIndicatorName').val() || '').trim();
+            const shortName = ($('#txtShortName').val() || '').trim(); // hidden
+            const code = ($('#txtIndicatorCode').val() || '').trim();   // hidden
+            const remarks = ($('#txtRemarks').val() || '').trim();
+            const act = $('#chkIsActive').is(':checked');
+
+            if (!name) return { error: "Indicator Name is required." };
+
+            // ✅ block deactivate server-side safe guard (client)
+            if (id > 0 && originalIsActive && !act && hasActiveProgram) {
+                return { error: "Cannot inactivate because active programs are linked." };
+            }
+
+            return {
+                ProjectKeyIndicatorId: id,
+                IndicatorName: name,
+                ShortName: shortName || name,   // fallback to prevent validator fail
+                Remarks: remarks || '',
+                IndicatorCode: code ? code : null,
+                IsActive: act
+            };
+        }
+
+        function saveIndicator() {
+            const payload = collectPayload();
+
+            if (payload.error) {
+                swalError('Validation failed.', [payload.error]);
+                return;
+            }
+
+            const isUpdate = payload.ProjectKeyIndicatorId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconHtml: '<div class="swal-circle-icon">?</div>',
+                title: isUpdate ? "Do you want to update this indicator?" : "Do you want to save this indicator?",
+                showCancelButton: true,
+                cancelButtonText: "Cancel",
+                confirmButtonText: "Yes, Save",
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    icon: 'swal-no-ring',
+                    confirmButton: 'btn btn-primary swal-rounded px-4 py-2',
+                    cancelButton: 'btn btn-light swal-rounded px-4 py-2'
+                }
+            }).then(result => {
+                if (!result.isConfirmed) return;
+
+                swalLoading(isUpdate ? "Updating…" : "Saving…");
+
+                $.ajax({
+                    url: '@Url.Action("Save", "ProjectKeyIndicator")',
+                    type: "POST",
+                    contentType: "application/json",
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        Swal.close();
+
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: "success",
+                                iconColor: "#22c55e",
+                                title: isUpdate ? "Updated" : "Saved",
+                                text: res.message || (isUpdate ? "Indicator updated successfully." : "Indicator created successfully."),
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(() => {
+                                window.location.href = '@Url.Action("ProjectKeyIndicatorList", "ProjectKeyIndicator")';
+                            });
+                            return;
+                        }
+
+                        swalError((res && res.message) ? res.message : 'Validation failed.', res && res.errors);
+                    },
+                    error: function () {
+                        Swal.close();
+                        swalError('Server error.', ['Something went wrong. Please try again later.']);
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return ('' + text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}

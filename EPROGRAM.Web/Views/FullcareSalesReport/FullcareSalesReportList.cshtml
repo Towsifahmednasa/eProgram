@@ -1,0 +1,472 @@
+@{
+    ViewBag.Title = "Fullcare Sales Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    bool canView = ViewBag.CanView is bool value && value;
+}
+
+<style>
+    .rpt-card { border: 1px solid #e1e9f3; border-radius: 8px; background: #fff; box-shadow: 0 5px 16px rgba(15, 23, 42, .04); }
+    .rpt-filter-panel { padding: 16px; border: 1px solid #dfe5ed; border-radius: 6px; background: #f8fafc; }
+    .rpt-filter-label { display: block; margin-bottom: 5px; color: #52657d; font-size: .76rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.3px; }
+    .rpt-is-number { text-align: center; font-variant-numeric: tabular-nums; font-family: 'Consolas', 'Courier New', monospace; font-weight: 500; }
+    .fc-text-center { text-align: center; }
+    
+    /* Table Styling matching SMC theme */
+    .fc-report-sheet {
+        background: #fff;
+        padding: 24px;
+        border: 1px solid #e2e8f0;
+        border-radius: 6px;
+    }
+    .fc-section-title {
+        font-size: 13px;
+        font-weight: 700;
+        color: #1e293b;
+        margin-top: 18px;
+        margin-bottom: 6px;
+        text-transform: capitalize;
+    }
+
+    .fc-tbl {
+        width: 100%;
+        border-collapse: collapse;
+        margin-bottom: 16px;
+        font-size: 0.82rem;
+    }
+    .fc-tbl th, .fc-tbl td {
+        border: 1px solid #94a3b8;
+        padding: 6px 10px;
+        vertical-align: middle;
+    }
+    .fc-tbl thead th {
+        background-color: #4a5db5 !important;
+        color: #fff !important;
+        font-weight: 600;
+        text-align: center;
+    }
+    .fc-tbl tfoot tr, tr.fc-tfoot-row {
+        background-color: #f1f5f9;
+        font-weight: 700;
+    }
+
+    .rpt-loader { 
+        min-height: 280px; 
+        display: none; align-items: center; justify-content: center; flex-direction: column; 
+        gap: 12px; color: #4a5db5; font-size: .92rem; font-weight: 600; 
+        padding: 40px;
+    }
+    .rpt-loader.show { display: flex; }
+    .rpt-loader-ring { 
+        width: 44px; height: 44px; display: inline-block; box-sizing: border-box; 
+        border: 4px solid #e2e8f0; border-top-color: #4a5db5; border-right-color: #4a5db5; 
+        border-radius: 50%; animation: rpt-loader-rotation .75s linear infinite; 
+    }
+    @@keyframes rpt-loader-rotation { to { transform: rotate(360deg); } }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1 rpt-card">
+            <div class="card-body">
+                @if (!canView)
+                {
+                    <div class="alert alert-warning mb-0">You do not have permission to view Fullcare Sales Report.</div>
+                }
+                else
+                {
+                    <!-- Top Bar with Actions on Right (matching ProgramProductsSalesReportList) -->
+                    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                        <h5 class="mb-0 text-primary fw-bold">
+                            <i class="ri-file-chart-line me-1"></i> Fullcare Sales Report
+                        </h5>
+                        <div class="d-flex align-items-center gap-2 ms-auto">
+                            <button class="btn btn-light btn-sm" type="button" id="rptResetFilter">
+                                <i class="ri-refresh-line me-1"></i> Reset
+                            </button>
+                            <button class="btn btn-primary btn-sm" type="button" id="rptApplyFilter">
+                                <i class="ri-filter-3-line me-1"></i> Apply Filters
+                            </button>
+                            <button class="btn btn-success btn-sm" type="button" id="rptExportExcel">
+                                <i class="ri-file-excel-2-line me-1"></i> Excel
+                            </button>
+                        </div>
+                    </div>
+
+                    <!-- Filter Panel -->
+                    <div class="rpt-filter-panel mb-3">
+                        <div class="row g-3 align-items-end">
+                            <div class="col-md-4">
+                                <label class="rpt-filter-label" for="txtFromDate">From Date</label>
+                                <input type="date" id="txtFromDate" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="rpt-filter-label" for="txtToDate">To Date</label>
+                                <input type="date" id="txtToDate" class="form-control form-control-sm" />
+                            </div>
+                            <div class="col-md-4">
+                                <label class="rpt-filter-label" for="ddlProduct">Product</label>
+                                <select id="ddlProduct" class="form-select form-select-sm">
+                                    <option value="FullCare - SMC" selected>FullCare - SMC</option>
+                                    <option value="FullCare">FullCare</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Loader -->
+                    <div class="rpt-loader" id="rptLoader">
+                        <div class="rpt-loader-ring"></div>
+                        <div>Loading FullCare Sales Report Data...</div>
+                    </div>
+
+                    <!-- Report Sheet -->
+                    <div id="reportSheetContainer" class="fc-report-sheet" style="display: none;">
+                        <div id="reportPrintArea">
+                            <div class="row">
+                                <!-- Table 1: Volume Sold By Division -->
+                                <div class="col-md-7">
+                                    <div class="fc-section-title">Volume Sold By Division</div>
+                                    <table class="fc-tbl" id="tblDivisionVolume">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 50px; text-align: center;">SL</th>
+                                                <th style="text-align: left;">Division Name</th>
+                                                <th style="width: 35%; text-align: center;">Total</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="fc-tfoot-row">
+                                                <td colspan="2" style="text-align: left;">Total</td>
+                                                <td class="rpt-is-number" id="lblNationalDivisionTotal">0</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+
+                                <!-- Table 2: Geographical Area Coverage -->
+                                <div class="col-md-5">
+                                    <div class="fc-section-title">Geographical Area Coverage</div>
+                                    <table class="fc-tbl" id="tblGeoCoverage">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 50px; text-align: center;">SL</th>
+                                                <th style="text-align: left;">Geographical Coverage</th>
+                                                <th style="width: 35%; text-align: center;">Total Covered</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <tr>
+                                                <td class="fc-text-center">1</td>
+                                                <td style="font-weight: 600; text-align: left;">District Covered</td>
+                                                <td class="rpt-is-number" style="font-weight: 700;" id="lblDistrictCovered">0</td>
+                                            </tr>
+                                            <tr>
+                                                <td class="fc-text-center">2</td>
+                                                <td style="font-weight: 600; text-align: left;">Upazila/Thana Covered</td>
+                                                <td class="rpt-is-number" style="font-weight: 700;" id="lblUpazilaCovered">0</td>
+                                            </tr>
+                                        </tbody>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Table 3: Outlet Covered, Effective Call Held and Volume Sold -->
+                            <div class="row mt-2">
+                                <div class="col-12">
+                                    <div class="fc-section-title">Outlet Covered, Effective Call Held and Volume Sold</div>
+                                    <table class="fc-tbl" id="tblOutletPerformance">
+                                        <thead>
+                                            <tr>
+                                                <th style="width: 50px; text-align: center;">SL</th>
+                                                <th style="text-align: left; width: 35%;">Type of Outlet</th>
+                                                <th style="width: 20%; text-align: center;">Outlets</th>
+                                                <th style="width: 20%; text-align: center;">Effective Call</th>
+                                                <th style="width: 20%; text-align: center;">Volume Sold</th>
+                                            </tr>
+                                        </thead>
+                                        <tbody>
+                                            <!-- Dynamically filled -->
+                                        </tbody>
+                                        <tfoot>
+                                            <tr class="fc-tfoot-row">
+                                                <td colspan="2" style="text-align: left;">Total</td>
+                                                <td class="rpt-is-number" id="lblNationalOutlets">0</td>
+                                                <td class="rpt-is-number" id="lblNationalEffectiveCall">0</td>
+                                                <td class="rpt-is-number" id="lblNationalVolumeSold">0</td>
+                                            </tr>
+                                        </tfoot>
+                                    </table>
+                                </div>
+                            </div>
+
+                            <!-- Table 4: Performance by Intervention Upazila -->
+                            <div class="row mt-2">
+                                <div class="col-12">
+                                    <div class="fc-section-title">Performance by Intervention Upazila</div>
+                                    <div class="table-responsive">
+                                        <table class="fc-tbl" id="tblUpazilaPerformance">
+                                            <thead>
+                                                <tr>
+                                                    <th style="width: 50px; text-align: center;">SL</th>
+                                                    <th style="text-align: left;">Division</th>
+                                                    <th style="text-align: left;">District</th>
+                                                    <th style="text-align: left;">Upazila</th>
+                                                    <th style="text-align: center;">Blue Star</th>
+                                                    <th style="text-align: center;">Green Star</th>
+                                                    <th style="text-align: center;">Others</th>
+                                                    <th style="text-align: center;">Total Volume</th>
+                                                </tr>
+                                            </thead>
+                                            <tbody>
+                                                <!-- Dynamically filled -->
+                                            </tbody>
+                                            <tfoot>
+                                                <tr class="fc-tfoot-row">
+                                                    <td colspan="4" style="text-align: right; font-weight: 700;">Total</td>
+                                                    <td class="rpt-is-number" id="lblTotalBlueStar">0</td>
+                                                    <td class="rpt-is-number" id="lblTotalGreenStar">0</td>
+                                                    <td class="rpt-is-number" id="lblTotalOthers">0</td>
+                                                    <td class="rpt-is-number" id="lblGrandTotalVolume">0</td>
+                                                </tr>
+                                            </tfoot>
+                                        </table>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                }
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        $(document).ready(function () {
+            var endpoints = {
+                getData: '@Url.Action("GetData", "FullcareSalesReport")',
+                getProducts: '@Url.Action("GetProducts", "FullcareSalesReport")'
+            };
+
+            // Set default date: 1st of month to today
+            var now = new Date();
+            var firstDay = new Date(now.getFullYear(), now.getMonth(), 1);
+            var padZero = function (n) { return n < 10 ? '0' + n : n; };
+            var toInputDate = function (d) {
+                return d.getFullYear() + '-' + padZero(d.getMonth() + 1) + '-' + padZero(d.getDate());
+            };
+
+            $('#txtFromDate').val(toInputDate(firstDay));
+            $('#txtToDate').val(toInputDate(now));
+
+            // Initial load
+            loadProducts();
+            fetchReportData();
+
+            $('#rptApplyFilter').on('click', function () {
+                fetchReportData();
+            });
+
+            $('#rptResetFilter').on('click', function () {
+                $('#txtFromDate').val(toInputDate(firstDay));
+                $('#txtToDate').val(toInputDate(now));
+                $('#ddlProduct').val('FullCare - SMC');
+                fetchReportData();
+            });
+
+            $('#rptExportExcel').on('click', function () {
+                exportTablesToExcel();
+            });
+
+            function loadProducts() {
+                $.getJSON(endpoints.getProducts, function (res) {
+                    if (res && res.success && Array.isArray(res.data) && res.data.length > 0) {
+                        var opts = '';
+                        res.data.forEach(function (p) {
+                            var sel = p === 'FullCare - SMC' ? ' selected' : '';
+                            opts += '<option value="' + escapeHtml(p) + '"' + sel + '>' + escapeHtml(p) + '</option>';
+                        });
+                        $('#ddlProduct').html(opts);
+                    }
+                });
+            }
+
+            function fetchReportData() {
+                var fromDate = $('#txtFromDate').val();
+                var toDate = $('#txtToDate').val();
+                var product = $('#ddlProduct').val() || 'FullCare - SMC';
+
+                $('#reportSheetContainer').hide();
+                $('#rptLoader').addClass('show');
+
+                $('#lblTimeFrame').text(formatDateLabel(fromDate) + ' to ' + formatDateLabel(toDate));
+                $('#lblReportTitle').text(product + ' Report');
+
+                $.ajax({
+                    url: endpoints.getData,
+                    type: 'GET',
+                    data: {
+                        fromDate: fromDate,
+                        toDate: toDate,
+                        product: product
+                    },
+                    success: function (res) {
+                        $('#rptLoader').removeClass('show');
+                        if (res && res.success && res.data) {
+                            renderReport(res.data);
+                            $('#reportSheetContainer').fadeIn(200);
+                        } else {
+                            alert(res.message || 'Failed to load report data.');
+                        }
+                    },
+                    error: function () {
+                        $('#rptLoader').removeClass('show');
+                        alert('An error occurred while fetching report data.');
+                    }
+                });
+            }
+
+            function renderReport(data) {
+                // 1. Division Volume
+                var divRows = '';
+                var divList = data.divisionSummaries || data.DivisionSummaries || [];
+                if (divList.length > 0) {
+                    divList.forEach(function (r, index) {
+                        divRows += '<tr>' +
+                            '<td class="fc-text-center">' + (index + 1) + '</td>' +
+                            '<td style="text-align: left;">' + escapeHtml(r.divisionName || r.DivisionName) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.totalVolume ?? r.TotalVolume) + '</td>' +
+                            '</tr>';
+                    });
+                } else {
+                    divRows = '<tr><td colspan="3" class="text-center text-muted py-2">No division sales data available</td></tr>';
+                }
+                $('#tblDivisionVolume tbody').html(divRows);
+                $('#lblNationalDivisionTotal').text(formatNum(data.nationalDivisionTotalVolume || data.NationalDivisionTotalVolume || 0));
+
+                // 2. Coverage
+                var cov = data.coverage || data.Coverage || {};
+                $('#lblDistrictCovered').text(formatNum(cov.districtCovered || cov.DistrictCovered || 0));
+                $('#lblUpazilaCovered').text(formatNum(cov.upazilaThanaCovered || cov.UpazilaThanaCovered || 0));
+
+                // 3. Outlet Performance
+                var outletRows = '';
+                var outletList = data.outletPerformances || data.OutletPerformances || [];
+                if (outletList.length > 0) {
+                    outletList.forEach(function (r, index) {
+                        outletRows += '<tr>' +
+                            '<td class="fc-text-center">' + (index + 1) + '</td>' +
+                            '<td style="text-align: left; font-weight: 500;">' + escapeHtml(r.outletType || r.OutletType) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.outlets ?? r.Outlets) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.effectiveCall ?? r.EffectiveCall) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.volumeSold ?? r.VolumeSold) + '</td>' +
+                            '</tr>';
+                    });
+                } else {
+                    outletRows = '<tr><td colspan="5" class="text-center text-muted py-2">No outlet performance data available</td></tr>';
+                }
+                $('#tblOutletPerformance tbody').html(outletRows);
+                $('#lblNationalOutlets').text(formatNum(data.nationalOutletTotalOutlets || data.NationalOutletTotalOutlets || 0));
+                $('#lblNationalEffectiveCall').text(formatNum(data.nationalOutletTotalEffectiveCall || data.NationalOutletTotalEffectiveCall || 0));
+                $('#lblNationalVolumeSold').text(formatNum(data.nationalOutletTotalVolumeSold || data.NationalOutletTotalVolumeSold || 0));
+
+                // 4. Upazila Performance
+                var upzRows = '';
+                var upzList = data.upazilaPerformances || data.UpazilaPerformances || [];
+                if (upzList.length > 0) {
+                    upzList.forEach(function (r, index) {
+                        var sl = r.sl || r.SL || (index + 1);
+                        upzRows += '<tr>' +
+                            '<td class="fc-text-center">' + sl + '</td>' +
+                            '<td style="text-align: left;">' + escapeHtml(r.division || r.Division) + '</td>' +
+                            '<td style="text-align: left;">' + escapeHtml(r.district || r.District) + '</td>' +
+                            '<td style="text-align: left;">' + escapeHtml(r.upazila || r.Upazila) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.blueStar ?? r.BlueStar) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.greenStar ?? r.GreenStar) + '</td>' +
+                            '<td class="rpt-is-number">' + formatNum(r.others ?? r.Others) + '</td>' +
+                            '<td class="rpt-is-number fw-bold">' + formatNum(r.totalVolume ?? r.TotalVolume) + '</td>' +
+                            '</tr>';
+                    });
+                } else {
+                    upzRows = '<tr><td colspan="8" class="text-center text-muted py-2">No upazila data available</td></tr>';
+                }
+                $('#tblUpazilaPerformance tbody').html(upzRows);
+                $('#lblTotalBlueStar').text(formatNum(data.totalUpazilaBlueStar || data.TotalUpazilaBlueStar || 0));
+                $('#lblTotalGreenStar').text(formatNum(data.totalUpazilaGreenStar || data.TotalUpazilaGreenStar || 0));
+                $('#lblTotalOthers').text(formatNum(data.totalUpazilaOthers || data.TotalUpazilaOthers || 0));
+                $('#lblGrandTotalVolume').text(formatNum(data.grandTotalUpazilaVolume || data.GrandTotalUpazilaVolume || 0));
+            }
+
+            function exportTablesToExcel() {
+                var content = document.getElementById('reportPrintArea');
+                if (!content) {
+                    alert('No data to export.');
+                    return;
+                }
+
+                var pName = ($('#ddlProduct').val() || 'FullCare - SMC') + ' Report';
+                var tFrame = formatDateLabel($('#txtFromDate').val()) + ' to ' + formatDateLabel($('#txtToDate').val());
+
+                var html = '<table border="1">' +
+                    '<tr><th colspan="7" style="font-size:16pt; font-weight:bold; text-align:center;">SOCIAL MARKETING COMPANY</th></tr>' +
+                    '<tr><th colspan="7" style="font-size:13pt; font-weight:bold; text-align:center;">' + pName + '</th></tr>' +
+                    '<tr><th colspan="7" style="font-size:10pt; text-align:center;">Time Frame: ' + tFrame + '</th></tr>' +
+                    '<tr><th colspan="7" style="font-size:9pt; font-style:italic; text-align:center;">The Report is Generated Using eSales Software of SMC</th></tr>' +
+                    '<tr><td colspan="7"></td></tr>' +
+                    '<tr><th colspan="2" style="background:#4a5db5; color:#fff; font-weight:bold;">Volume Sold By Division</th>' +
+                    '<td></td>' +
+                    '<th colspan="2" style="background:#4a5db5; color:#fff; font-weight:bold;">Geographical Area Coverage</th></tr>' +
+                    '<tr><td colspan="2">' + document.getElementById('tblDivisionVolume').outerHTML + '</td>' +
+                    '<td></td>' +
+                    '<td colspan="2">' + document.getElementById('tblGeoCoverage').outerHTML + '</td></tr>' +
+                    '<tr><td colspan="7"></td></tr>' +
+                    '<tr><th colspan="4" style="background:#4a5db5; color:#fff; font-weight:bold;">Outlet Covered, Effective Call Held and Volume Sold</th></tr>' +
+                    '<tr><td colspan="4">' + document.getElementById('tblOutletPerformance').outerHTML + '</td></tr>' +
+                    '<tr><td colspan="7"></td></tr>' +
+                    '<tr><th colspan="7" style="background:#4a5db5; color:#fff; font-weight:bold;">Performance by Intervention Upazila</th></tr>' +
+                    '<tr><td colspan="7">' + document.getElementById('tblUpazilaPerformance').outerHTML + '</td></tr>' +
+                    '</table>';
+
+                var uri = 'data:application/vnd.ms-excel;base64,' + window.btoa(unescape(encodeURIComponent(html)));
+                var link = document.createElement('a');
+                link.href = uri;
+                link.download = 'Fullcare_Sales_Report_' + ($('#txtFromDate').val() || '') + '_to_' + ($('#txtToDate').val() || '') + '.xls';
+                document.body.appendChild(link);
+                link.click();
+                document.body.removeChild(link);
+            }
+
+            function formatNum(val) {
+                if (val === null || val === undefined || isNaN(val)) return '0';
+                return Number(val).toLocaleString('en-US');
+            }
+
+            function formatDateLabel(dStr) {
+                if (!dStr) return '';
+                var parts = dStr.split('-');
+                if (parts.length === 3) {
+                    var mNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+                    var day = parts[2];
+                    var mIdx = parseInt(parts[1], 10) - 1;
+                    var yr = parts[0];
+                    return day + ' ' + (mNames[mIdx] || '') + ', ' + yr;
+                }
+                return dStr;
+            }
+
+            function escapeHtml(str) {
+                if (!str) return '';
+                return String(str)
+                    .replace(/&/g, '&amp;')
+                    .replace(/</g, '&lt;')
+                    .replace(/>/g, '&gt;')
+                    .replace(/"/g, '&quot;')
+                    .replace(/'/g, '&#39;');
+            }
+        });
+    </script>
+}

@@ -1,0 +1,622 @@
+@{
+    ViewBag.Title = "PO / FO Wise Stock Allocation Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.PoFoAssignMasterId as int?;
+}
+
+<style>
+    .table thead th {
+        font-size: 0.8125rem;
+        text-transform: uppercase;
+        letter-spacing: 0.02em;
+    }
+
+    .stock-badge {
+        font-size: 0.85rem;
+        font-weight: 600;
+        background-color: #f1f5f9;
+        color: #0f172a;
+        border: 1px solid #cbd5e1;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-10 col-xl-9">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <!-- Title + Back -->
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1 fw-bold text-primary">PO / FO Wise Stock Allocation</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing PO / FO stock allocation." : "Allocate available stock from Area Office to Field Force (PO / FO).")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("StockPoFOWiseAllocationList", "StockPoFoWiseAllocation")" class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+                <input type="hidden" id="hdnPoFoAssignMasterId" value="@editId.GetValueOrDefault()" />
+
+                <div class="row g-3">
+                    <!-- Area Office -->
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="ddlAreaOffice">
+                            Area Office <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlAreaOffice" class="form-select rounded-3 select2" data-placeholder="-- Select Area Office --">
+                            <option value="">-- Select Area Office --</option>
+                        </select>
+                        <small class="text-muted">Select Area Office to view available stock.</small>
+                    </div>
+
+                    <!-- Field Force -->
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="ddlFieldForce">
+                            Field Force <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlFieldForce" class="form-select rounded-3 select2" data-placeholder="-- Select Field Force --">
+                            <option value="">-- Select Field Force --</option>
+                        </select>
+                        <small class="text-muted">Assignee PO / FO User.</small>
+                    </div>
+
+                    <!-- Allocation Date -->
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtAllocationDate">
+                            Allocation Date <span class="text-danger">*</span>
+                        </label>
+                        <input id="txtAllocationDate" type="date" class="form-control rounded-3" />
+                        <small class="text-muted">Use YYYY-MM-DD format.</small>
+                    </div>
+
+                    <!-- Remarks -->
+                    <div class="col-md-6 mb-2">
+                        <label class="form-label fw-semibold" for="txtRemarks">Remarks</label>
+                        <input id="txtRemarks" type="text" class="form-control rounded-3" placeholder="Optional remarks..." />
+                    </div>
+                </div>
+
+                <hr class="my-4" />
+
+                <!-- Details Header + Add Row -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0 fw-bold"><i class="ri-list-check me-1 text-primary"></i> Allocation Items</h6>
+                    <button type="button" id="btnAddRow" class="btn btn-sm btn-soft-primary">
+                        <i class="ri-add-line me-1"></i> Add Row
+                    </button>
+                </div>
+
+                <!-- Details Table -->
+                <div class="table-responsive rounded-3 border mb-3">
+                    <table class="table table-sm align-middle mb-0" id="tblAllocationDetails">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 50px;">SL</th>
+                                <th>Product Name <span class="text-danger">*</span></th>
+                                <th style="width: 140px;">SAP Code</th>
+                                <th style="width: 110px;">UOM</th>
+                                <th style="width: 130px;" class="text-end">Current Stock</th>
+                                <th style="width: 150px;" class="text-end">Allocation Qty <span class="text-danger">*</span></th>
+                                <th style="width: 70px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyAllocationDetails"></tbody>
+                    </table>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="d-flex justify-content-between gap-2 mt-4">
+                    <button type="button" id="btnReset" class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i> Reset
+                    </button>
+                    <button type="button" id="btnSave" class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let areaOfficeProducts = [];
+        let isInitialLoad = true;
+
+        $(function () {
+            const id = parseInt($('#hdnPoFoAssignMasterId').val() || '0');
+            if (id > 0) $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+
+            initSelect2();
+
+            loadAreaOffices(function () {
+                hookEvents();
+
+                if (id > 0) {
+                    loadAllocation(id);
+                } else {
+                    resetForm();
+                    isInitialLoad = false;
+                }
+            });
+        });
+
+        function hookEvents() {
+            // Namespaced event preserves Select2's internal change listener
+            $('#ddlAreaOffice').off('change.aoChange').on('change.aoChange', function () {
+                const aoId = parseInt($(this).val() || '0');
+                loadFieldForces(aoId);
+
+                // Reload products with current stock for this Area Office
+                const currentMasterId = parseInt($('#hdnPoFoAssignMasterId').val() || '0');
+                loadAreaOfficeProducts(aoId, currentMasterId, function () {
+                    if (!isInitialLoad) {
+                        $('#tbodyAllocationDetails').empty();
+                        addRow();
+                    }
+                });
+            });
+
+            // Delegated events on tbodyAllocationDetails so we never call off('change') on .ddl-product
+            $('#tbodyAllocationDetails')
+                .off('change.prodChange', '.ddl-product')
+                .on('change.prodChange', '.ddl-product', function () {
+                    const pid = parseInt($(this).val() || '0');
+                    const $tr = $(this).closest('tr');
+
+                    if (!pid) {
+                        $tr.find('.sap-code').val('');
+                        $tr.find('.uom-id').val('');
+                        $tr.find('.uom-text').val('');
+                        $tr.find('.current-stock').val('');
+                        return;
+                    }
+
+                    // Check for duplicate product
+                    let duplicate = false;
+                    $('#tbodyAllocationDetails .ddl-product').not(this).each(function () {
+                        if (parseInt($(this).val() || '0') === pid) {
+                            duplicate = true;
+                            return false;
+                        }
+                    });
+
+                    if (duplicate) {
+                        Swal.fire({
+                            icon: 'warning',
+                            title: 'Duplicate Product',
+                            text: 'This product has already been selected in another row.'
+                        });
+                        $(this).val('').trigger('change.select2');
+                        return;
+                    }
+
+                    const p = (areaOfficeProducts || []).find(x => parseInt(x.productId ?? x.ProductId) === pid);
+                    if (p) {
+                        $tr.find('.sap-code').val(p.sapProductCode ?? p.SAPProductCode ?? '');
+                        $tr.find('.uom-id').val(p.uomId ?? p.UOMId ?? '');
+                        $tr.find('.uom-text').val(p.uom ?? p.UOM ?? '');
+                        const stock = parseFloat(p.currentStock ?? p.CurrentStock ?? 0);
+                        $tr.find('.current-stock').val(stock.toFixed(2));
+                    } else {
+                        $tr.find('.sap-code').val('');
+                        $tr.find('.uom-id').val('');
+                        $tr.find('.uom-text').val('');
+                        $tr.find('.current-stock').val('0.00');
+                    }
+
+                    $tr.find('.qty').trigger('input');
+                });
+
+            $('#tbodyAllocationDetails')
+                .off('input.qtyInput', '.qty')
+                .on('input.qtyInput', '.qty', function () {
+                    const $tr = $(this).closest('tr');
+                    const qty = parseFloat($(this).val() || '0');
+                    const curStock = parseFloat($tr.find('.current-stock').val() || '0');
+
+                    if (qty > curStock) {
+                        $(this).addClass('is-invalid');
+                    } else {
+                        $(this).removeClass('is-invalid');
+                    }
+                });
+
+            $('#btnAddRow').off('click').on('click', function () { 
+                addRow(); 
+            });
+
+            $('#btnReset').off('click').on('click', function () {
+                const mid = parseInt($('#hdnPoFoAssignMasterId').val() || '0');
+                if (mid > 0) loadAllocation(mid); 
+                else resetForm();
+            });
+
+            $('#btnSave').off('click').on('click', saveAllocation);
+        }
+
+        function loadAreaOffices(cb) {
+            $.get('@Url.Action("GetAreaOfficeDDL", "StockPoFoWiseAllocation")', function (res) {
+                const ddl = $('#ddlAreaOffice');
+                ddl.empty().append('<option value="">-- Select Area Office --</option>');
+
+                if (res && res.success) {
+                    (res.data || []).forEach(x => {
+                        const id = x.areaOfficeId ?? x.AreaOfficeId;
+                        const name = x.areaOfficeName ?? x.AreaOfficeName;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load area offices.');
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (cb) cb();
+            });
+        }
+
+        function loadFieldForces(areaOfficeId, selectedUserId, cb) {
+            $.get('@Url.Action("GetFieldForceDDL", "StockPoFoWiseAllocation")', { areaOfficeId: areaOfficeId || 0 }, function (res) {
+                const ddl = $('#ddlFieldForce');
+                ddl.empty().append('<option value="">-- Select Field Force --</option>');
+
+                if (res && res.success) {
+                    (res.data || []).forEach(x => {
+                        const id = x.userId ?? x.UserId;
+                        const name = x.userName ?? x.UserName;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                } else {
+                    $('#entryMessage').text(res?.message || 'Failed to load field force.');
+                }
+
+                if (selectedUserId) {
+                    ddl.val(selectedUserId);
+                }
+
+                if ($.fn.select2) ddl.trigger('change.select2');
+                if (cb) cb();
+            });
+        }
+
+        function loadAreaOfficeProducts(areaOfficeId, poFoAssignMasterId, cb) {
+            if (!areaOfficeId) {
+                areaOfficeProducts = [];
+                if (cb) cb();
+                return;
+            }
+
+            $.get('@Url.Action("GetAreaOfficeProductsWithCurrentStock", "StockPoFoWiseAllocation")', { 
+                areaOfficeId: areaOfficeId, 
+                poFoAssignMasterId: poFoAssignMasterId || 0 
+            }, function (res) {
+                if (res && res.success) {
+                    areaOfficeProducts = res.data || [];
+                } else {
+                    areaOfficeProducts = [];
+                    $('#entryMessage').text(res?.message || 'Failed to load area office products.');
+                }
+                if (cb) cb();
+            });
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('#ddlAreaOffice').select2({
+                width: '100%',
+                placeholder: '-- Select Area Office --',
+                allowClear: true
+            });
+
+            $('#ddlFieldForce').select2({
+                width: '100%',
+                placeholder: '-- Select Field Force --',
+                allowClear: true
+            });
+        }
+
+        function resetForm() {
+            $('#ddlAreaOffice').val('').trigger('change.select2');
+            $('#ddlFieldForce').empty().append('<option value="">-- Select Field Force --</option>').trigger('change.select2');
+            $('#txtAllocationDate').val(toDateLocal(new Date()));
+            $('#txtRemarks').val('');
+
+            $('#tbodyAllocationDetails').empty();
+            addRow();
+        }
+
+        function loadAllocation(id) {
+            $.get('@Url.Action("GetByIdWithDetails", "StockPoFoWiseAllocation")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    $('#entryMessage').text(res?.message || 'Failed to load allocation.');
+                    return;
+                }
+
+                const m = res.data;
+                $('#hdnPoFoAssignMasterId').val(m.poFoAssignMasterId ?? m.PoFoAssignMasterId);
+
+                const aoId = parseInt(m.areaOfficeId ?? m.AreaOfficeId ?? '0');
+                const uId = parseInt(m.fieldForceUserId ?? m.FieldForceUserId ?? '0');
+
+                $('#ddlAreaOffice').val(aoId).trigger('change.select2');
+
+                loadFieldForces(aoId, uId);
+
+                const dt = (m.allocationDate ?? m.AllocationDate);
+                $('#txtAllocationDate').val(dt ? toDateLocal(dt) : '');
+                $('#txtRemarks').val(m.remarks ?? m.Remarks ?? '');
+
+                loadAreaOfficeProducts(aoId, id, function () {
+                    $('#tbodyAllocationDetails').empty();
+                    const details = m.details || m.Details || [];
+                    if (!details.length) {
+                        addRow();
+                    } else {
+                        details.forEach(d => addRow(d));
+                    }
+                    isInitialLoad = false;
+                });
+            });
+        }
+
+        // ---------- Allocation Items Grid ----------
+        function addRow(detail) {
+            const tbody = $('#tbodyAllocationDetails');
+            const sl = tbody.find('tr').length + 1;
+
+            const detailId  = detail ? (detail.poFoAssignDetailId ?? detail.PoFoAssignDetailId ?? 0) : 0;
+            const productId = detail ? (detail.productId ?? detail.ProductId ?? '') : '';
+            const sapCode   = detail ? (detail.sapProductCode ?? detail.SAPProductCode ?? '') : '';
+            const uomText   = detail ? (detail.uom ?? detail.UOM ?? '') : '';
+            const uomId     = detail ? (detail.uomId ?? detail.UOMId ?? '') : '';
+            const stock     = detail ? (detail.currentStock ?? detail.CurrentStock ?? '') : '';
+            const qty       = detail ? (detail.assignQuantity ?? detail.AssignQuantity ?? '') : '';
+
+            const options = buildProductOptions(productId);
+
+            tbody.append(`
+                <tr>
+                    <td class="sl-col text-center">${sl}</td>
+                    <td>
+                        <input type="hidden" class="detail-id" value="${detailId}" />
+                        <select class="form-select form-select-sm ddl-product select2">
+                            <option value="">-- Select Product --</option>
+                            ${options}
+                        </select>
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm sap-code bg-light" value="${escapeHtml(sapCode)}" readonly placeholder="SAP Code" />
+                    </td>
+                    <td>
+                        <input type="hidden" class="uom-id" value="${uomId}" />
+                        <input type="text" class="form-control form-control-sm uom-text bg-light" value="${escapeHtml(uomText)}" readonly placeholder="UOM" />
+                    </td>
+                    <td>
+                        <input type="text" class="form-control form-control-sm text-end current-stock bg-light fw-bold" value="${stock !== '' ? parseFloat(stock).toFixed(2) : ''}" readonly placeholder="0.00" />
+                    </td>
+                    <td>
+                        <input type="number" step="0.01" min="0" class="form-control form-control-sm text-end qty" value="${qty}" placeholder="0.00" />
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="removeRow(this)" title="Delete Row">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>
+                    </td>
+                </tr>
+            `);
+
+            const $newRow = tbody.find('tr:last');
+            initProductSelect2($newRow.find('.ddl-product'));
+
+            if (detail && productId) {
+                // Find stock from areaOfficeProducts if detail.currentStock was 0
+                const p = (areaOfficeProducts || []).find(x => parseInt(x.productId ?? x.ProductId) === parseInt(productId));
+                if (p) {
+                    $newRow.find('.sap-code').val(p.sapProductCode ?? p.SAPProductCode ?? '');
+                    $newRow.find('.uom-id').val(p.uomId ?? p.UOMId ?? '');
+                    $newRow.find('.uom-text').val(p.uom ?? p.UOM ?? '');
+                    const curStock = parseFloat(p.currentStock ?? p.CurrentStock ?? 0);
+                    $newRow.find('.current-stock').val(curStock.toFixed(2));
+                }
+            }
+
+            renumberRows();
+        }
+
+        function initProductSelect2($el) {
+            if (!$.fn.select2) return;
+            $el.select2({
+                width: '100%',
+                placeholder: '-- Select Product --',
+                allowClear: true
+            });
+        }
+
+        function removeRow(btn) {
+            $(btn).closest('tr').remove();
+            if ($('#tbodyAllocationDetails tr').length === 0) addRow();
+            renumberRows();
+        }
+
+        function renumberRows() {
+            $('#tbodyAllocationDetails tr').each(function (i, tr) {
+                $(tr).find('.sl-col').text(i + 1);
+            });
+        }
+
+        function buildProductOptions(selectedId) {
+            let html = '';
+            (areaOfficeProducts || []).forEach(function (p) {
+                const id = (p.productId ?? p.ProductId);
+                const name = (p.productName ?? p.ProductName ?? '');
+                const sap = (p.sapProductCode ?? p.SAPProductCode ?? '');
+                const stock = parseFloat(p.currentStock ?? p.CurrentStock ?? 0);
+                const sel = (parseInt(selectedId || '0') === parseInt(id)) ? 'selected' : '';
+                const display = sap ? `${name} (${sap}) - Stock: ${stock}` : `${name} - Stock: ${stock}`;
+                html += `<option value="${id}" ${sel}>${escapeHtml(display)}</option>`;
+            });
+            return html;
+        }
+
+        // ---------- Save Payload Collection ----------
+        function collectPayload() {
+            const masterId = parseInt($('#hdnPoFoAssignMasterId').val() || '0');
+            const areaOfficeId = parseInt($('#ddlAreaOffice').val() || '0');
+            const fieldForceUserId = parseInt($('#ddlFieldForce').val() || '0');
+            const allocationDateVal = $('#txtAllocationDate').val();
+            const remarks = ($('#txtRemarks').val() || '').trim();
+
+            if (!areaOfficeId) return { error: "Area Office is required." };
+            if (!fieldForceUserId) return { error: "Field Force is required." };
+            if (!allocationDateVal) return { error: "Allocation Date is required." };
+
+            const details = [];
+            let hasAny = false;
+            let stockExceeded = false;
+            let exceededProductName = '';
+
+            $('#tbodyAllocationDetails tr').each(function () {
+                const $tr = $(this);
+                const productId = parseInt($tr.find('.ddl-product').val() || '0');
+                const qty = parseFloat($tr.find('.qty').val() || '0');
+                const curStock = parseFloat($tr.find('.current-stock').val() || '0');
+
+                if (productId > 0) {
+                    if (qty <= 0) {
+                        return; // skip rows with 0 qty or flag error
+                    }
+                    if (qty > curStock) {
+                        stockExceeded = true;
+                        exceededProductName = $tr.find('.ddl-product option:selected').text();
+                        return false;
+                    }
+
+                    hasAny = true;
+                    details.push({
+                        PoFoAssignDetailId: parseInt($tr.find('.detail-id').val() || '0'),
+                        PoFoAssignMasterId: masterId,
+                        ProductId: productId,
+                        AssignQuantity: qty,
+                        CurrentStock: curStock
+                    });
+                }
+            });
+
+            if (stockExceeded) {
+                return { error: `Allocation Qty cannot exceed Current Stock for product: ${exceededProductName}` };
+            }
+
+            if (!hasAny) return { error: "Please add at least one product with Allocation Qty greater than 0." };
+
+            return {
+                PoFoAssignMasterId: masterId,
+                AreaOfficeId: areaOfficeId,
+                FieldForceUserId: fieldForceUserId,
+                AllocationDate: allocationDateVal,
+                Remarks: remarks,
+                Details: details
+            };
+        }
+
+        function saveAllocation() {
+            const payload = collectPayload();
+            if (payload.error) {
+                Swal.fire({
+                    icon: 'warning',
+                    title: 'Validation error',
+                    text: payload.error
+                });
+                return;
+            }
+
+            const isUpdate = (payload.PoFoAssignMasterId || 0) > 0;
+
+            Swal.fire({
+                icon: 'question',
+                title: isUpdate ? 'Do you want to update this PO / FO allocation?' : 'Do you want to save this PO / FO allocation?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true
+            }).then(function (r) {
+                if (!r.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("SaveWithDetails", "StockPoFoWiseAllocation")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Saved successfully.',
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true
+                            }).then(() => {
+                                window.location.href = '@Url.Action("StockPoFOWiseAllocationList", "StockPoFoWiseAllocation")';
+                            });
+                        } else {
+                            let extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml = '<ul class="text-start mt-2 mb-0">' + res.errors.map(e => '<li>' + escapeHtml(e) + '</li>').join('') + '</ul>';
+                            }
+                            Swal.fire({
+                                icon: 'error',
+                                title: 'Operation failed',
+                                html: `${res?.message || 'Unable to save.'}${extraHtml}`
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.'
+                        });
+                    }
+                });
+            });
+        }
+
+        function toDateLocal(dt) {
+            if (typeof dt === 'string' && /^\d{4}-\d{2}-\d{2}/.test(dt)) return dt.substring(0, 10);
+            const d = new Date(dt); 
+            if (isNaN(d.getTime())) return '';
+            const pad = n => (n < 10 ? '0' + n : n);
+            return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate());
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}

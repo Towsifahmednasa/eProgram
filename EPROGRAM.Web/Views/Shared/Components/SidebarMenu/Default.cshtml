@@ -1,0 +1,117 @@
+@using System
+@using System.Linq
+@using EPROGRAM.Web.Models.Menu
+@model IReadOnlyList<MenuStepOne>
+
+@{
+    string currentController = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    string currentAction = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+
+    bool IsRouteActive(string? controller, string? action)
+    {
+        if (string.IsNullOrWhiteSpace(controller)) return false;
+        if (!string.Equals(currentController, controller, StringComparison.OrdinalIgnoreCase)) return false;
+        if (string.IsNullOrWhiteSpace(action)) return true;
+        if (string.Equals(currentAction, action, StringComparison.OrdinalIgnoreCase)) return true;
+
+        if (action.EndsWith("List", StringComparison.OrdinalIgnoreCase))
+        {
+            string entryAction = action.Substring(0, action.Length - 4) + "Entry";
+            if (string.Equals(currentAction, entryAction, StringComparison.OrdinalIgnoreCase)) return true;
+        }
+
+        return false;
+    }
+
+    bool IsStepTwoActive(MenuStepTwo stepTwo)
+    {
+        if (IsRouteActive(stepTwo.ControllerName, stepTwo.ActionName)) return true;
+        return stepTwo.MenuStepThreeList.Any(x => IsRouteActive(x.ControllerName, x.ActionName));
+    }
+
+    bool IsStepOneActive(MenuStepOne stepOne)
+    {
+        if (IsRouteActive(stepOne.ControllerName, stepOne.ActionName)) return true;
+        return stepOne.MenuStepTwoList.Any(IsStepTwoActive);
+    }
+}
+
+<ul class="list-unstyled mb-0" id="epgSidebarAccordion">
+    @for (int i = 0; i < Model.Count; i++)
+    {
+        var stepOne = Model[i];
+        bool stepOneActive = IsStepOneActive(stepOne);
+        string stepOneId = $"collapseMenuStep1-{stepOne.SL}";
+        string stepOneIcon = string.IsNullOrWhiteSpace(stepOne.IconClass) ? "ri-folder-line" : stepOne.IconClass;
+
+        <li class="@(i == 0 ? "" : "mt-3")">
+            <a class="d-flex align-items-center justify-content-between hover-svg @(stepOneActive ? "active" : "")"
+               data-bs-toggle="collapse"
+               href="#@stepOneId"
+               role="button"
+               aria-expanded="@(stepOneActive ? "true" : "false")"
+               aria-controls="@stepOneId">
+                <span class="d-flex align-items-center gap-2">
+                    <i class="@stepOneIcon sidebar-menu-icon"></i>
+                    <span class="nav-title fw-medium">@stepOne.MenuName</span>
+                </span>
+            </a>
+
+            <div class="collapse @(stepOneActive ? "show" : "")"
+                 id="@stepOneId"
+                 data-bs-parent="#epgSidebarAccordion">
+                <ul class="nav flex-column">
+                    @foreach (var stepTwo in stepOne.MenuStepTwoList)
+                    {
+                        bool stepTwoHasChildren = stepTwo.MenuStepThreeList.Count > 0;
+                        bool stepTwoActive = IsStepTwoActive(stepTwo);
+                        string stepTwoId = $"collapseMenuStep2-{stepOne.SL}-{stepTwo.SL}";
+
+                        <li class="nav-item">
+                            @if (stepTwoHasChildren)
+                            {
+                                <a class="nav-link @(stepTwoActive ? "active" : "")"
+                                   data-bs-toggle="collapse"
+                                   href="#@stepTwoId"
+                                   role="button"
+                                   aria-expanded="@(stepTwoActive ? "true" : "false")"
+                                   aria-controls="@stepTwoId">
+                                    @stepTwo.MenuName
+                                </a>
+
+                                <div class="collapse @(stepTwoActive ? "show" : "")" id="@stepTwoId">
+                                    <ul class="nav flex-column nav-inner-level">
+                                        @foreach (var stepThree in stepTwo.MenuStepThreeList)
+                                        {
+                                            bool stepThreeActive = IsRouteActive(stepThree.ControllerName, stepThree.ActionName);
+                                            string stepThreeHref = string.IsNullOrWhiteSpace(stepThree.ControllerName)
+                                                ? "javascript:void(0);"
+                                                : Url.Action(stepThree.ActionName, stepThree.ControllerName) ?? "javascript:void(0);";
+
+                                            <li class="nav-item">
+                                                <a class="nav-link @(stepThreeActive ? "active" : "")" href="@stepThreeHref">
+                                                    @stepThree.MenuName
+                                                </a>
+                                            </li>
+                                        }
+                                    </ul>
+                                </div>
+                            }
+                            else
+                            {
+                                bool stepTwoRouteActive = IsRouteActive(stepTwo.ControllerName, stepTwo.ActionName);
+                                string stepTwoHref = string.IsNullOrWhiteSpace(stepTwo.ControllerName)
+                                    ? "javascript:void(0);"
+                                    : Url.Action(stepTwo.ActionName, stepTwo.ControllerName) ?? "javascript:void(0);";
+
+                                <a class="nav-link @(stepTwoRouteActive ? "active" : "")" href="@stepTwoHref">
+                                    @stepTwo.MenuName
+                                </a>
+                            }
+                        </li>
+                    }
+                </ul>
+            </div>
+        </li>
+    }
+</ul>

@@ -1,0 +1,401 @@
+@{
+    ViewBag.Title = "Checklist Provider List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .cp-table-wrap { position: relative; max-height: 58vh; overflow: auto; }
+    .cp-table { width: max-content; min-width: 1720px; }
+    .cp-table thead th {
+        position: sticky; top: 0; z-index: 2; white-space: nowrap;
+        background: #5b6ecf !important; color: #fff !important;
+        border-bottom-color: #4f61bd !important; font-weight: 600;
+        padding-left: .55rem; padding-right: .55rem;
+    }
+    .cp-table tbody td {
+        white-space: nowrap; vertical-align: middle;
+        padding-left: .55rem; padding-right: .55rem;
+    }
+    .cp-table [data-col-id="sl"] { min-width: 52px; }
+    .cp-table [data-col-id="providerCode"] { min-width: 130px; }
+    .cp-table [data-col-id="providerName"] { min-width: 190px; }
+    .cp-table [data-col-id="programName"] { min-width: 125px; }
+    .cp-table [data-col-id="mobileNo"] { min-width: 135px; }
+    .cp-table [data-col-id="presentAddress"] { min-width: 220px; }
+    .cp-filter { min-width: 100%; }
+    .cp-pager-select { width: 75px; }
+    .cp-pager-btn { width: 34px; height: 31px; padding: 2px; }
+    .cp-column-menu { width: 255px; max-height: 380px; overflow-y: auto; }
+    .cp-column-item { display: block; padding: .3rem .5rem; font-size: .8rem; }
+    .cp-loader {
+        position: absolute; inset: 0; z-index: 3; display: none;
+        align-items: center; justify-content: center; flex-direction: column;
+        background: rgba(255,255,255,.84); color: #667085;
+    }
+    .cp-loader.show { display: flex; }
+    .cp-spinner {
+        width: 30px; height: 30px; border: 3px solid #d9def8;
+        border-top-color: #5b6ecf; border-radius: 50%;
+        animation: cp-spin .8s linear infinite;
+    }
+    @@keyframes cp-spin { to { transform: rotate(360deg); } }
+    .cp-summary-badge { font-size: .78rem; padding: .45rem .65rem; }
+    .select2-container { width: 100% !important; }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-3">
+                    <div>
+                        <h5 class="mb-1">Checklist Provider List</h5>
+                        <span class="badge bg-primary-subtle text-primary cp-summary-badge" id="lblTotalBadge">0 providers</span>
+                    </div>
+                    <div class="d-flex flex-wrap align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button class="btn btn-primary btn-sm" type="button" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <div class="dropdown">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button"
+                                    data-bs-toggle="dropdown" data-bs-auto-close="outside" aria-expanded="false">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2 cp-column-menu">
+                                <div class="small text-muted px-2 mb-2">Show or hide columns</div>
+                                <div id="columnToolsList"></div>
+                                <div class="text-end border-top pt-2 mt-2">
+                                    <button class="btn btn-light btn-sm" type="button" id="btnColumnReset">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-xl col-md-6">
+                            <label class="form-label mb-1">Program</label>
+                            <select id="ddlProgram" class="form-select form-select-sm cp-filter"><option value="">All programs</option></select>
+                        </div>
+                        <div class="col-xl col-md-6">
+                            <label class="form-label mb-1">Area Office</label>
+                            <select id="ddlAreaOffice" class="form-select form-select-sm cp-filter"><option value="">All area offices</option></select>
+                        </div>
+                        <div class="col-xl col-md-4">
+                            <label class="form-label mb-1">Division</label>
+                            <select id="ddlDivision" class="form-select form-select-sm cp-filter"><option value="">All divisions</option></select>
+                        </div>
+                        <div class="col-xl col-md-4">
+                            <label class="form-label mb-1">District</label>
+                            <select id="ddlDistrict" class="form-select form-select-sm cp-filter"><option value="">All districts</option></select>
+                        </div>
+                        <div class="col-xl col-md-4">
+                            <label class="form-label mb-1">Thana</label>
+                            <select id="ddlThana" class="form-select form-select-sm cp-filter"><option value="">All thanas</option></select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-lg-8">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0"
+                                   placeholder="Search by provider, program, mobile, NID or location..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border cp-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 cp-table" id="tblChecklistProvider">
+                        <thead><tr>
+                            <th data-col-id="sl">SL</th>
+                            <th data-col-id="providerCode">Provider Code</th>
+                            <th data-col-id="providerName">Provider Name</th>
+                            <th data-col-id="programName">Program</th>
+                            <th data-col-id="mobileNo">Mobile No</th>
+                            @* <th data-col-id="basicTrainingDate">Basic Training Date</th> *@
+                            @* <th data-col-id="gender">Gender</th> *@
+                            @* <th data-col-id="dateOfBirth">Date of Birth</th> *@
+                            @* <th data-col-id="nid">NID</th> *@
+                            @* <th data-col-id="email">Email</th> *@
+                            <th data-col-id="presentAddress">Present Address</th>
+                            <th data-col-id="areaOffice">Area Office</th>
+                            <th data-col-id="division">Division</th>
+                            <th data-col-id="district">District</th>
+                            <th data-col-id="thana">Thana</th>
+                            <th data-col-id="unionName">Union/Pourashava/City Corporation</th>
+                            <th data-col-id="outlet">Outlet</th>
+                            @* <th data-col-id="wardOrMarket">Ward / Market</th> *@
+                            <th data-col-id="lastSubmittedAt">Last Submitted</th>
+                            @* <th data-col-id="remarks">Remarks</th> *@
+                            <th data-col-id="action">Action</th>
+                        </tr></thead>
+                        <tbody></tbody>
+                    </table>
+                    <div class="cp-loader" id="providerLoader">
+                        <span class="cp-spinner"></span>
+                        <span class="mt-2">Loading providers...</span>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 providers</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm cp-pager-select">
+                            <option value="10" selected>10</option><option value="20">20</option>
+                            <option value="50">50</option><option value="100">100</option>
+                        </select>
+                        <button class="btn btn-outline-primary btn-sm cp-pager-btn" type="button" id="btnPrev"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+                        <button class="btn btn-outline-primary btn-sm cp-pager-btn" type="button" id="btnNext"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+<script>
+    (function () {
+        let allRows = [];
+        let filteredRows = [];
+        let page = 1;
+        let pageSize = 10;
+        const hiddenColumns = new Set();
+
+        $(function () {
+            initializeSelect2();
+            buildColumnTools();
+            bindEvents();
+            loadProviders();
+        });
+
+        function bindEvents() {
+            $('#btnFilter').on('click', applyFilters);
+            $('#btnReset').on('click', resetFilters);
+            $('#txtSearch').on('input', debounce(applyFilters, 250));
+            $('#ddlPageSize').on('change', function () { pageSize = Number(this.value) || 10; page = 1; render(); });
+            $('#btnPrev').on('click', function () { if (page > 1) { page--; render(); } });
+            $('#btnNext').on('click', function () { if (page < totalPages()) { page++; render(); } });
+            $('#btnExportExcel').on('click', exportExcel);
+            $('#btnColumnReset').on('click', resetColumns);
+        }
+
+        function initializeSelect2() {
+            if (!$.fn.select2) return;
+            $('.cp-filter').each(function () {
+                $(this).select2({ width: '100%', allowClear: true, placeholder: $(this).find('option:first').text() });
+            });
+        }
+
+        function loadProviders() {
+            setLoading(true);
+            $.get('@Url.Action("GetProviderList", "ChecklistProvider")')
+                .done(function (res) {
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        allRows = [];
+                        renderMessage((res && (res.message || res.Message)) || 'Failed to load providers.');
+                        return;
+                    }
+                    const data = res.data ?? res.Data ?? [];
+                    allRows = Array.isArray(data) ? data : (data.items ?? data.Items ?? []);
+                    populateFilters();
+                    applyFilters();
+                })
+                .fail(function () { allRows = []; renderMessage('Server error while loading providers.'); })
+                .always(function () { setLoading(false); });
+        }
+
+        function populateFilters() {
+            fillSelect('#ddlProgram', uniqueOptions(allRows, 'programId', 'ProgramId', 'programName', 'ProgramName'), 'All programs');
+            fillSelect('#ddlAreaOffice', uniqueTextOptions(allRows, 'areaOfficeName', 'AreaOfficeName'), 'All area offices');
+            fillSelect('#ddlDivision', uniqueTextOptions(allRows, 'division', 'Division'), 'All divisions');
+            fillSelect('#ddlDistrict', uniqueTextOptions(allRows, 'district', 'District'), 'All districts');
+            fillSelect('#ddlThana', uniqueTextOptions(allRows, 'upazila', 'Upazila'), 'All thanas');
+        }
+
+        function uniqueOptions(rows, idKey, idAlt, textKey, textAlt) {
+            const map = new Map();
+            rows.forEach(function (r) {
+                const id = value(r, idKey, idAlt);
+                const text = value(r, textKey, textAlt);
+                if (id !== '' && text) map.set(String(id), String(text));
+            });
+            return Array.from(map, function (x) { return { value: x[0], text: x[1] }; }).sort(sortByText);
+        }
+
+        function uniqueTextOptions(rows, key, alt) {
+            const set = new Set();
+            rows.forEach(function (r) { const text = String(value(r, key, alt) || '').trim(); if (text) set.add(text); });
+            return Array.from(set).sort().map(function (x) { return { value: x, text: x }; });
+        }
+
+        function fillSelect(selector, options, firstText) {
+            const $select = $(selector).empty().append($('<option>', { value: '', text: firstText }));
+            options.forEach(function (x) { $select.append($('<option>', { value: x.value, text: x.text })); });
+            $select.val('').trigger('change.select2');
+        }
+
+        function applyFilters() {
+            const program = $('#ddlProgram').val() || '';
+            const area = lower($('#ddlAreaOffice').val());
+            const division = lower($('#ddlDivision').val());
+            const district = lower($('#ddlDistrict').val());
+            const thana = lower($('#ddlThana').val());
+            const search = lower($('#txtSearch').val());
+
+            filteredRows = allRows.filter(function (r) {
+                if (program && String(value(r, 'programId', 'ProgramId')) !== String(program)) return false;
+                if (area && lower(value(r, 'areaOfficeName', 'AreaOfficeName')) !== area) return false;
+                if (division && lower(value(r, 'division', 'Division')) !== division) return false;
+                if (district && lower(value(r, 'district', 'District')) !== district) return false;
+                if (thana && lower(value(r, 'upazila', 'Upazila')) !== thana) return false;
+                if (search) {
+                    const haystack = Object.keys(r || {}).map(function (k) { return r[k] == null ? '' : String(r[k]); }).join(' ').toLowerCase();
+                    if (!haystack.includes(search)) return false;
+                }
+                return true;
+            });
+            page = 1;
+            render();
+        }
+
+        function resetFilters() {
+            $('.cp-filter').val('').trigger('change');
+            $('#txtSearch').val('');
+            page = 1;
+            filteredRows = allRows.slice();
+            render();
+        }
+
+        function render() {
+            const $tbody = $('#tblChecklistProvider tbody').empty();
+            const pages = totalPages();
+            if (page > pages) page = pages;
+            const start = filteredRows.length ? (page - 1) * pageSize : 0;
+            const rows = filteredRows.slice(start, start + pageSize);
+
+            if (!rows.length) {
+                $tbody.append('<tr><td colspan="14" class="text-center text-muted py-4">No providers found.</td></tr>');
+            } else {
+                rows.forEach(function (r, i) {
+                    $tbody.append(`<tr>
+                        ${cell('sl', start + i + 1)}
+                        ${cell('providerCode', value(r, 'providerCode', 'ProviderCode'))}
+                        ${cell('providerName', value(r, 'providerName', 'ProviderName'))}
+                        ${cell('programName', value(r, 'programName', 'ProgramName'))}
+                        ${cell('mobileNo', value(r, 'mobileNoNorm', 'MobileNoNorm'))}
+                        @* ${cell('basicTrainingDate', formatDate(value(r, 'basicTrainingDate', 'BasicTrainingDate')))} *@
+                        @* ${cell('gender', value(r, 'gender', 'Gender'))} *@
+                        @* ${cell('dateOfBirth', formatDate(value(r, 'dateOfBirth', 'DateOfBirth')))} *@
+                        @* ${cell('nid', value(r, 'nid', 'NID'))} *@
+                        @* ${cell('email', value(r, 'email', 'Email'))} *@
+                        ${cell('presentAddress', value(r, 'presentAddress', 'PresentAddress'))}
+                        ${cell('areaOffice', value(r, 'areaOfficeName', 'AreaOfficeName'))}
+                        ${cell('division', value(r, 'division', 'Division'))}
+                        ${cell('district', value(r, 'district', 'District'))}
+                        ${cell('thana', value(r, 'upazila', 'Upazila'))}
+                        ${cell('unionName', value(r, 'unionName', 'UnionName'))}
+                        ${cell('outlet', value(r, 'outlet', 'Outlet'))}
+                        @* ${cell('wardOrMarket', value(r, 'wardOrMarket', 'WardOrMarket'))} *@
+                        ${cell('lastSubmittedAt', value(r, 'lastSubmittedAt', 'LastSubmittedAt'))}
+                        @* ${cell('remarks', value(r, 'remarks', 'Remarks'))} *@
+                        <td data-col-id="action">
+                            <a class="btn btn-sm btn-soft-primary" href="@Url.Action("ChecklistProviderSubmition", "ChecklistProvider")?providerId=${encodeURIComponent(value(r, 'providerId', 'ProviderId'))}" title="Open checklist">
+                                <i class="ri-clipboard-line me-1"></i> Checklist
+                            </a>
+                        </td>
+                    </tr>`);
+                });
+            }
+            applyColumnVisibility();
+            const end = rows.length ? start + rows.length : 0;
+            $('#lblShowing').text(`Showing ${rows.length ? start + 1 : 0}-${end} of ${filteredRows.length} providers`);
+            $('#lblPageInfo').text(`Page ${page} of ${pages}`);
+            $('#lblTotalBadge').text(`${filteredRows.length} providers`);
+            $('#btnPrev').prop('disabled', page <= 1);
+            $('#btnNext').prop('disabled', page >= pages);
+        }
+
+        function renderMessage(message) {
+            filteredRows = [];
+            $('#tblChecklistProvider tbody').html(`<tr><td colspan="14" class="text-center text-danger py-4">${escapeHtml(message)}</td></tr>`);
+            $('#lblShowing').text('Showing 0-0 of 0 providers');
+            $('#lblTotalBadge').text('0 providers');
+        }
+
+        function buildColumnTools() {
+            const $list = $('#columnToolsList').empty();
+            $('#tblChecklistProvider thead th').each(function () {
+                const id = $(this).data('col-id');
+                const label = $(this).text().trim();
+                const $item = $(`<label class="cp-column-item"><input class="form-check-input me-2 cp-col-check" type="checkbox" checked data-col-id="${id}"> ${escapeHtml(label)}</label>`);
+                $list.append($item);
+            });
+            $list.on('change', '.cp-col-check', function () {
+                const id = String($(this).data('col-id'));
+                this.checked ? hiddenColumns.delete(id) : hiddenColumns.add(id);
+                applyColumnVisibility();
+            });
+        }
+
+        function resetColumns() {
+            hiddenColumns.clear();
+            $('.cp-col-check').prop('checked', true);
+            applyColumnVisibility();
+        }
+
+        function applyColumnVisibility() {
+            $('#tblChecklistProvider [data-col-id]').each(function () {
+                $(this).toggle(!hiddenColumns.has(String($(this).data('col-id'))));
+            });
+        }
+
+        function exportExcel() {
+            if (!filteredRows.length) return;
+            const headers = ['SL','Provider Code','Provider Name','Program Name','Mobile No','Present Address','Area Office','Division','District','Thana','Union/Pourashava/City Corporation','Outlet','Last Submitted At'];
+            const lines = [headers.map(csv).join(',')];
+            filteredRows.forEach(function (r, i) {
+                lines.push([
+                    i + 1, value(r,'providerCode','ProviderCode'), value(r,'providerName','ProviderName'), value(r,'programName','ProgramName'),
+                    value(r,'mobileNoNorm','MobileNoNorm'), value(r,'presentAddress','PresentAddress'),
+                    value(r,'areaOfficeName','AreaOfficeName'), value(r,'division','Division'), value(r,'district','District'), value(r,'upazila','Upazila'),
+                    value(r,'unionName','UnionName'), value(r,'outlet','Outlet'), value(r,'lastSubmittedAt','LastSubmittedAt')
+                ].map(csv).join(','));
+            });
+            const blob = new Blob(['\ufeff' + lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const link = document.createElement('a');
+            link.href = URL.createObjectURL(blob);
+            link.download = 'ChecklistProviderList.csv';
+            document.body.appendChild(link); link.click(); link.remove();
+            URL.revokeObjectURL(link.href);
+        }
+
+        function cell(id, content) { return `<td data-col-id="${id}">${escapeHtml(content == null ? '' : content)}</td>`; }
+        function value(row, key, alt) { return row && row[key] != null ? row[key] : (row && row[alt] != null ? row[alt] : ''); }
+        function lower(v) { return String(v || '').trim().toLowerCase(); }
+        function totalPages() { return Math.max(1, Math.ceil(filteredRows.length / pageSize)); }
+        function sortByText(a, b) { return a.text.localeCompare(b.text); }
+        function formatDate(v) {
+            if (!v) return '';
+            const d = new Date(v); if (isNaN(d.getTime())) return String(v);
+            return String(d.getDate()).padStart(2, '0') + '-' + d.toLocaleString('en-US', { month: 'short' }) + '-' + d.getFullYear();
+        }
+        function csv(v) { return '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"'; }
+        function escapeHtml(v) { return $('<div>').text(String(v == null ? '' : v)).html(); }
+        function setLoading(show) { $('#providerLoader').toggleClass('show', show); }
+        function debounce(fn, wait) { let timer; return function () { clearTimeout(timer); timer = setTimeout(fn, wait); }; }
+    })();
+</script>
+}

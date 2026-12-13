@@ -1,0 +1,653 @@
+@{
+    ViewBag.Title = "Current Stock Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .epg-list-search .input-group-text {
+        background: #fff;
+        border: 1px solid #e5e7eb;
+        border-right: 0;
+    }
+
+    .epg-list-search .form-control {
+        border: 1px solid #e5e7eb;
+        border-left: 0;
+    }
+
+    .epg-pager-btn {
+        width: 36px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+    }
+
+    .epg-pager-select {
+        width: 90px;
+    }
+
+    .epg-col-tools .dropdown-menu {
+        width: 320px;
+    }
+
+    .epg-col-tools-list {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .epg-col-tools-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .epg-col-tools-item:last-child {
+        border-bottom: 0;
+    }
+
+    .epg-table-wrap {
+        max-height: 480px;
+        min-height: 320px;
+        overflow: auto;
+        position: relative;
+    }
+
+    .epg-table-wrap thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background-color: #5b6ecf !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        font-size: 13px;
+        border-color: #4f38c9 !important;
+        padding: 6px 10px !important;
+        white-space: nowrap;
+    }
+
+    .epg-table-wrap table {
+        border-collapse: separate;
+        border-spacing: 0;
+        table-layout: fixed;
+    }
+
+    .epg-table-wrap th,
+    .epg-table-wrap td {
+        white-space: normal;
+        word-break: break-word;
+    }
+
+    .epg-heat-table tbody td {
+        font-size: 13px;
+        padding: 4px 10px !important;
+    }
+
+    .loader {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-block;
+        position: relative;
+        border-top: 4px solid #ffffff;
+        border-right: 4px solid transparent;
+        box-sizing: border-box;
+        animation: rotation 1s linear infinite;
+    }
+
+    .loader::after {
+        content: '';
+        box-sizing: border-box;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border-left: 4px solid #405189;
+        border-bottom: 4px solid transparent;
+        animation: rotation .5s linear infinite reverse;
+    }
+
+    .epg-body-loader {
+        position: sticky;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        min-height: 260px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        background: linear-gradient(180deg, rgba(248, 251, 255, 0.98) 0%, rgba(255, 255, 255, 0.98) 100%);
+        z-index: 11;
+        border-top: 1px solid #dbe3f1;
+    }
+
+    .epg-body-loader.show {
+        display: flex;
+    }
+
+    @@keyframes rotation {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+            <div class="card-body">
+
+                <!-- Header Actions (Reset, Apply Filters, Excel, Columns) -->
+                <div class="d-flex align-items-center gap-2 flex-wrap justify-content-end mb-3">
+                    <button class="btn btn-outline-secondary btn-sm" type="button" id="btnReset">
+                        <i class="ri-refresh-line me-1"></i> Reset
+                    </button>
+                    <button class="btn btn-primary btn-sm" type="button" id="btnApplyFilters">
+                        <i class="ri-filter-3-line me-1"></i> Apply Filters
+                    </button>
+                    <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                    <div class="dropdown epg-col-tools">
+                        <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                                data-bs-toggle="dropdown" aria-expanded="false">
+                            <i class="ri-layout-column-line me-1"></i> Columns
+                        </button>
+                        <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools">
+                            <div class="small text-muted px-2 mb-2">Show / Hide Columns</div>
+                            <div id="columnToolsList" class="epg-col-tools-list"></div>
+                            <div class="d-flex justify-content-end pt-2">
+                                <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 3-Column Filter Card (Same as ProviderReportList) -->
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <!-- Column 1 -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1 fw-semibold small">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact">
+                                    <option value="">All Area Offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1 fw-semibold small">Product Category</label>
+                                <select id="ddlProductCategory" class="form-select form-select-sm select2 filter-compact">
+                                    <option value="">All Categories</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Column 2 -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1 fw-semibold small">Product</label>
+                                <select id="ddlProduct" class="form-select form-select-sm select2 filter-compact">
+                                    <option value="">All Products</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1 fw-semibold small">Stock Status</label>
+                                <select id="ddlStockStatus" class="form-select form-select-sm select2 filter-compact">
+                                    <option value="0">All Status</option>
+                                    <option value="1">Available Stock (> 0)</option>
+                                    <option value="2">Zero Stock (= 0)</option>
+                                </select>
+                            </div>
+                        </div>
+
+                        <!-- Column 3 -->
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1 fw-semibold small">From Date (Challan Date)</label>
+                                <input type="date" id="txtFromDate" class="form-control form-control-sm" />
+                            </div>
+                            <div>
+                                <label class="form-label mb-1 fw-semibold small">To Date (Challan Date)</label>
+                                <input type="date" id="txtToDate" class="form-control form-control-sm" />
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Search -->
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtQuickSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by Area Office / Product / SAP Code / Challan..." />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Table Wrapper -->
+                <div class="table-responsive rounded-3 border epg-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 epg-heat-table" id="stockTable">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;" data-col-id="sl" class="text-center">SL</th>
+                                <th style="width:160px;" data-col-id="areaOfficeName">Area Office</th>
+                                <th style="width:130px;" data-col-id="challanNo">Challan No</th>
+                                <th style="width:110px;" data-col-id="challanDate" class="text-center">Challan Date</th>
+                                <th style="width:200px;" data-col-id="productName">Product Name</th>
+                                <th style="width:120px;" data-col-id="sapProductCode" class="text-center">SAP Code</th>
+                                <th style="width:80px;" data-col-id="uom" class="text-center">UOM</th>
+                                <th style="width:130px;" data-col-id="categoryName">Category</th>
+                                <th style="width:120px;" data-col-id="qty" class="text-end">Received Qty</th>
+                                <th style="width:120px;" data-col-id="allocatedQty" class="text-end">Allocated Qty</th>
+                                <th style="width:130px;" data-col-id="currentBalance" class="text-end">Current Balance</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyStock"></tbody>
+                        <tfoot class="table-light fw-bold" id="tfootStock" style="display:none;">
+                            <tr>
+                                <td colspan="8" class="text-end">Grand Total:</td>
+                                <td class="text-end text-primary" id="lblTotalReceived">0</td>
+                                <td class="text-end text-warning" id="lblTotalAllocated">0</td>
+                                <td class="text-end text-success" id="lblTotalBalance">0</td>
+                            </tr>
+                        </tfoot>
+                    </table>
+                    <div class="epg-body-loader" id="bodyLoader">
+                        <span class="loader"></span>
+                        <div class="epg-table-loading-text">Loading stock data...</div>
+                    </div>
+                </div>
+
+                <!-- Pagination Footer -->
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 records</small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm epg-pager-select">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+
+                        <button type="button" class="btn btn-outline-primary btn-sm epg-pager-btn" id="btnPrev">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+
+                        <button type="button" class="btn btn-outline-primary btn-sm epg-pager-btn" id="btnNext">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allData = [];
+        let filteredData = [];
+        let currentPage = 1;
+        let pageSize = 10;
+
+        const columnDefinitions = [
+            { id: 'sl', title: 'SL', defaultVisible: true },
+            { id: 'areaOfficeName', title: 'Area Office', defaultVisible: true },
+            { id: 'challanNo', title: 'Challan No', defaultVisible: true },
+            { id: 'challanDate', title: 'Challan Date', defaultVisible: true },
+            { id: 'productName', title: 'Product Name', defaultVisible: true },
+            { id: 'sapProductCode', title: 'SAP Code', defaultVisible: true },
+            { id: 'uom', title: 'UOM', defaultVisible: true },
+            { id: 'categoryName', title: 'Category', defaultVisible: true },
+            { id: 'qty', title: 'Received Qty', defaultVisible: true },
+            { id: 'allocatedQty', title: 'Allocated Qty', defaultVisible: true },
+            { id: 'currentBalance', title: 'Current Balance', defaultVisible: true }
+        ];
+
+        $(document).ready(function () {
+            if ($.fn.select2) {
+                $('.select2').select2({ width: '100%' });
+            }
+
+            initColumnTools();
+            loadDropdowns();
+            bindEvents();
+            loadReportData();
+        });
+
+        function loadDropdowns() {
+            // Area Office
+            $.get('@Url.Action("GetAreaOfficeDDL", "StockReport")', function (res) {
+                const ddl = $('#ddlAreaOffice');
+                if (res && res.success && res.data) {
+                    res.data.forEach(x => {
+                        const id = x.areaOfficeId ?? x.AreaOfficeId;
+                        const name = x.areaOfficeName ?? x.AreaOfficeName;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+                if ($.fn.select2) ddl.trigger('change.select2');
+            });
+
+            // Product Category
+            $.get('@Url.Action("GetProductCategoryDDL", "StockReport")', function (res) {
+                const ddl = $('#ddlProductCategory');
+                if (res && res.success && res.data) {
+                    res.data.forEach(x => {
+                        const id = x.productCategoryId ?? x.ProductCategoryId;
+                        const name = x.categoryName ?? x.CategoryName;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+                if ($.fn.select2) ddl.trigger('change.select2');
+            });
+
+            // Product
+            $.get('@Url.Action("GetProductDDL", "StockReport")', function (res) {
+                const ddl = $('#ddlProduct');
+                if (res && res.success && res.data) {
+                    res.data.forEach(x => {
+                        const id = x.productId ?? x.ProductId;
+                        const name = x.productName ?? x.ProductName;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+                if ($.fn.select2) ddl.trigger('change.select2');
+            });
+        }
+
+        function bindEvents() {
+            $('#btnApplyFilters').on('click', function () {
+                currentPage = 1;
+                loadReportData();
+            });
+
+            $('#btnReset').on('click', function () {
+                $('#ddlAreaOffice').val('').trigger('change');
+                $('#ddlProductCategory').val('').trigger('change');
+                $('#ddlProduct').val('').trigger('change');
+                $('#ddlStockStatus').val('0').trigger('change');
+                $('#txtFromDate').val('');
+                $('#txtToDate').val('');
+                $('#txtQuickSearch').val('');
+                currentPage = 1;
+                loadReportData();
+            });
+
+            $('#txtQuickSearch').on('input', function () {
+                applyQuickSearch();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10');
+                currentPage = 1;
+                renderPage();
+            });
+
+            $('#btnPrev').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderPage();
+                }
+            });
+
+            $('#btnNext').on('click', function () {
+                const maxPage = Math.ceil(filteredData.length / pageSize) || 1;
+                if (currentPage < maxPage) {
+                    currentPage++;
+                    renderPage();
+                }
+            });
+
+            $('#btnExportExcel').on('click', exportToExcel);
+        }
+
+        function loadReportData() {
+            $('#bodyLoader').addClass('show');
+
+            const payload = {
+                areaOfficeId: $('#ddlAreaOffice').val() ? parseInt($('#ddlAreaOffice').val()) : null,
+                productCategoryId: $('#ddlProductCategory').val() ? parseInt($('#ddlProductCategory').val()) : null,
+                productId: $('#ddlProduct').val() ? parseInt($('#ddlProduct').val()) : null,
+                stockStatus: parseInt($('#ddlStockStatus').val() || '0'),
+                fromDate: $('#txtFromDate').val() || null,
+                toDate: $('#txtToDate').val() || null
+            };
+
+            $.ajax({
+                url: '@Url.Action("GetCurrentStockReportData", "StockReport")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    $('#bodyLoader').removeClass('show');
+                    if (res && res.success) {
+                        allData = res.data || [];
+                        applyQuickSearch();
+                    } else {
+                        allData = [];
+                        filteredData = [];
+                        renderPage();
+                        alert(res?.message || 'Failed to load stock data.');
+                    }
+                },
+                error: function () {
+                    $('#bodyLoader').removeClass('show');
+                    allData = [];
+                    filteredData = [];
+                    renderPage();
+                    alert('Error connecting to server.');
+                }
+            });
+        }
+
+        function applyQuickSearch() {
+            const q = ($('#txtQuickSearch').val() || '').trim().toLowerCase();
+            if (!q) {
+                filteredData = [...allData];
+            } else {
+                filteredData = allData.filter(x => {
+                    return (x.areaOfficeName || '').toLowerCase().includes(q) ||
+                           (x.challanNo || '').toLowerCase().includes(q) ||
+                           (x.productName || '').toLowerCase().includes(q) ||
+                           (x.sapProductCode || '').toLowerCase().includes(q) ||
+                           (x.uom || '').toLowerCase().includes(q) ||
+                           (x.categoryName || '').toLowerCase().includes(q);
+                });
+            }
+            currentPage = 1;
+            renderPage();
+        }
+
+        function renderPage() {
+            const total = filteredData.length;
+            $('#lblTotalCount').text(total);
+
+            const startIdx = (currentPage - 1) * pageSize;
+            const endIdx = Math.min(startIdx + pageSize, total);
+            const pageItems = filteredData.slice(startIdx, endIdx);
+
+            const tbody = $('#tbodyStock').empty();
+
+            if (pageItems.length === 0) {
+                tbody.append(`<tr><td colspan="11" class="text-center py-4 text-muted">No stock records found matching criteria.</td></tr>`);
+                $('#tfootStock').hide();
+                $('#lblShowing').text('Showing 0-0 of 0 records');
+                $('#lblPageInfo').text('Page 1 of 1');
+                $('#btnPrev').prop('disabled', true);
+                $('#btnNext').prop('disabled', true);
+                return;
+            }
+
+            let sumReceived = 0, sumAllocated = 0, sumBalance = 0;
+            filteredData.forEach(d => {
+                sumReceived += (d.qty || 0);
+                sumAllocated += (d.allocatedQty || 0);
+                sumBalance += (d.currentBalance || 0);
+            });
+
+            $('#lblTotalReceived').text(formatNum(sumReceived));
+            $('#lblTotalAllocated').text(formatNum(sumAllocated));
+            $('#lblTotalBalance').text(formatNum(sumBalance));
+            $('#tfootStock').show();
+
+            pageItems.forEach((r, i) => {
+                const sl = startIdx + i + 1;
+                const balanceBadge = (r.currentBalance > 0)
+                    ? `<span class="badge bg-success-subtle text-success fs-7 fw-semibold">${formatNum(r.currentBalance)}</span>`
+                    : `<span class="badge bg-danger-subtle text-danger fs-7 fw-semibold">0</span>`;
+
+                const tr = $(`
+                    <tr>
+                        <td data-col-id="sl" class="text-center">${sl}</td>
+                        <td data-col-id="areaOfficeName">${escapeHtml(r.areaOfficeName || '')}</td>
+                        <td data-col-id="challanNo"><span class="badge bg-light text-dark border">${escapeHtml(r.challanNo || '')}</span></td>
+                        <td data-col-id="challanDate" class="text-center">${escapeHtml(r.challanDate || '')}</td>
+                        <td data-col-id="productName" class="fw-semibold">${escapeHtml(r.productName || '')}</td>
+                        <td data-col-id="sapProductCode" class="text-center"><span class="badge bg-info-subtle text-info border">${escapeHtml(r.sapProductCode || '')}</span></td>
+                        <td data-col-id="uom" class="text-center">${escapeHtml(r.uom || '')}</td>
+                        <td data-col-id="categoryName">${escapeHtml(r.categoryName || '')}</td>
+                        <td data-col-id="qty" class="text-end fw-semibold text-primary">${formatNum(r.qty)}</td>
+                        <td data-col-id="allocatedQty" class="text-end fw-semibold text-warning">${formatNum(r.allocatedQty)}</td>
+                        <td data-col-id="currentBalance" class="text-end">${balanceBadge}</td>
+                    </tr>
+                `);
+                tbody.append(tr);
+            });
+
+            applyColumnVisibility();
+
+            // Pager updates
+            $('#lblShowing').text(`Showing ${startIdx + 1}-${endIdx} of ${total} records`);
+            const maxPage = Math.ceil(total / pageSize) || 1;
+            $('#lblPageInfo').text(`Page ${currentPage} of ${maxPage}`);
+            $('#btnPrev').prop('disabled', currentPage <= 1);
+            $('#btnNext').prop('disabled', currentPage >= maxPage);
+        }
+
+        function formatNum(val) {
+            if (val === null || val === undefined || isNaN(val)) return '0';
+            const num = Number(val);
+            if (num % 1 === 0) {
+                return num.toLocaleString();
+            }
+            return num.toLocaleString(undefined, { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.toString()
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        // ==========================================
+        // Columns Show / Hide Tools
+        // ==========================================
+        function initColumnTools() {
+            const list = $('#columnToolsList').empty();
+            columnDefinitions.forEach(c => {
+                list.append(`
+                    <div class="epg-col-tools-item">
+                        <input class="form-check-input chk-col" type="checkbox" id="chkCol_${c.id}" data-col="${c.id}" checked />
+                        <label class="form-check-label small" for="chkCol_${c.id}">${c.title}</label>
+                    </div>
+                `);
+            });
+
+            $('.chk-col').on('change', function () {
+                applyColumnVisibility();
+            });
+
+            $('#btnColumnReset').on('click', function () {
+                $('.chk-col').prop('checked', true);
+                applyColumnVisibility();
+            });
+        }
+
+        function applyColumnVisibility() {
+            columnDefinitions.forEach(c => {
+                const isChecked = $(`#chkCol_${c.id}`).is(':checked');
+                if (isChecked) {
+                    $(`#stockTable [data-col-id="${c.id}"]`).show();
+                } else {
+                    $(`#stockTable [data-col-id="${c.id}"]`).hide();
+                }
+            });
+        }
+
+        // ==========================================
+        // Excel Export (CSV Format UTF-8)
+        // ==========================================
+        function exportToExcel() {
+            if (!filteredData || filteredData.length === 0) {
+                alert('No data available to export.');
+                return;
+            }
+
+            const visibleCols = columnDefinitions.filter(c => $(`#chkCol_${c.id}`).is(':checked'));
+            const headers = visibleCols.map(c => csvEscape(c.title));
+
+            const lines = [];
+            lines.push(headers.join(','));
+
+            filteredData.forEach((r, idx) => {
+                const row = [];
+                visibleCols.forEach(c => {
+                    let val = '';
+                    switch (c.id) {
+                        case 'sl': val = idx + 1; break;
+                        case 'areaOfficeName': val = r.areaOfficeName || ''; break;
+                        case 'challanNo': val = r.challanNo || ''; break;
+                        case 'challanDate': val = r.challanDate || ''; break;
+                        case 'productName': val = r.productName || ''; break;
+                        case 'sapProductCode': val = r.sapProductCode || ''; break;
+                        case 'uom': val = r.uom || ''; break;
+                        case 'categoryName': val = r.categoryName || ''; break;
+                        case 'qty': val = r.qty != null ? (Number(r.qty) % 1 === 0 ? Number(r.qty) : Number(r.qty)) : 0; break;
+                        case 'allocatedQty': val = r.allocatedQty != null ? (Number(r.allocatedQty) % 1 === 0 ? Number(r.allocatedQty) : Number(r.allocatedQty)) : 0; break;
+                        case 'currentBalance': val = r.currentBalance != null ? (Number(r.currentBalance) % 1 === 0 ? Number(r.currentBalance) : Number(r.currentBalance)) : 0; break;
+                    }
+                    row.push(csvEscape(val));
+                });
+                lines.push(row.join(','));
+            });
+
+            const csvContent = '\uFEFF' + lines.join('\r\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `CurrentStockReport_${new Date().toISOString().slice(0, 10)}.csv`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(val) {
+            if (val === null || val === undefined) return '""';
+            let str = val.toString().replace(/"/g, '""');
+            return `"${str}"`;
+        }
+    </script>
+}

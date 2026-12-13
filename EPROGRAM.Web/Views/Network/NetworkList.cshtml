@@ -1,0 +1,365 @@
+@{
+    ViewBag.Title = "Network List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn
+{
+    display: none !important;
+}
+</style>
+
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by network name or short name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("NetworkEntry", "Network")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Network
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblNetwork">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:60px;">SL</th>
+                            <th>Network Name</th>
+                            <th style="width:140px;">Short Name</th>
+                            <th style="width:140px;">Total Program Count</th>
+                            <th style="width:200px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalNetworkCount">0</span> networks
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="networkPager">
+                        <!-- filled by jQuery -->
+                    </ul>
+                </nav>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- Details Modal -->
+<div class="modal fade" id="networkDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-network-line me-1"></i> Network Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+
+                <div class="mb-3">
+                    <label class="text-muted small d-block mb-1">Network Name</label>
+                    <div class="fw-semibold fs-6" id="lblDetNetworkName">-</div>
+                </div>
+
+                <div class="row g-2 mb-3">
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Short Name</label>
+                        <div id="lblDetNetworkShortName">-</div>
+                    </div>
+                    <div class="col-md-6">
+                        <label class="text-muted small d-block mb-1">Program Count</label>
+                        <div id="lblDetProgramCount">0</div>
+                    </div>
+                </div>
+
+                <div class="pt-2 border-top">
+                    <label class="text-muted small d-block mb-1">Programs</label>
+                    <ul class="list-unstyled mb-0" id="lblDetPrograms"></ul>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allNetworks = [];
+        let programDDL = [];
+        let programMap = {};
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadPrograms(function () {
+                loadNetworks();
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $(document).on('click', '#networkPager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    renderTable();
+                }
+            });
+
+            initTooltips();
+        });
+
+        function loadPrograms(callback) {
+            $.get('@Url.Action("GetProgramDDL", "Network")', function (res) {
+                programDDL = (res && res.success) ? (res.data || []) : [];
+                programMap = {};
+                programDDL.forEach(function (p) {
+                    const id = p.programId ?? p.ProgramId;
+                    const name = p.programName ?? p.ProgramName ?? '';
+                    if (id != null) programMap[String(id)] = name;
+                });
+                if (typeof callback === 'function') callback();
+            });
+        }
+
+        function loadNetworks() {
+            $('#listMessage').text('Loading networks...');
+
+            $.get('@Url.Action("GetAll", "Network")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load networks.');
+                    allNetworks = [];
+                    currentPage = 1;
+                    renderTable();
+                    return;
+                }
+
+                $('#listMessage').text('');
+                allNetworks = res.data || [];
+                currentPage = 1;
+                renderTable();
+            }).fail(function () {
+                $('#listMessage').text('Server error while loading networks.');
+                allNetworks = [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        function getFilteredData() {
+            if (!currentFilter) return allNetworks;
+
+            return allNetworks.filter(x => {
+                const name = (x.networkName || x.NetworkName || '').toLowerCase();
+                const shortName = (x.networkShortName || x.NetworkShortName || '').toLowerCase();
+                return name.includes(currentFilter) || shortName.includes(currentFilter);
+            });
+        }
+
+        function renderTable() {
+            const tbody = $('#tblNetwork tbody');
+            tbody.empty();
+
+            const data = getFilteredData();
+            const total = data.length;
+            $('#totalNetworkCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#networkPager').empty();
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            $.each(pageItems, function (i, row) {
+                const id = row.networkId || row.NetworkId;
+                const name = row.networkName || row.NetworkName || '';
+                const shortName = row.networkShortName || row.NetworkShortName || '';
+                const programCount = row.programCount || row.ProgramCount || 0;
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${escapeHtml(shortName)}</td>
+                        <td><span class="badge bg-light text-muted border">${programCount}</span></td>
+                        <td class="text-center">
+                            ${(canView === true || canView === 'true') ? `
+                            <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="viewNetwork(${id})"
+                                    data-bs-toggle="tooltip"
+                                    title="View details">
+                                <i class="ri-eye-line"></i>
+                            </button>` : ''}
+
+                            ${(canEdit === true || canEdit === 'true') ? `
+                            <button class="btn btn-sm btn-soft-primary epg-action-btn"
+                                    type="button"
+                                    onclick="editNetwork(${id})"
+                                    data-bs-toggle="tooltip"
+                                    title="Edit this network">
+                                <i class="ri-edit-line"></i>
+                            </button>` : ''}
+
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+            initTooltips();
+        }
+
+        function renderPager(totalPages) {
+            const $pager = $('#networkPager');
+            $pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = (currentPage === 1) ? ' disabled' : '';
+            $pager.append(`
+                <li class="page-item${prevDisabled}">
+                    <a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a>
+                </li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = (p === currentPage) ? ' active' : '';
+                $pager.append(`
+                    <li class="page-item${active}">
+                        <a class="page-link" href="#" data-page="${p}">${p}</a>
+                    </li>`);
+            }
+
+            const nextDisabled = (currentPage === totalPages) ? ' disabled' : '';
+            $pager.append(`
+                <li class="page-item${nextDisabled}">
+                    <a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a>
+                </li>`);
+        }
+
+        function editNetwork(id) {
+            window.location.href = '@Url.Action("NetworkEntry", "Network")' + '?id=' + id;
+        }
+
+        function viewNetwork(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetByIdWithPrograms", "Network")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load network details.', 'error');
+                    return;
+                }
+
+                const n = res.data;
+                const name = n.networkName || n.NetworkName || '';
+                const shortName = n.networkShortName || n.NetworkShortName || '';
+                const programIds = n.programIds || n.ProgramIds || [];
+
+                $('#lblDetNetworkName').text(name || '-');
+                $('#lblDetNetworkShortName').text(shortName || '-');
+                $('#lblDetProgramCount').text(programIds.length || 0);
+
+                const names = (programIds || []).map(x => programMap[String(x)] || String(x));
+                renderList('#lblDetPrograms', names);
+
+                const modalEl = document.getElementById('networkDetailModal');
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            });
+        }
+
+        function renderList(selector, values) {
+            const $ul = $(selector);
+            $ul.empty();
+
+            if (!values || !values.length) {
+                $ul.append('<li class="text-muted">-</li>');
+                return;
+            }
+
+            values.forEach(function (v) {
+                $ul.append('<li>' + escapeHtml(v) + '</li>');
+            });
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const list = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            list.forEach(el => new bootstrap.Tooltip(el));
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text.toString()
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+
+

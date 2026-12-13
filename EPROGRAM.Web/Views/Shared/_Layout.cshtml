@@ -1,0 +1,1142 @@
+@using Microsoft.AspNetCore.Http;
+@using System;
+
+@{
+    Layout = null;
+    var appTitle = ViewData["Title"] ?? "Dashboard";
+
+    // Read from Session (set in DoLogin)
+    var userName = Context.Session.GetString("UserName") ?? "User";
+    var userRole = Context.Session.GetString("UserRole") ?? string.Empty;
+
+    // ? Current route (keys should be lowercase)
+    var currentController = (ViewContext.RouteData.Values["controller"]?.ToString() ?? "").ToLowerInvariant();
+    var currentAction = (ViewContext.RouteData.Values["action"]?.ToString() ?? "").ToLowerInvariant();
+
+    Func<string, string, bool> isActive = (ctrl, act) =>
+    {
+        var c = (ctrl ?? "").ToLowerInvariant();
+        var a = (act ?? "").ToLowerInvariant();
+
+        if (!string.Equals(currentController, c, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        if (string.IsNullOrEmpty(a))
+            return true;
+
+        return string.Equals(currentAction, a, StringComparison.OrdinalIgnoreCase);
+    };
+
+    // Group flags (to keep parent menu open)
+
+    bool isDashboardGroup =
+        currentController == "dashboard";
+
+    bool isHierarchyGroup =
+        currentController == "divisionaloffice" ||
+        currentController == "regionaloffice" ||
+        currentController == "areaoffice" ||
+        currentController == "areawisedistrictthana" ||
+        currentController == "geodivision" ||
+        currentController == "geodistrict" ||
+        currentController == "geothana";
+
+    bool isOfficeHierarchyGroup =
+        currentController == "divisionaloffice" ||
+        currentController == "regionaloffice" ||
+        currentController == "areaoffice" ||
+        currentController == "areawisedistrictthana";
+
+    bool isGeoHierarchyGroup =
+        currentController == "geodivision" ||
+        currentController == "geodistrict" ||
+        currentController == "geothana";
+
+    // User Management
+    bool isUserManagementGroup =
+        currentController == "designation" ||
+        currentController == "authuser";
+
+    // ? Program (FIXED: all lowercase)
+    bool isProgramGroup =
+        currentController == "donor" ||
+        currentController == "providergroup" ||
+        currentController == "providergroupdescription" ||
+        currentController == "projectkeyindicator" ||
+        currentController == "programmanagement";
+
+    bool isProgramMasterGroup =
+        currentController == "donor" ||
+        currentController == "providergroup" ||
+        currentController == "providergroupdescription" ||
+        currentController == "projectkeyindicator";
+
+    bool isProgramSetupGroup =
+        currentController == "programmanagement";
+
+    // provider
+    bool isProviderGroup = currentController == "providerenrollment";
+    bool isTrainingGroup =
+        currentController == "providertraining" ||
+        currentController == "trainingteam" ||
+        currentController == "training";
+
+    bool isInventoryGroup =
+        currentController == "product" ||
+        currentController == "productcategory" ||
+        currentController == "producttype" ||
+        currentController == "uom" ||
+        currentController == "stockin" ||
+        currentController == "stockinapproval" ||
+        currentController == "stockpofowiseallocation" ||
+        currentController == "stockreport" ||
+        currentController == "currentstocksummary" ||
+        currentController == "pofoallocationsummary" ||
+        currentController == "providermaterialdistribution" ||
+        currentController == "providermaterialdistributionsummary" ||
+        currentController == "stockallocation";
+
+    bool isMaterialGroup = currentController == "material";
+    bool isChecklistGroup =
+        currentController == "checklistquestionbank" ||
+        currentController == "checklistset" ||
+        currentController == "checklistassignment";
+}
+
+<!doctype html>
+<html lang="en"
+      data-layout="vertical"
+      data-layout-position="fixed"
+      data-topbar="light"
+      data-sidebar="dark"
+      data-sidebar-size="lg"
+      data-sidebar-image="none"
+      data-bs-theme="light"
+      data-body-image="img-1"
+      data-preloader="disable">
+
+<head>
+    <meta charset="utf-8" />
+    <title>@appTitle - EPROGRAM</title>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta content="EPROGRAM Admin & Dashboard" name="description" />
+    <meta content="CSTL" name="author" />
+
+    <!-- Inter font -->
+    <link rel="stylesheet"
+          href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&display=swap">
+
+    <!-- App favicon -->
+    <link rel="shortcut icon" href="~/assets/images/favicon.ico" />
+
+    <!-- Sweet Alert css-->
+    <link href="~/assets/libs/sweetalert2/sweetalert2.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- jsvectormap css -->
+    <link href="~/assets/libs/jsvectormap/jsvectormap.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Swiper slider css -->
+    <link href="~/assets/libs/swiper/swiper-bundle.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Swiper slider css -->
+    <link href="~/assets/libs/select2/select2.min.css" rel="stylesheet" type="text/css" />
+
+    <script>
+        (function () {
+            try {
+                sessionStorage.setItem('data-layout-position', 'fixed');
+                document.documentElement.setAttribute('data-layout-position', 'fixed');
+            } catch (e) {
+                // no-op
+            }
+        })();
+    </script>
+
+    <!-- Layout config Js -->
+    <script src="~/assets/js/layout.js"></script>
+
+    <!-- Bootstrap Css -->
+    <link href="~/assets/css/bootstrap.min.css" rel="stylesheet" type="text/css" />
+    <!-- Icons Css -->
+    <link href="~/assets/css/icons.min.css" rel="stylesheet" type="text/css" />
+    <!-- App Css-->
+    <link href="~/assets/css/app.min.css" rel="stylesheet" type="text/css" />
+    <!-- custom Css-->
+    <link href="~/assets/css/custom.min.css" rel="stylesheet" type="text/css" />
+
+    <!-- Sidebar font + color overrides -->
+    <style>
+        /* Hide browser default password reveal/clear button (Edge/IE) */
+        input[type="password"]::-ms-reveal,
+        input[type="password"]::-ms-clear {
+            display: none !important;
+        }
+        .navbar-menu {
+            font-family: "Inter", system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+
+        .app-menu .logo-lg {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .app-menu .logo-title {
+            font-size: 16px;
+            font-weight: 600;
+            letter-spacing: 0.2px;
+        }
+
+        .app-menu .logo-light .logo-title {
+            color: #ffffff;
+        }
+
+        .app-menu .logo-dark .logo-title {
+            color: #1f2937;
+        }
+
+        .navbar-brand-box {
+            position: relative;
+            background-color: #5b6ecf !important;
+        }
+
+        #vertical-hover {
+            position: absolute;
+            right: 10px;
+            top: 18px;
+            width: 28px;
+            height: 28px;
+            display: inline-flex !important;
+            align-items: center;
+            justify-content: center;
+            color: #ffffff;
+            background: rgba(255, 255, 255, 0.14);
+            border-radius: 6px;
+            z-index: 3;
+        }
+
+        #mobile-sidebar-toggle {
+            display: none;
+            width: 42px;
+            height: 42px;
+            align-items: center;
+            justify-content: center;
+            color: #5b6ecf;
+            background: rgba(91, 110, 207, 0.1);
+            border: 0;
+            border-radius: 8px;
+        }
+
+        @@media (max-width: 767.98px) {
+            #mobile-sidebar-toggle {
+                display: inline-flex;
+            }
+
+            .app-menu.navbar-menu {
+                position: fixed !important;
+                top: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                width: min(280px, 86vw) !important;
+                min-width: min(280px, 86vw) !important;
+                max-width: min(280px, 86vw) !important;
+                height: 100vh !important;
+                margin-left: 0 !important;
+                padding: 10px 0 20px !important;
+                z-index: 1320 !important;
+                display: flex !important;
+                visibility: hidden;
+                pointer-events: none;
+                transform: translateX(-100%);
+                transition: transform 0.2s ease, visibility 0.2s ease !important;
+            }
+
+            body.vertical-sidebar-enable .app-menu.navbar-menu {
+                visibility: visible;
+                pointer-events: auto;
+                transform: translateX(0);
+            }
+
+            .app-menu.navbar-menu .left-sidebar {
+                width: 100% !important;
+                min-width: 100% !important;
+                max-width: 100% !important;
+                overflow-y: auto !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+            }
+
+            body.vertical-sidebar-enable .vertical-overlay {
+                display: block !important;
+                position: fixed !important;
+                top: 0 !important;
+                right: 0 !important;
+                bottom: 0 !important;
+                left: 0 !important;
+                z-index: 1310 !important;
+                background: rgba(15, 23, 42, 0.48) !important;
+            }
+        }
+
+        .app-menu.navbar-menu {
+            background-color: #5b6ecf !important;
+            display: flex;
+            flex-direction: column;
+            height: 100vh;
+        }
+
+        @@media (min-width: 768px) {
+            .app-menu.navbar-menu {
+                position: fixed !important;
+                top: 0;
+                bottom: 0;
+            }
+        }
+
+        .left-sidebar {
+            background-color: #5b6ecf !important;
+            border-right: none !important;
+            border-top: none !important;
+            flex: 1 1 auto;
+            min-height: 0;
+            margin-top: 0 !important;
+            overflow-y: auto;
+            scrollbar-width: none;
+            -ms-overflow-style: none;
+        }
+
+            .left-sidebar::-webkit-scrollbar {
+                width: 0;
+                height: 0;
+            }
+
+        .nav-sidebar > ul > li {
+            margin-bottom: 12px;
+        }
+
+            .nav-sidebar > ul > li:last-child {
+                margin-bottom: 0;
+            }
+
+        .nav-sidebar .nav-title {
+            display: block;
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 15px;
+            font-weight: 600;
+        }
+
+        @@media (min-width: 768px) {
+            html[data-sidebar-size="sm"] .app-menu.navbar-menu,
+            html[data-sidebar-size="sm"] .left-sidebar,
+            html[data-sidebar-size="sm"] .navbar-brand-box {
+                width: 72px !important;
+                min-width: 72px !important;
+                max-width: 72px !important;
+            }
+
+            html[data-sidebar-size="sm"] .main-content {
+                margin-left: 72px !important;
+            }
+
+            html[data-sidebar-size="sm"] .app-menu .logo-lg,
+            html[data-sidebar-size="sm"] .app-menu .logo-sm,
+            html[data-sidebar-size="sm"] .nav-sidebar .collapse,
+            html[data-sidebar-size="sm"] .nav-sidebar .nav-inner-level {
+                display: none !important;
+            }
+
+            html[data-sidebar-size="sm"] #epgSidebarAccordion > li > a {
+                display: flex !important;
+                justify-content: center !important;
+                padding: 10px 0 !important;
+                visibility: visible !important;
+                opacity: 1 !important;
+                height: 40px;
+                min-height: 40px;
+            }
+
+            html[data-sidebar-size="sm"] #epgSidebarAccordion > li > a span.d-flex {
+                justify-content: center !important;
+            }
+
+            html[data-sidebar-size="sm"] #epgSidebarAccordion > li > a .nav-title {
+                display: none !important;
+            }
+
+            html[data-sidebar-size="sm"] #epgSidebarAccordion > li > a .sidebar-menu-icon {
+                font-size: 20px;
+                margin: 0 !important;
+                opacity: 1 !important;
+                visibility: visible !important;
+                display: inline-block !important;
+                color: #ffffff !important;
+                line-height: 1;
+            }
+
+            html[data-sidebar-size="sm"] .left-sidebar {
+                overflow: hidden !important;
+            }
+
+            html[data-sidebar-size="sm"] .nav-sidebar > ul {
+                padding-left: 0 !important;
+                margin-left: 0 !important;
+            }
+
+            html[data-sidebar-size="sm"] .nav-sidebar > ul > li {
+                margin-bottom: 10px;
+            }
+        }
+
+        .page-title-wrapper {
+            margin-top: 0 !important;
+        }
+
+        .page-title-wrapper .row {
+            margin-left: 0 !important;
+            margin-right: 0 !important;
+        }
+
+        .page-title-wrapper .col-12 {
+            padding-left: 0 !important;
+            padding-right: 0 !important;
+        }
+    </style>
+
+    @RenderSection("Styles", required: false)
+</head>
+
+<body>
+    <div id="layout-wrapper">
+
+        <!-- ========== Top Bar ========== -->
+        <header id="page-topbar">
+            <div class="layout-width">
+                <div class="navbar-header">
+                <div class="d-flex">
+
+                        <div class="navbar-brand-box horizontal-logo">
+                            <span class="logo-sm">
+                                EPROGRAM
+                            </span>
+                        </div>
+
+                        <button type="button"
+                                id="mobile-sidebar-toggle"
+                                aria-label="Toggle sidebar menu"
+                                aria-expanded="false">
+                            <i class="ri-menu-2-line fs-22"></i>
+                        </button>
+                    </div>
+
+                    <div class="d-flex align-items-center">
+
+                        <!-- Notifications Dropdown -->
+                        <div class="dropdown topbar-head-dropdown ms-1 header-item"
+                             id="notificationDropdown">
+
+                            <button type="button"
+                                    class="btn btn-icon btn-topbar btn-ghost-secondary rounded-circle"
+                                    id="page-header-notifications-dropdown"
+                                    data-bs-toggle="dropdown"
+                                    data-bs-auto-close="outside"
+                                    aria-haspopup="true"
+                                    aria-expanded="false">
+                                <i class='bx bx-bell fs-22'></i>
+                                <span class="position-absolute topbar-badge fs-10 translate-middle badge rounded-pill bg-danger d-none">
+                                    0
+                                    <span class="visually-hidden">unread messages</span>
+                                </span>
+                            </button>
+
+                            <div class="dropdown-menu dropdown-menu-lg dropdown-menu-end p-0"
+                                 aria-labelledby="page-header-notifications-dropdown">
+
+                                <div class="dropdown-head bg-primary bg-pattern rounded-top">
+                                    <div class="p-3">
+                                        <div class="row align-items-center">
+                                            <div class="col">
+                                                <h6 class="m-0 fs-16 fw-semibold text-white">Notifications</h6>
+                                            </div>
+                                            <div class="col-auto dropdown-tabs">
+                                                <span class="badge bg-light-subtle text-body fs-13 d-none">0 New</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="px-2 pt-2">
+                                        <ul class="nav nav-tabs dropdown-tabs nav-tabs-custom"
+                                            data-dropdown-tabs="true"
+                                            id="notificationItemsTab"
+                                            role="tablist">
+                                            <li class="nav-item waves-effect waves-light">
+                                                <a class="nav-link active"
+                                                   data-bs-toggle="tab"
+                                                   href="#all-noti-tab"
+                                                   role="tab"
+                                                   aria-selected="true">
+                                                    All (0)
+                                                </a>
+                                            </li>
+                                            <li class="nav-item waves-effect waves-light">
+                                                <a class="nav-link"
+                                                   data-bs-toggle="tab"
+                                                   href="#messages-tab"
+                                                   role="tab"
+                                                   aria-selected="false">
+                                                    Messages
+                                                </a>
+                                            </li>
+                                            <li class="nav-item waves-effect waves-light">
+                                                <a class="nav-link"
+                                                   data-bs-toggle="tab"
+                                                   href="#alerts-tab"
+                                                   role="tab"
+                                                   aria-selected="false">
+                                                    Alerts
+                                                </a>
+                                            </li>
+                                        </ul>
+                                    </div>
+                                </div>
+
+                                <div class="tab-content position-relative" id="notificationItemsTabContent">
+                                    <div class="tab-pane fade show active py-2 ps-2"
+                                         id="all-noti-tab"
+                                         role="tabpanel">
+                                        <div data-simplebar style="max-height: 300px;" class="pe-2">
+                                            <div class="text-center py-4 text-muted">
+                                                <i class="ri-notification-off-line fs-24 mb-2 d-block"></i>
+                                                <span>No notifications found</span>
+                                            </div>
+                                        </div>
+                                    </div>
+
+                                    <div class="tab-pane fade py-2 ps-2"
+                                         id="messages-tab"
+                                         role="tabpanel">
+                                        <div data-simplebar style="max-height: 300px;" class="pe-2">
+                                            <!-- messages list -->
+                                        </div>
+                                    </div>
+
+                                    <div class="tab-pane fade p-4"
+                                         id="alerts-tab"
+                                         role="tabpanel">
+                                        <!-- alerts content -->
+                                    </div>
+
+                                    <div class="notification-actions" id="notification-actions">
+                                        <div class="d-flex text-muted justify-content-center">
+                                            Select
+                                            <div id="select-content"
+                                                 class="text-body fw-semibold px-1">
+                                                0
+                                            </div>
+                                            Result
+                                            <button type="button"
+                                                    class="btn btn-link link-danger p-0 ms-3"
+                                                    data-bs-toggle="modal"
+                                                    data-bs-target="#removeNotificationModal">
+                                                Remove
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+
+                            </div>
+                        </div>
+
+                        <!-- User Dropdown -->
+                        <div class="dropdown ms-sm-3 header-item topbar-user">
+                            <button type="button"
+                                    class="btn"
+                                    id="page-header-user-dropdown"
+                                    data-bs-toggle="dropdown"
+                                    aria-haspopup="true"
+                                    aria-expanded="false">
+                                <span class="d-flex align-items-center">
+                                    <i class="ri-user-line text-muted fs-20 me-1"></i>
+                                    <span class="text-start ms-1">
+                                        <span class="d-none d-xl-inline-block fw-semibold user-name-text">
+                                            @userName
+                                        </span>
+                                        <span class="d-none d-xl-block fs-12 user-name-sub-text">
+                                            @userRole
+                                        </span>
+                                    </span>
+                                </span>
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end">
+                                <h6 class="dropdown-header">Welcome!</h6>
+                                <a class="dropdown-item" href="javascript:void(0);" data-bs-toggle="modal" data-bs-target="#changePasswordModal">
+                                    <i class="mdi mdi-key-outline text-muted fs-16 align-middle me-1"></i>
+                                    <span class="align-middle">Password Change</span>
+                                </a>
+                                <div class="dropdown-divider"></div>
+                                <a class="dropdown-item"
+                                   asp-controller="Account"
+                                   asp-action="Logout">
+                                    <i class="mdi mdi-logout text-muted fs-16 align-middle me-1"></i>
+                                    <span class="align-middle" data-key="t-logout">Logout</span>
+                                </a>
+                            </div>
+                        </div>
+
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Change Password Modal -->
+        <div class="modal fade" id="changePasswordModal" tabindex="-1" aria-labelledby="changePasswordModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content border-0 shadow-lg">
+                    <div class="modal-header bg-light">
+                        <h5 class="modal-title" id="changePasswordModalLabel">
+                            <i class="ri-lock-password-line me-1 text-primary"></i> Change Password
+                        </h5>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                    </div>
+                    <form id="formChangePassword" autocomplete="off">
+                        <div class="modal-body p-4">
+                            <div id="changePasswordAlert" class="alert alert-danger d-none" role="alert"></div>
+
+                            <div class="mb-3">
+                                <label for="txtCurrentPassword" class="form-label fw-semibold">Current Password <span class="text-danger">*</span></label>
+                                <div class="position-relative">
+                                    <input type="password" class="form-control pe-5" id="txtCurrentPassword" placeholder="Enter current password" required />
+                                    <button class="btn btn-link position-absolute end-0 top-0 h-100 text-decoration-none text-muted btn-toggle-pwd d-flex align-items-center" type="button" data-target="txtCurrentPassword" style="z-index: 5;">
+                                        <i class="ri-eye-fill align-middle"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="txtNewPassword" class="form-label fw-semibold">New Password <span class="text-danger">*</span></label>
+                                <div class="position-relative">
+                                    <input type="password" class="form-control pe-5" id="txtNewPassword" placeholder="Enter new password (min 4 characters)" minlength="4" required />
+                                    <button class="btn btn-link position-absolute end-0 top-0 h-100 text-decoration-none text-muted btn-toggle-pwd d-flex align-items-center" type="button" data-target="txtNewPassword" style="z-index: 5;">
+                                        <i class="ri-eye-fill align-middle"></i>
+                                    </button>
+                                </div>
+                            </div>
+
+                            <div class="mb-3">
+                                <label for="txtConfirmPassword" class="form-label fw-semibold">Confirm New Password <span class="text-danger">*</span></label>
+                                <div class="position-relative">
+                                    <input type="password" class="form-control pe-5" id="txtConfirmPassword" placeholder="Confirm new password" minlength="4" required />
+                                    <button class="btn btn-link position-absolute end-0 top-0 h-100 text-decoration-none text-muted btn-toggle-pwd d-flex align-items-center" type="button" data-target="txtConfirmPassword" style="z-index: 5;">
+                                        <i class="ri-eye-fill align-middle"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="modal-footer bg-light">
+                            <button type="button" class="btn btn-light" data-bs-dismiss="modal">Cancel</button>
+                            <button type="submit" class="btn btn-primary" id="btnSubmitChangePassword">
+                                <i class="ri-save-line me-1"></i> Update Password
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <!-- removeNotificationModal -->
+        <div id="removeNotificationModal"
+             class="modal fade zoomIn"
+             tabindex="-1"
+             aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered">
+                <div class="modal-content">
+                    <div class="modal-header">
+                        <button type="button"
+                                class="btn-close"
+                                data-bs-dismiss="modal"
+                                aria-label="Close"
+                                id="NotificationModalbtn-close"></button>
+                    </div>
+                    <div class="modal-body">
+                        <div class="mt-2 text-center">
+                            <lord-icon src="https://cdn.lordicon.com/gsqxdxog.json"
+                                       trigger="loop"
+                                       colors="primary:#f7b84b,secondary:#f06548"
+                                       style="width:100px;height:100px"></lord-icon>
+                            <div class="mt-4 pt-2 fs-15 mx-4 mx-sm-5">
+                                <h4>Are you sure?</h4>
+                                <p class="text-muted mx-4 mb-0">
+                                    Are you sure you want to remove this notification?
+                                </p>
+                            </div>
+                        </div>
+                        <div class="d-flex gap-2 justify-content-center mt-4 mb-2">
+                            <button type="button"
+                                    class="btn w-sm btn-light"
+                                    data-bs-dismiss="modal">
+                                Close
+                            </button>
+                            <button type="button"
+                                    class="btn w-sm btn-danger"
+                                    id="delete-notification">
+                                Yes, Delete It!
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- ========== Sidebar ========== -->
+        <div class="app-menu navbar-menu">
+            <!-- LOGO -->
+            <div class="navbar-brand-box">
+                <a asp-controller="Home" asp-action="Index" class="logo logo-dark">
+                    <span class="logo-sm">
+                        <img src="~/assets/images/logo-sm.png" alt="" height="22">
+                    </span>
+                    <span class="logo-lg">
+                        <img src="~/assets/images/logo-dark.png" alt="" height="17">
+                        <span class="logo-title">eProgram</span>
+                    </span>
+                </a>
+                <a asp-controller="Home" asp-action="Index" class="logo logo-light">
+                    <span class="logo-sm">
+                        <img src="~/assets/images/logo-sm.png" alt="" height="22">
+                    </span>
+                    <span class="logo-lg">
+                        <img src="~/assets/images/logo-light.png" alt="" height="17">
+                        <span class="logo-title">eProgram</span>
+                    </span>
+                </a>
+                <button type="button"
+                        class="btn btn-sm p-0 fs-20 header-item float-end btn-vertical-sm-hover"
+                        id="vertical-hover"
+                        aria-label="Toggle sidebar">
+                    <i class="ri-menu-2-line"></i>
+                </button>
+            </div>
+
+            <aside class="left-sidebar border-end z-2">
+                <nav class="nav-sidebar">
+                    @await Component.InvokeAsync("SidebarMenu")
+                </nav>
+            </aside>
+        </div>
+
+        <div class="vertical-overlay"></div>
+
+        <!-- ============================================================== -->
+        <!-- Start right Content here -->
+        <!-- ============================================================== -->
+        <div class="main-content">
+
+            <div class="page-title-wrapper mb-3">
+                <div class="row">
+                    <div class="col-12">
+                        <div class="page-title-box d-sm-flex align-items-center justify-content-between page-header-strip">
+                            <div class="d-flex align-items-center gap-2">
+                                <h4 class="mb-0 page-title-text">@appTitle</h4>
+                            </div>
+                            <div class="page-title-right">
+                                <ol class="breadcrumb m-0 page-breadcrumb">
+                                    <li class="breadcrumb-item">
+                                        <a asp-controller="Home" asp-action="Index">Dashboard</a>
+                                    </li>
+                                    <li class="breadcrumb-item active">@appTitle</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="page-content">
+                <div class="container-fluid">
+                    <div class="page-main-content">
+                        @RenderBody()
+                    </div>
+                </div>
+            </div>
+
+            <footer class="footer border-top">
+                <div class="container-fluid">
+                    <div class="row">
+                        <div class="col-sm-6">
+                            <script>document.write(new Date().getFullYear())</script> &copy; EPROGRAM.
+                        </div>
+                        <div class="col-sm-6">
+                            <div class="text-sm-end d-none d-sm-block">
+                                Design &amp; Developed by CSTL
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </footer>
+        </div>
+
+    </div>
+
+    <!-- Back-to-top -->
+    <button onclick="topFunction()"
+            class="btn btn-primary btn-icon"
+            id="back-to-top">
+        <i class="ri-arrow-up-line"></i>
+    </button>
+
+    <!-- Preloader -->
+    <div id="preloader">
+        <div id="status">
+            <div class="spinner-border text-primary avatar-sm" role="status">
+                <span class="visually-hidden">Loading...</span>
+            </div>
+        </div>
+    </div>
+
+    <!-- JAVASCRIPT -->
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/bootstrap/js/bootstrap.bundle.min.js"></script>
+    <script src="~/assets/libs/simplebar/simplebar.min.js"></script>
+    <script src="~/assets/libs/node-waves/waves.min.js"></script>
+    <script src="~/assets/libs/feather-icons/feather.min.js"></script>
+    <script src="~/assets/js/pages/plugins/lord-icon-2.1.0.js"></script>
+    <script src="~/assets/js/plugins.js"></script>
+
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/apexcharts/apexcharts.min.js"></script>
+    <script src="~/assets/libs/jsvectormap/jsvectormap.min.js"></script>
+    <script src="~/assets/libs/jsvectormap/maps/world-merc.js"></script>
+    <script src="~/assets/libs/swiper/swiper-bundle.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script src="~/assets/js/pages/dashboard-ecommerce.init.js"></script>
+    <script src="~/assets/js/pages/sweetalerts.init.js"></script>
+    <script src="~/assets/js/app.js"></script>
+
+    <script>
+        document.addEventListener("DOMContentLoaded", function () {
+            var toggle = document.getElementById("mobile-sidebar-toggle");
+            var overlay = document.querySelector(".vertical-overlay");
+            var sidebar = document.querySelector(".app-menu.navbar-menu");
+            var sidebarToggle = document.getElementById("vertical-hover");
+
+            function setMobileSidebar(open) {
+                document.body.classList.toggle("vertical-sidebar-enable", open);
+                if (window.innerWidth < 768) {
+                    document.documentElement.setAttribute("data-sidebar-size", "lg");
+                }
+                if (toggle) {
+                    toggle.setAttribute("aria-expanded", open ? "true" : "false");
+                }
+            }
+
+            if (toggle) {
+                toggle.addEventListener("click", function () {
+                    setMobileSidebar(!document.body.classList.contains("vertical-sidebar-enable"));
+                });
+            }
+
+            if (overlay) {
+                overlay.addEventListener("click", function (event) {
+                    event.stopImmediatePropagation();
+                    setMobileSidebar(false);
+                });
+            }
+
+            if (sidebarToggle) {
+                sidebarToggle.addEventListener("click", function (event) {
+                    if (window.innerWidth >= 768) return;
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+                    setMobileSidebar(false);
+                });
+            }
+
+            if (sidebar) {
+                sidebar.addEventListener("click", function (event) {
+                    if (window.innerWidth >= 768) return;
+                    var link = event.target.closest("a");
+                    if (link && !link.hasAttribute("data-bs-toggle")) {
+                        setMobileSidebar(false);
+                    }
+                });
+            }
+
+            document.addEventListener("keydown", function (event) {
+                if (event.key === "Escape" && document.body.classList.contains("vertical-sidebar-enable")) {
+                    setMobileSidebar(false);
+                }
+            });
+
+            function syncSidebarForViewport() {
+                if (window.innerWidth >= 1025) {
+                    setMobileSidebar(false);
+                    document.documentElement.setAttribute(
+                        "data-sidebar-size",
+                        sessionStorage.getItem("data-sidebar-size") || "lg"
+                    );
+                } else if (window.innerWidth >= 768) {
+                    setMobileSidebar(false);
+                    document.documentElement.setAttribute("data-sidebar-size", "lg");
+                } else {
+                    document.documentElement.setAttribute("data-sidebar-size", "lg");
+                }
+            }
+
+            window.addEventListener("resize", syncSidebarForViewport);
+            syncSidebarForViewport();
+        });
+    </script>
+
+    @RenderSection("Scripts", required: false)
+
+    <script>
+        (function () {
+            var toggleBtn = document.getElementById('vertical-hover');
+            if (!toggleBtn) return;
+
+            toggleBtn.addEventListener('click', function () {
+                var root = document.documentElement;
+                var current = root.getAttribute('data-sidebar-size') || 'lg';
+                var collapsed = current !== 'sm';
+                root.setAttribute('data-sidebar-size', collapsed ? 'sm' : 'lg');
+                sessionStorage.setItem('data-sidebar-size', collapsed ? 'sm' : 'lg');
+
+                if (collapsed) {
+                    var openMenus = document.querySelectorAll('.left-sidebar .collapse.show');
+                    openMenus.forEach(function (el) { el.classList.remove('show'); });
+                }
+            });
+        })();
+
+        (function () {
+            function getListTable() {
+                return document.querySelector('.epg-heat-table');
+            }
+
+            function getListColCount(table) {
+                if (!table) return 1;
+                var headCells = table.querySelectorAll('thead th');
+                if (headCells && headCells.length) return headCells.length;
+                headCells = table.querySelectorAll('thead td');
+                if (headCells && headCells.length) return headCells.length;
+                return 1;
+            }
+
+            function isListTableEmpty() {
+                var table = getListTable();
+                if (!table) return false;
+                var tbody = table.querySelector('tbody');
+                if (!tbody) return true;
+                var rows = Array.prototype.slice.call(tbody.querySelectorAll('tr'));
+                if (rows.length === 0) return true;
+                if (rows.length === 1) {
+                    var text = (rows[0].textContent || '').toLowerCase();
+                    if (text.indexOf('loading') >= 0 || text.indexOf('no records') >= 0 || text.indexOf('no data') >= 0) {
+                        return true;
+                    }
+                }
+                return false;
+            }
+
+            function looksLikeLoadError(text) {
+                return /failed to load|server error|unable to load|load.*failed/i.test(text || '');
+            }
+
+            window.epgRenderListNoData = function (message) {
+                var table = getListTable();
+                if (!table) return;
+                var tbody = table.querySelector('tbody');
+                if (!tbody) return;
+                var cols = getListColCount(table);
+                var msg = message || 'No data found.';
+                tbody.innerHTML = '<tr><td colspan="' + cols + '" class="text-center text-muted py-3">' + msg + '</td></tr>';
+                var listMessage = document.getElementById('listMessage');
+                if (listMessage) listMessage.textContent = '';
+            };
+
+            if (window.Swal && window.Swal.fire && !window.__epgSwalPatched) {
+                var origFire = window.Swal.fire.bind(window.Swal);
+                window.Swal.fire = function () {
+                    try {
+                        var args = arguments;
+                        var payload = args && args.length ? args[0] : null;
+                        var title = (typeof payload === 'string') ? payload : (payload && payload.title) || '';
+                        var text = '';
+                        if (typeof args[1] === 'string') text = args[1];
+                        else if (payload && payload.text) text = payload.text;
+                        else if (payload && payload.html) text = payload.html;
+
+                        var combined = (title + ' ' + text).trim();
+                        if (getListTable() && isListTableEmpty() && looksLikeLoadError(combined)) {
+                            window.epgRenderListNoData();
+                            return Promise.resolve();
+                        }
+                    } catch (e) {
+                        // fallback to default behavior
+                    }
+
+                    return origFire.apply(window.Swal, arguments);
+                };
+                window.__epgSwalPatched = true;
+            }
+
+            function watchListMessage() {
+                var el = document.getElementById('listMessage');
+                if (!el || typeof MutationObserver === 'undefined') return;
+
+                var observer = new MutationObserver(function () {
+                    var text = (el.textContent || '').trim();
+                    if (text && getListTable() && isListTableEmpty() && looksLikeLoadError(text)) {
+                        el.textContent = '';
+                        window.epgRenderListNoData();
+                    }
+                });
+
+                observer.observe(el, { childList: true, characterData: true, subtree: true });
+            }
+
+            if (document.readyState === 'loading') {
+                document.addEventListener('DOMContentLoaded', watchListMessage);
+            } else {
+                watchListMessage();
+            }
+        })();
+    </script>
+
+    <script>
+        // Session out হলে AJAX 401 ধরেই login page-এ পাঠানো
+        $(document).ajaxError(function (_evt, xhr) {
+            if (xhr && xhr.status === 401) {
+                window.location.href = '@Url.Action("Login", "Account")';
+            }
+        });
+        // Session out AJAX handler end
+    </script>
+
+    <script>
+        (function () {
+            function getAnchorFromEvent(evt) {
+                var el = evt.target;
+                return el ? el.closest('a') : null;
+            }
+
+            function isRealLink(href) {
+                if (!href) return false;
+                if (href === '#' || href.indexOf('#') === 0) return false;
+                if (/^javascript:/i.test(href)) return false;
+                return true;
+            }
+
+            function handleOpenInNewTab(evt) {
+                var a = getAnchorFromEvent(evt);
+                if (!a) return;
+                var href = a.getAttribute('href');
+                if (!isRealLink(href)) return;
+                if (evt.ctrlKey || evt.metaKey || evt.button === 1) {
+                    evt.preventDefault();
+                    evt.stopPropagation();
+                    window.open(href, '_blank');
+                }
+            }
+
+            document.addEventListener('click', handleOpenInNewTab, true);
+            document.addEventListener('auxclick', handleOpenInNewTab, true);
+        })();
+    </script>
+    <!-- Change Password Script -->
+    <script>
+        $(document).on('click', '.btn-toggle-pwd', function () {
+            var targetId = $(this).data('target');
+            var input = $('#' + targetId);
+            var icon = $(this).find('i');
+            if (input.attr('type') === 'password') {
+                input.attr('type', 'text');
+                icon.removeClass('ri-eye-fill').addClass('ri-eye-off-fill');
+            } else {
+                input.attr('type', 'password');
+                icon.removeClass('ri-eye-off-fill').addClass('ri-eye-fill');
+            }
+        });
+
+        $('#changePasswordModal').on('hidden.bs.modal', function () {
+            $('#formChangePassword')[0].reset();
+            $('#changePasswordAlert').addClass('d-none').text('');
+            $('.btn-toggle-pwd i').removeClass('ri-eye-off-fill').addClass('ri-eye-fill');
+            $('#txtCurrentPassword, #txtNewPassword, #txtConfirmPassword').attr('type', 'password');
+        });
+
+        $('#formChangePassword').on('submit', function (e) {
+            e.preventDefault();
+            var alertBox = $('#changePasswordAlert');
+            alertBox.addClass('d-none').text('');
+
+            var currentPwd = $('#txtCurrentPassword').val().trim();
+            var newPwd = $('#txtNewPassword').val().trim();
+            var confirmPwd = $('#txtConfirmPassword').val().trim();
+
+            if (!currentPwd || !newPwd || !confirmPwd) {
+                alertBox.removeClass('d-none').text('All fields are required.');
+                return;
+            }
+
+            if (newPwd.length < 4) {
+                alertBox.removeClass('d-none').text('New password must be at least 4 characters long.');
+                return;
+            }
+
+            if (newPwd !== confirmPwd) {
+                alertBox.removeClass('d-none').text('New password and confirmation password do not match.');
+                return;
+            }
+
+            if (currentPwd === newPwd) {
+                alertBox.removeClass('d-none').text('New password cannot be the same as current password.');
+                return;
+            }
+
+            var btn = $('#btnSubmitChangePassword');
+            btn.prop('disabled', true).html('<span class="spinner-border spinner-border-sm me-1" role="status"></span> Updating...');
+
+            $.ajax({
+                url: '@Url.Action("ChangePassword", "Account")',
+                type: 'POST',
+                contentType: 'application/json',
+                data: JSON.stringify({
+                    currentPassword: currentPwd,
+                    newPassword: newPwd,
+                    confirmPassword: confirmPwd
+                })
+            }).done(function (res) {
+                if (res && res.success) {
+                    $('#changePasswordModal').modal('hide');
+                    if (typeof Swal !== 'undefined') {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Success!',
+                            text: res.message || 'Password changed successfully.',
+                            showConfirmButton: false,
+                            timer: 1000,
+                            timerProgressBar: true
+                        });
+                    } else {
+                        alert(res.message || 'Password changed successfully.');
+                    }
+                } else {
+                    var errorMsg = res && res.message ? res.message : 'Failed to change password.';
+                    if (res && res.errors && res.errors.length) {
+                        errorMsg += ' ' + res.errors.join(' ');
+                    }
+                    alertBox.removeClass('d-none').text(errorMsg);
+                }
+            }).fail(function () {
+                alertBox.removeClass('d-none').text('An unexpected error occurred. Please try again.');
+            }).always(function () {
+                btn.prop('disabled', false).html('<i class="ri-save-line me-1"></i> Update Password');
+            });
+        });
+    </script>
+</body>
+</html>
+
+
+

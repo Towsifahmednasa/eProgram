@@ -1,0 +1,251 @@
+@{
+    ViewBag.Title = "Provider Dropout Reason";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by reason name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("ProviderDropoutReasonEntry", "ProviderDropoutReason")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Dropout Reason
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblProviderDropoutReason">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Dropout Reason Name</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 130px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Pagination -->
+            <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                <div class="small text-muted" id="pagerInfo">
+                    Showing 0–0 of 0 reasons
+                </div>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-1">
+                        <span class="small text-muted">Rows per page</span>
+                        <select id="ddlPageSize"
+                                class="form-select form-select-sm"
+                                style="width: auto;">
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                            <option value="100">100</option>
+                        </select>
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <button type="button"
+                                id="btnPrevPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small" id="pagerPageLabel">
+                            Page 1 of 1
+                        </span>
+                        <button type="button"
+                                id="btnNextPage"
+                                class="btn btn-sm btn-outline-secondary">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let allRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 10;
+
+        const canEdit = @((ViewBag.CanEdit is bool ce && ce) ? "true" : "false");
+
+        $(document).ready(function () {
+            loadAll();
+
+            $('#txtSearch').on('input', function () {
+                currentPage = 1;
+                applyFilter();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderPage();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderPage();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderPage();
+                }
+            });
+        });
+
+        function loadAll() {
+            $('#listMessage').text('Loading reasons...');
+
+            $.ajax({
+                url: '@Url.Action("GetAll", "ProviderDropoutReason")',
+                type: 'GET',
+                dataType: 'json',
+                success: function (res) {
+                    if (!res || !res.success) {
+                        $('#listMessage').text((res && res.message) ? res.message : 'Failed to load reasons.');
+                        allRows = [];
+                        filteredRows = [];
+                        renderPage();
+                        return;
+                    }
+
+                    allRows = res.data || [];
+                    $('#listMessage').text('');
+                    applyFilter();
+                },
+                error: function () {
+                    $('#listMessage').text('Error connecting to server.');
+                    allRows = [];
+                    filteredRows = [];
+                    renderPage();
+                }
+            });
+        }
+
+        function applyFilter() {
+            const term = ($('#txtSearch').val() || '').trim().toLowerCase();
+
+            if (!term) {
+                filteredRows = allRows.slice();
+            } else {
+                filteredRows = allRows.filter(function (x) {
+                    const name = (x.dropoutReasonName || x.DropoutReasonName || '').toLowerCase();
+                    return name.indexOf(term) !== -1;
+                });
+            }
+
+            currentPage = 1;
+            renderPage();
+        }
+
+        function getTotalPages() {
+            if (!filteredRows.length) return 1;
+            return Math.ceil(filteredRows.length / pageSize);
+        }
+
+        function renderPage() {
+            const $tbody = $('#tblProviderDropoutReason tbody');
+            $tbody.empty();
+
+            const total = filteredRows.length;
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+            if (currentPage < 1) currentPage = 1;
+
+            if (!total) {
+                $tbody.append('<tr><td colspan="4" class="text-center text-muted py-3">No dropout reason found.</td></tr>');
+                $('#pagerInfo').text('Showing 0–0 of 0 reasons');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageData = filteredRows.slice(startIndex, endIndex);
+
+            pageData.forEach(function (row, index) {
+                const sl = startIndex + index + 1;
+                const id = row.dropoutReasonId || row.DropoutReasonId;
+                const name = row.dropoutReasonName || row.DropoutReasonName || '';
+                const isActive = row.isActive !== undefined ? row.isActive : row.IsActive;
+
+                const statusBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-danger-subtle text-danger">Inactive</span>';
+
+                let actionHtml = '';
+                if (canEdit) {
+                    const editUrl = '@Url.Action("ProviderDropoutReasonEntry", "ProviderDropoutReason")/' + id;
+                    actionHtml = `<a href="${editUrl}" class="btn btn-sm btn-soft-primary" title="Edit">
+                                    <i class="ri-edit-line"></i>
+                                  </a>`;
+                }
+
+                $tbody.append(`
+                    <tr>
+                        <td>${sl}</td>
+                        <td class="fw-medium">${escapeHtml(name)}</td>
+                        <td>${statusBadge}</td>
+                        <td class="text-center">${actionHtml}</td>
+                    </tr>
+                `);
+            });
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}–${endIndex} of ${total} reasons`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function escapeHtml(text) {
+            return $('<div/>').text(text || '').html();
+        }
+    </script>
+}

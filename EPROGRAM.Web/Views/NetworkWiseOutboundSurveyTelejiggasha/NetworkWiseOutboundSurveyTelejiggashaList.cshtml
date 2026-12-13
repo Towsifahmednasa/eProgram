@@ -1,0 +1,820 @@
+@{
+    ViewBag.Title = "Network Wise Outbound Survey Telejiggasha List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .nwostj-table thead th,
+    .nwostj-upload-table thead th {
+        background-color: #5b6ecf !important;
+        color: #ffffff !important;
+        font-weight: 600;
+        border-bottom-color: #4f61bd !important;
+        white-space: nowrap;
+    }
+
+    .nwostj-upload-table-wrap {
+        overflow-x: auto;
+    }
+
+    .nwostj-upload-input {
+        min-width: 110px;
+        max-width: 160px;
+    }
+
+    .nwostj-upload-input.is-invalid {
+        border-color: #dc3545;
+        box-shadow: inset 0 0 0 1px rgba(220, 53, 69, .15);
+        background-color: #fff5f5;
+        padding-right: 2.25rem;
+        background-image: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='-2 -2 7 7'%3e%3cpath stroke='%23dc3545' d='M1 0a1 1 0 1 1 0 2a1 1 0 0 1 0-2zm.93 3.412l-.588-1.5h-.684l-.588 1.5h1.86z'/%3e%3cpath fill='none' stroke='%23dc3545' d='M1 0.125a0.875 0.875 0 1 0 0 1.75a0.875 0 0 0 0-1.75z'/%3e%3c/svg%3e");
+        background-repeat: no-repeat;
+        background-position: right .6rem center;
+        background-size: 1rem 1rem;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-1">Network Wise Outbound Survey Telejiggasha List</h5>
+                    </div>
+                    <div class="d-flex align-items-center gap-2 ms-auto">
+                        <button class="btn btn-light btn-sm" type="button" id="btnReset"><i class="ri-refresh-line me-1"></i> Reset</button>
+                        @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                        {
+                            <button class="btn btn-outline-primary btn-sm" type="button" id="btnUpload"><i class="ri-upload-2-line me-1"></i> Upload Network Wise Outbound Survey</button>
+                        }
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel"><i class="ri-file-excel-2-line me-1"></i> Excel</button>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0" placeholder="Search by network / sample size / objective / findings / month / year..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 nwostj-table" id="tblNetworkWiseOutboundSurveyTelejiggasha">
+                        <thead>
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:160px;">Network</th>
+                                <th style="width:120px;">Sample Size</th>
+                                <th style="width:340px;">Objective Of Survey</th>
+                                <th style="width:280px;">Findings</th>
+                                <th style="width:130px;">Month</th>
+                                <th style="width:100px;">Year</th>
+                                <th style="width:100px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-3 gap-2">
+                    <small class="text-muted" id="lblShowing">Showing 0-0 of 0 records</small>
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px;">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPrev"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="lblPageInfo">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnNext"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNetworkWiseOutboundSurveyUpload" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header d-flex align-items-center justify-content-between">
+                <h5 class="modal-title">Upload Network Wise Outbound Survey Telejiggasha</h5>
+                <div class="d-flex align-items-center gap-2">
+                    <button type="button" class="btn btn-outline-success btn-sm" id="btnDownloadFormat"><i class="ri-download-2-line me-1"></i> Download Upload Format</button>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+            </div>
+            <div class="modal-body">
+                <div class="row g-2 align-items-end mb-3">
+                    <div class="col-md-6">
+                        <label class="form-label fw-semibold" for="fileUpload">Upload Excel File</label>
+                        <input type="file" class="form-control form-control-sm" id="fileUpload" accept=".xlsx" />
+                    </div>
+                    <div class="col-md-6">
+                        <div class="small text-muted">Download the format, fill data, then upload to preview.</div>
+                    </div>
+                </div>
+                <div class="table-responsive border rounded nwostj-upload-table-wrap">
+                    <table class="table table-sm table-hover align-middle mb-0 nwostj-upload-table" id="tblNetworkWiseOutboundSurveyUpload">
+                        <thead>
+                            <tr>
+                                <th style="width:180px;">Network</th>
+                                <th style="width:130px;">Sample Size</th>
+                                <th style="width:380px;">Objective Of Survey</th>
+                                <th style="width:300px;">Findings</th>
+                                <th style="width:140px;">Month</th>
+                                <th style="width:110px;">Year</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr><td colspan="6" class="text-center text-muted py-3">No data loaded.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+                <datalist id="networkSuggestionList"></datalist>
+                <datalist id="monthSuggestionList"></datalist>
+                <datalist id="yearSuggestionList"></datalist>
+                <div class="small mt-2" id="uploadValidationSummary"></div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnSaveUpload" disabled>Save</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="modalNetworkWiseOutboundSurveyEdit" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Edit Network Wise Outbound Survey</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <input type="hidden" id="editSurveyId" value="0" />
+                <div class="row g-3">
+                    <div class="col-md-6">
+                        <label for="editProgramName" class="form-label fw-semibold">Network <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" id="editProgramName" list="networkSuggestionList" placeholder="Select or enter network..." />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="editSampleSize" class="form-label fw-semibold">Sample Size</label>
+                        <input type="number" class="form-control form-control-sm" id="editSampleSize" placeholder="Enter sample size..." />
+                    </div>
+                    <div class="col-md-12">
+                        <label for="editObjectiveOfSurvey" class="form-label fw-semibold">Objective Of Survey</label>
+                        <textarea class="form-control form-control-sm" id="editObjectiveOfSurvey" rows="3" placeholder="Enter objective of survey..."></textarea>
+                    </div>
+                    <div class="col-md-12">
+                        <label for="editFindings" class="form-label fw-semibold">Findings</label>
+                        <textarea class="form-control form-control-sm" id="editFindings" rows="3" placeholder="Enter findings..."></textarea>
+                    </div>
+                    <div class="col-md-6">
+                        <label for="editMonthName" class="form-label fw-semibold">Month <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" id="editMonthName" list="monthSuggestionList" placeholder="Select month..." />
+                    </div>
+                    <div class="col-md-6">
+                        <label for="editYear" class="form-label fw-semibold">Year <span class="text-danger">*</span></label>
+                        <input type="text" class="form-control form-control-sm" id="editYear" list="yearSuggestionList" placeholder="Select year..." />
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light btn-sm" data-bs-dismiss="modal">Close</button>
+                <button type="button" class="btn btn-primary btn-sm" id="btnUpdateRecord"><i class="ri-save-line me-1"></i> Update</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script>
+        let g_canEdit = @((ViewBag.CanEdit is bool canEdit && canEdit) ? "true" : "false");
+        let g_page = 1, g_total = 0, g_pageSize = 10;
+        let g_allRows = [], g_filteredRows = [], g_currentFilter = '', g_uploadRows = [];
+        let g_networkOptions = [], g_monthOptions = [], g_yearOptions = [];
+
+        $(function () {
+            hookEvents();
+            $.when(loadNetworkLookup(), loadMonthLookup(), loadYearLookup()).always(loadList);
+        });
+
+        function hookEvents() {
+            $(document).on('hidden.bs.modal', '.modal', function () {
+                setTimeout(function () {
+                    if (!$('.modal.show').length) {
+                        $('body').removeClass('modal-open');
+                        document.body.style.removeProperty('overflow');
+                        document.body.style.removeProperty('padding-right');
+                        document.documentElement.style.removeProperty('overflow');
+                        $('.modal-backdrop').remove();
+                    }
+                }, 150);
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                g_currentFilter = ($(this).val() || '').trim().toLowerCase();
+                g_page = 1;
+                applyFilterAndRender();
+            });
+
+            $('#btnReset').on('click', function () {
+                $('#txtSearch').val('');
+                g_currentFilter = '';
+                g_page = 1;
+                loadList();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                const val = parseInt($(this).val(), 10);
+                g_pageSize = isNaN(val) || val <= 0 ? 10 : val;
+                g_page = 1;
+                applyFilterAndRender();
+            });
+
+            $('#btnPrev').on('click', function () {
+                if (g_page > 1) {
+                    g_page -= 1;
+                    applyFilterAndRender();
+                }
+            });
+
+            $('#btnNext').on('click', function () {
+                const totalPages = calcTotalPages();
+                if (g_page < totalPages) {
+                    g_page += 1;
+                    applyFilterAndRender();
+                }
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportVisibleToCsv('NetworkWiseOutboundSurveyTelejiggashaList.csv');
+            });
+
+            $('#tblNetworkWiseOutboundSurveyTelejiggasha').on('click', '.btn-edit', function () {
+                const id = parseInt($(this).data('id'), 10);
+                if (isNaN(id) || id <= 0) return;
+
+                const row = g_allRows.find(x => (x.networkWiseOutboundSurveyId ?? x.NetworkWiseOutboundSurveyId) === id);
+                if (!row) return;
+
+                $('#editSurveyId').val(id);
+                $('#editProgramName').val(row.programName ?? row.ProgramName ?? '');
+                $('#editSampleSize').val(row.sampleSize ?? row.SampleSize ?? '');
+                $('#editObjectiveOfSurvey').val(row.objectiveOfSurvey ?? row.ObjectiveOfSurvey ?? '');
+                $('#editFindings').val(row.findings ?? row.Findings ?? '');
+                $('#editMonthName').val(row.monthName ?? row.MonthName ?? '');
+                $('#editYear').val(row.year ?? row.Year ?? '');
+
+                const modal = new bootstrap.Modal(document.getElementById('modalNetworkWiseOutboundSurveyEdit'));
+                modal.show();
+            });
+
+            $('#btnUpdateRecord').on('click', function () {
+                const id = parseInt($('#editSurveyId').val(), 10);
+                if (isNaN(id) || id <= 0) return;
+
+                const programName = ($('#editProgramName').val() || '').trim();
+                const sampleSizeVal = ($('#editSampleSize').val() || '').trim();
+                const objectiveOfSurvey = ($('#editObjectiveOfSurvey').val() || '').trim();
+                const findings = ($('#editFindings').val() || '').trim();
+                const monthName = ($('#editMonthName').val() || '').trim();
+                const yearVal = ($('#editYear').val() || '').trim();
+
+                const editModalEl = document.getElementById('modalNetworkWiseOutboundSurveyEdit');
+
+                if (!programName) {
+                    showSwalMessage({ icon: 'warning', title: 'Validation Warning', text: 'Network is required.' }, 'modalNetworkWiseOutboundSurveyEdit');
+                    return;
+                }
+                if (!monthName) {
+                    showSwalMessage({ icon: 'warning', title: 'Validation Warning', text: 'Month is required.' }, 'modalNetworkWiseOutboundSurveyEdit');
+                    return;
+                }
+                if (!yearVal) {
+                    showSwalMessage({ icon: 'warning', title: 'Validation Warning', text: 'Year is required.' }, 'modalNetworkWiseOutboundSurveyEdit');
+                    return;
+                }
+
+                const payload = {
+                    NetworkWiseOutboundSurveyId: id,
+                    ProgramName: programName,
+                    SampleSize: sampleSizeVal ? parseInt(sampleSizeVal, 10) : null,
+                    ObjectiveOfSurvey: objectiveOfSurvey,
+                    Findings: findings,
+                    MonthName: monthName,
+                    Year: yearVal ? parseInt(yearVal, 10) : null
+                };
+
+                Swal.fire({
+                    icon: 'question',
+                    iconColor: '#4f46e5',
+                    title: 'Do you want to update this record?',
+                    showCancelButton: true,
+                    confirmButtonText: 'Yes, Save',
+                    cancelButtonText: 'Cancel',
+                    reverseButtons: true,
+                    buttonsStyling: false,
+                    target: editModalEl || undefined,
+                    customClass: {
+                        confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                        cancelButton: 'btn btn-light rounded-pill px-4'
+                    }
+                }).then(function (result) {
+                    if (!result.isConfirmed) return;
+
+                    const editModal = bootstrap.Modal.getInstance(editModalEl);
+                    if (editModal) editModal.hide();
+
+                    Swal.fire({
+                        title: 'Updating...',
+                        allowEscapeKey: false,
+                        allowOutsideClick: false,
+                        showConfirmButton: false,
+                        didOpen: () => Swal.showLoading()
+                    });
+
+                    $.ajax({
+                        url: '@Url.Action("Update", "NetworkWiseOutboundSurveyTelejiggasha")',
+                        type: 'POST',
+                        contentType: 'application/json; charset=utf-8',
+                        data: JSON.stringify(payload),
+                        success: function (res) {
+                            const ok = res && (res.success ?? res.Success);
+                            if (ok) {
+                                Swal.fire({
+                                    icon: 'success',
+                                    iconColor: '#22c55e',
+                                    title: 'Updated',
+                                    text: (res && (res.message || res.Message)) || 'Record updated successfully.',
+                                    buttonsStyling: false,
+                                    showConfirmButton: false,
+                                    timer: 1200,
+                                    timerProgressBar: true,
+                                    customClass: {
+                                        popup: 'swal-ios-card',
+                                        title: 'swal-ios-heading'
+                                    }
+                                }).then(function () {
+                                    loadList();
+                                });
+                            } else {
+                                let extraHtml = getResponseMessageHtml(res, 'Failed to update record.');
+                                Swal.fire({
+                                    icon: 'error',
+                                    iconColor: '#f97373',
+                                    title: 'Operation failed !!',
+                                    html: extraHtml,
+                                    confirmButtonText: 'Close',
+                                    buttonsStyling: false,
+                                    customClass: {
+                                        confirmButton: 'btn btn-danger rounded-pill px-4'
+                                    }
+                                });
+                            }
+                        },
+                        error: function () {
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Server error',
+                                text: 'Something went wrong. Please try again later.',
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    });
+                });
+            });
+
+            $('#btnUpload').on('click', function () {
+                resetUploadModal();
+                const modal = new bootstrap.Modal(document.getElementById('modalNetworkWiseOutboundSurveyUpload'));
+                modal.show();
+            });
+
+            $('#btnDownloadFormat').on('click', function () {
+                window.location.href = '@Url.Action("DownloadNetworkWiseOutboundSurveyTelejiggashaUploadFormat", "NetworkWiseOutboundSurveyTelejiggasha")';
+            });
+
+            $('#fileUpload').on('change', function () {
+                const file = this.files && this.files.length ? this.files[0] : null;
+                if (!file) return;
+
+                const formData = new FormData();
+                formData.append('file', file);
+                showSwalLoading('Uploading...', 'modalNetworkWiseOutboundSurveyUpload');
+
+                $.ajax({
+                    url: '@Url.Action("UploadNetworkWiseOutboundSurveyTelejiggashaExcel", "NetworkWiseOutboundSurveyTelejiggasha")',
+                    type: 'POST',
+                    data: formData,
+                    processData: false,
+                    contentType: false
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to read Excel file.'), timer: 3000 }, 'modalNetworkWiseOutboundSurveyUpload');
+                        return;
+                    }
+
+                    const data = res.data || res.Data || {};
+                    g_uploadRows = data.items || data.Items || [];
+                    validateUploadRows();
+                    renderUploadTable();
+                    updateUploadSummary();
+                    updateSaveButtonState();
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while uploading.', timer: 3000 }, 'modalNetworkWiseOutboundSurveyUpload');
+                });
+            });
+
+            $('#tblNetworkWiseOutboundSurveyUpload').on('input', '.nwostj-upload-input', function () {
+                const index = parseInt($(this).data('index'), 10);
+                const field = $(this).data('field');
+                const value = $(this).val();
+                if (isNaN(index) || !g_uploadRows[index] || !field) return;
+
+                g_uploadRows[index][field] = value;
+                const camelField = field.charAt(0).toLowerCase() + field.slice(1);
+                g_uploadRows[index][camelField] = value;
+                validateUploadRows();
+                $(this).toggleClass('is-invalid', (g_uploadRows[index].__errors || []).indexOf(field) >= 0);
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+
+            $('#btnSaveUpload').on('click', function () {
+                if (!g_uploadRows.length) return;
+
+                validateUploadRows();
+                updateUploadSummary();
+                updateSaveButtonState();
+                if (hasUploadValidationErrors()) {
+                    showSwalMessage({ icon: 'warning', title: 'Validation', text: 'Invalid Network, Month, or Year found. Please correct them before saving.', timer: 2500 }, 'modalNetworkWiseOutboundSurveyUpload');
+                    return;
+                }
+
+                showSwalLoading('Saving...', 'modalNetworkWiseOutboundSurveyUpload');
+                $.ajax({
+                    url: '@Url.Action("SaveNetworkWiseOutboundSurveyTelejiggashaExcel", "NetworkWiseOutboundSurveyTelejiggasha")',
+                    type: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify(g_uploadRows)
+                })
+                .done(function (res) {
+                    Swal.close();
+                    const ok = res && (res.success ?? res.Success);
+                    if (!ok) {
+                        showSwalMessage({ icon: 'error', title: 'Error', html: getResponseMessageHtml(res, 'Failed to save rows.'), timer: 3000 }, 'modalNetworkWiseOutboundSurveyUpload');
+                        return;
+                    }
+
+                    showSwalMessage({ icon: 'success', title: 'Saved', text: (res && (res.message || res.Message)) || 'Rows saved successfully.', timer: 1500 }, 'modalNetworkWiseOutboundSurveyUpload').then(function () {
+                        const modalEl = document.getElementById('modalNetworkWiseOutboundSurveyUpload');
+                        const modal = bootstrap.Modal.getInstance(modalEl);
+                        if (modal) modal.hide();
+                        setTimeout(function () {
+                            $('body').removeClass('modal-open').css({ 'overflow': '', 'padding-right': '' });
+                            $('.modal-backdrop').remove();
+                        }, 150);
+                        loadList();
+                    });
+                })
+                .fail(function () {
+                    Swal.close();
+                    showSwalMessage({ icon: 'error', title: 'Error', text: 'Server error while saving.', timer: 3000 }, 'modalNetworkWiseOutboundSurveyUpload');
+                });
+            });
+        }
+
+        function loadNetworkLookup() {
+            return $.get('@Url.Action("GetNetworkLookup", "NetworkWiseOutboundSurveyTelejiggasha")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+                g_networkOptions = res.data || res.Data || [];
+                renderLookupDatalist('networkSuggestionList', g_networkOptions);
+                validateUploadRows();
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+        }
+
+        function loadMonthLookup() {
+            return $.get('@Url.Action("GetMonthLookup", "NetworkWiseOutboundSurveyTelejiggasha")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+                g_monthOptions = res.data || res.Data || [];
+                renderLookupDatalist('monthSuggestionList', g_monthOptions);
+                validateUploadRows();
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+        }
+
+        function loadYearLookup() {
+            return $.get('@Url.Action("GetYearLookup", "NetworkWiseOutboundSurveyTelejiggasha")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+                g_yearOptions = res.data || res.Data || [];
+                renderLookupDatalist('yearSuggestionList', g_yearOptions);
+                validateUploadRows();
+                updateUploadSummary();
+                updateSaveButtonState();
+            });
+        }
+
+        function renderLookupDatalist(id, items) {
+            $('#' + id).html((items || []).map(function (item) {
+                return '<option value="' + escapeHtml(item) + '"></option>';
+            }).join(''));
+        }
+
+        function validateUploadRows() {
+            (g_uploadRows || []).forEach(function (row) {
+                row.__errors = [];
+                if (!isAllowedLookupValue(row.programName ?? row.ProgramName, g_networkOptions)) row.__errors.push('ProgramName');
+                if (!isAllowedLookupValue(row.monthName ?? row.MonthName, g_monthOptions)) row.__errors.push('MonthName');
+                if (!isAllowedLookupValue(row.year ?? row.Year, g_yearOptions)) row.__errors.push('Year');
+            });
+        }
+
+        function isAllowedLookupValue(value, options) {
+            const text = String(value || '').trim();
+            if (!text) return false;
+            return (options || []).some(function (item) {
+                return String(item || '').trim().toLowerCase() === text.toLowerCase();
+            });
+        }
+
+        function hasUploadValidationErrors() {
+            return (g_uploadRows || []).some(function (row) {
+                return row.__errors && row.__errors.length > 0;
+            });
+        }
+
+        function updateUploadSummary() {
+            if (!g_uploadRows.length) {
+                $('#uploadValidationSummary').removeClass('text-danger text-success').addClass('text-muted').text('');
+                return;
+            }
+
+            const invalidRows = [];
+            (g_uploadRows || []).forEach(function (row, index) {
+                if (row.__errors && row.__errors.length) {
+                    invalidRows.push('Row ' + (index + 2) + ': ' + row.__errors.join(', '));
+                }
+            });
+
+            if (invalidRows.length) {
+                $('#uploadValidationSummary').removeClass('text-muted text-success').addClass('text-danger').text(invalidRows.slice(0, 5).join(' | '));
+            } else {
+                $('#uploadValidationSummary').removeClass('text-muted text-danger').addClass('text-success').text('Network, Month, and Year values are valid.');
+            }
+        }
+
+        function updateSaveButtonState() {
+            $('#btnSaveUpload').prop('disabled', !g_uploadRows.length || hasUploadValidationErrors());
+        }
+
+        function loadList() {
+            $.get('@Url.Action("GetList", "NetworkWiseOutboundSurveyTelejiggasha")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) {
+                    renderEmpty((res && (res.message || res.Message)) || 'Failed to load list.');
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                g_allRows = data.items || data.Items || [];
+                g_page = 1;
+                applyFilterAndRender();
+            }).fail(function () {
+                renderEmpty('Server error while loading list.');
+            });
+        }
+
+        function applyFilterAndRender() {
+            g_filteredRows = getFilteredRows();
+            g_total = g_filteredRows.length;
+            const totalPages = calcTotalPages();
+            if (totalPages === 0) g_page = 1;
+            else if (g_page > totalPages) g_page = totalPages;
+            renderTable(g_filteredRows, g_page, g_pageSize);
+            renderFooterPager(g_page, g_pageSize, g_total);
+        }
+
+        function getFilteredRows() {
+            if (!g_currentFilter) return g_allRows;
+
+            return g_allRows.filter(function (r) {
+                const haystack = [
+                    r.programName ?? r.ProgramName ?? '',
+                    r.sampleSize ?? r.SampleSize ?? '',
+                    r.objectiveOfSurvey ?? r.ObjectiveOfSurvey ?? '',
+                    r.findings ?? r.Findings ?? '',
+                    r.monthName ?? r.MonthName ?? '',
+                    r.year ?? r.Year ?? ''
+                ].join(' ').toLowerCase();
+                return haystack.indexOf(g_currentFilter) !== -1;
+            });
+        }
+
+        function renderTable(items, page, pageSize) {
+            const tbody = $('#tblNetworkWiseOutboundSurveyTelejiggasha tbody');
+            tbody.empty();
+
+            if (!items.length) {
+                tbody.append('<tr><td colspan="8" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const startIndex = (page - 1) * pageSize;
+            const pageItems = items.slice(startIndex, startIndex + pageSize);
+            pageItems.forEach(function (r, i) {
+                const surveyId = r.networkWiseOutboundSurveyId ?? r.NetworkWiseOutboundSurveyId ?? 0;
+                let actionCol = '';
+                if (g_canEdit) {
+                    actionCol = `<td class="text-center">
+                        <button type="button" class="btn btn-sm btn-soft-primary btn-edit" data-id="${surveyId}" data-bs-toggle="tooltip" title="Edit this record">
+                            <i class="ri-edit-line"></i>
+                        </button>
+                    </td>`;
+                } else {
+                    actionCol = `<td class="text-center text-muted">-</td>`;
+                }
+
+                tbody.append(`
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(r.programName ?? r.ProgramName ?? '')}</td>
+                        <td>${escapeHtml(r.sampleSize ?? r.SampleSize ?? '')}</td>
+                        <td>${escapeHtml(r.objectiveOfSurvey ?? r.ObjectiveOfSurvey ?? '')}</td>
+                        <td>${escapeHtml(r.findings ?? r.Findings ?? '')}</td>
+                        <td>${escapeHtml(r.monthName ?? r.MonthName ?? '')}</td>
+                        <td>${escapeHtml(r.year ?? r.Year ?? '')}</td>
+                        ${actionCol}
+                    </tr>
+                `);
+            });
+            initTooltips();
+        }
+
+        function renderUploadTable() {
+            const tbody = $('#tblNetworkWiseOutboundSurveyUpload tbody');
+            tbody.empty();
+
+            if (!g_uploadRows.length) {
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No data loaded.</td></tr>');
+                return;
+            }
+
+            g_uploadRows.forEach(function (r, index) {
+                tbody.append(`
+                    <tr>
+                        <td>${buildLookupInput(index, 'ProgramName', r.programName ?? r.ProgramName ?? '', 'networkSuggestionList')}</td>
+                        <td>${escapeHtml(r.sampleSize ?? r.SampleSize ?? '')}</td>
+                        <td>${escapeHtml(r.objectiveOfSurvey ?? r.ObjectiveOfSurvey ?? '')}</td>
+                        <td>${escapeHtml(r.findings ?? r.Findings ?? '')}</td>
+                        <td>${buildLookupInput(index, 'MonthName', r.monthName ?? r.MonthName ?? '', 'monthSuggestionList')}</td>
+                        <td>${buildLookupInput(index, 'Year', r.year ?? r.Year ?? '', 'yearSuggestionList')}</td>
+                    </tr>
+                `);
+            });
+
+            $('#tblNetworkWiseOutboundSurveyUpload .nwostj-upload-input').each(function () {
+                const index = parseInt($(this).data('index'), 10);
+                const field = $(this).data('field');
+                const invalid = (g_uploadRows[index] && g_uploadRows[index].__errors || []).indexOf(field) >= 0;
+                $(this).toggleClass('is-invalid', invalid);
+            });
+        }
+
+        function buildLookupInput(index, field, value, listId) {
+            return '<input type="text" class="form-control form-control-sm nwostj-upload-input" data-index="' + index + '" data-field="' + field + '" list="' + listId + '" value="' + escapeHtml(value) + '" />';
+        }
+
+        function resetUploadModal() {
+            g_uploadRows = [];
+            $('#fileUpload').val('');
+            $('#uploadValidationSummary').text('');
+            renderUploadTable();
+            updateSaveButtonState();
+        }
+
+        function renderFooterPager(page, pageSize, total) {
+            const totalPages = calcTotalPages();
+            const from = total === 0 ? 0 : ((page - 1) * pageSize) + 1;
+            const to = total === 0 ? 0 : Math.min(page * pageSize, total);
+            $('#lblShowing').text(`Showing ${from}-${to} of ${total} records`);
+            $('#lblPageInfo').text(`Page ${totalPages === 0 ? 0 : page} of ${totalPages}`);
+            $('#btnPrev').prop('disabled', page <= 1);
+            $('#btnNext').prop('disabled', page >= totalPages);
+        }
+
+        function calcTotalPages() {
+            if (g_total <= 0) return 0;
+            return Math.ceil(g_total / g_pageSize);
+        }
+
+        function renderEmpty(msg) {
+            $('#tblNetworkWiseOutboundSurveyTelejiggasha tbody').html('<tr><td colspan="8" class="text-center text-muted py-3">' + escapeHtml(msg) + '</td></tr>');
+            g_total = 0;
+            renderFooterPager(1, g_pageSize, 0);
+        }
+
+        function showSwalLoading(title, targetModalId) {
+            const targetEl = targetModalId ? document.getElementById(targetModalId) : undefined;
+            Swal.fire({
+                title: title || 'Loading...',
+                allowEscapeKey: false,
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                target: targetEl || undefined,
+                didOpen: () => Swal.showLoading()
+            });
+        }
+
+        function showSwalMessage(opts, targetModalId) {
+            const targetEl = targetModalId ? document.getElementById(targetModalId) : undefined;
+            return Swal.fire(Object.assign({
+                buttonsStyling: false,
+                showConfirmButton: false,
+                timerProgressBar: true,
+                target: targetEl || undefined
+            }, opts || {}));
+        }
+
+        function getResponseMessageHtml(res, fallback) {
+            const msg = (res && (res.message || res.Message)) || fallback || '';
+            const errors = res && (res.errors || res.Errors);
+            let html = escapeHtml(msg);
+            if (errors && errors.length) {
+                html += '<br>' + errors.map(function (e) { return escapeHtml(e); }).join('<br>');
+            }
+            return html;
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const rows = (g_filteredRows && g_filteredRows.length ? g_filteredRows : g_allRows) || [];
+            const headers = ['SL', 'Network', 'Sample Size', 'Objective Of Survey', 'Findings', 'Month', 'Year'];
+            const lines = [headers.map(csvEscape).join(',')];
+
+            rows.forEach(function (r, index) {
+                const values = [
+                    index + 1,
+                    r.programName ?? r.ProgramName ?? '',
+                    r.sampleSize ?? r.SampleSize ?? '',
+                    r.objectiveOfSurvey ?? r.ObjectiveOfSurvey ?? '',
+                    r.findings ?? r.Findings ?? '',
+                    r.monthName ?? r.MonthName ?? '',
+                    r.year ?? r.Year ?? ''
+                ];
+                lines.push(values.map(csvEscape).join(','));
+            });
+
+            const blob = new Blob([lines.join('\r\n')], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'NetworkWiseOutboundSurveyTelejiggashaList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(value) {
+            const text = String(value ?? '');
+            return '"' + text.replace(/"/g, '""') + '"';
+        }
+
+        function escapeHtml(text) {
+            return String(text ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#39;');
+        }
+
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const list = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            list.forEach(el => new bootstrap.Tooltip(el));
+        }
+    </script>
+}

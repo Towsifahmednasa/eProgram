@@ -1,0 +1,620 @@
+@{
+    ViewBag.Title = "Projection Target Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.ProjectionTargetMasterId as int?;
+}
+
+@section Styles {
+    <link href="~/assets/libs/select2/select2.min.css" rel="stylesheet" />
+    <style>
+        .projection-card {
+            border-radius: 1rem;
+        }
+
+            .projection-card .form-control,
+            .projection-card .form-select {
+                border-radius: .75rem;
+            }
+
+            .projection-card .table > :not(caption) > * > * {
+                vertical-align: middle;
+            }
+
+            .projection-card .select2-container .select2-selection--single {
+                height: 2.625rem;
+                padding: .45rem .75rem;
+                border: 1px solid #dee2e6;
+                border-radius: .75rem;
+            }
+
+            .projection-card .select2-container .select2-selection__rendered {
+                line-height: 1.7rem;
+                padding-left: 0;
+            }
+
+            .projection-card .select2-container .select2-selection__arrow {
+                height: 2.5rem;
+            }
+
+            .projection-card input[readonly] {
+                background-color: #f8f9fa;
+            }
+    </style>
+}
+
+<div class="row justify-content-center">
+    <div class="col-xl-11">
+        <div class="card shadow-lg border border-light projection-card">
+            <div class="card-body p-4 p-lg-5">
+                <div class="d-flex justify-content-end mb-3">
+                    <a href="@Url.Action("ProjectionTargetList", "ProjectionTarget")" class="btn btn-outline-primary">
+                        <i class="ri-list-check-2 me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <input type="hidden" id="hdnProjectionTargetMasterId" value="@editId.GetValueOrDefault()" />
+
+                <div class="row g-3 align-items-end">
+                    <div class="col-lg-6">
+                        <label for="ddlFinancialYear" class="form-label fw-semibold">
+                            Financial Year <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlFinancialYear" class="form-select select2">
+                            <option value="">-- Select Financial Year --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-lg-6">
+                        <label for="ddlProduct" class="form-label fw-semibold">
+                            Product Name <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlProduct" class="form-select select2">
+                            <option value="">-- Select Product --</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="row g-3 align-items-end mt-1">
+                    <div class="col-lg-4">
+                        <label for="txtUnitPrice" class="form-label fw-semibold">
+                            Unit Price <span class="text-danger">*</span>
+                        </label>
+                        <input type="number" min="0" step="0.01" id="txtUnitPrice" class="form-control" placeholder="0.00" readonly />
+                    </div>
+
+                    <div class="col-lg-4">
+                        <label for="txtQuantity" class="form-label fw-semibold">
+                            Quantity <span class="text-danger">*</span>
+                        </label>
+                        <input type="number" min="0" step="0.01" id="txtQuantity" class="form-control" placeholder="0.00" />
+                    </div>
+
+                    <div class="col-lg-4">
+                        <label for="txtYearlyTarget" class="form-label fw-semibold">
+                            Target Amount <span class="text-danger">*</span>
+                        </label>
+                        <input type="number" min="0" step="0.01" id="txtYearlyTarget" class="form-control" placeholder="0.00" readonly />
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-center gap-2 mt-4">
+                    <button type="button" id="btnCalculate" class="btn btn-warning px-4">
+                        <i class="ri-calculator-line me-1"></i> Calculate
+                    </button>
+                    <button type="button" id="btnReset" class="btn btn-soft-secondary border px-4">
+                        <i class="ri-refresh-line me-1"></i> Reset
+                    </button>
+                </div>
+
+                <div class="table-responsive rounded-3 border mt-4">
+                    <table class="table table-bordered align-middle mb-0" id="tblProjection">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 18%;">Product Code</th>
+                                <th style="width: 26%;">Product Name</th>
+                                <th style="width: 22%;">Month Name</th>
+                                @* <th style="width: 18%;">Month Start</th> *@
+                                <th class="text-end" style="width: 14%;">Quantity</th>
+                                <th class="text-end" style="width: 14%;">Target Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyProjection">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex justify-content-center mt-4">
+                    <button type="button" id="btnSave" class="btn btn-success px-5">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="small text-muted mt-3"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let financialYears = [];
+        let products = [];
+        let monthRows = [];
+        let isLoadingProjection = false;
+
+        $(function () {
+            const id = parseInt($('#hdnProjectionTargetMasterId').val() || '0');
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+            }
+
+            initSelect2();
+
+            $.when(loadFinancialYears(), loadProducts()).done(function () {
+                bindEvents();
+
+                if (id > 0) {
+                    loadProjection(id);
+                } else {
+                    resetForm(false);
+                }
+            });
+        });
+
+        function bindEvents() {
+            $('#btnCalculate').off('click').on('click', calculateProjection);
+            $('#btnReset').off('click').on('click', function () {
+                const id = parseInt($('#hdnProjectionTargetMasterId').val() || '0');
+                if (id > 0) loadProjection(id);
+                else resetForm();
+            });
+            $('#btnSave').off('click').on('click', saveProjection);
+            $('#ddlFinancialYear').off('change.projection').on('change.projection', clearCalculatedRows);
+            $('#ddlProduct').off('change.projection').on('change.projection', onProductChanged);
+            $('#txtQuantity').off('input.projection').on('input.projection', onQuantityChanged);
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('#ddlFinancialYear').select2({
+                width: '100%',
+                placeholder: '-- Select Financial Year --',
+                allowClear: true
+            });
+
+            $('#ddlProduct').select2({
+                width: '100%',
+                placeholder: '-- Select Product --',
+                allowClear: true
+            });
+        }
+
+        function loadFinancialYears() {
+            return $.get('@Url.Action("GetFinancialYearDDL", "ProjectionTarget")')
+                .done(function (res) {
+                    const ddl = $('#ddlFinancialYear');
+                    ddl.empty().append('<option value="">-- Select Financial Year --</option>');
+
+                    if (!res || !res.success) {
+                        setEntryMessage(res?.message || 'Failed to load financial years.');
+                        return;
+                    }
+
+                    financialYears = res.data || [];
+                    financialYears.forEach(function (x) {
+                        const text = escapeHtml(x.financialYearName ?? x.FinancialYearName);
+                        ddl.append(`<option value="${x.financialYearId ?? x.FinancialYearId}">${text}</option>`);
+                    });
+                });
+        }
+
+        function loadProducts() {
+            return $.get('@Url.Action("GetProductDDL", "ProjectionTarget")')
+                .done(function (res) {
+                    const ddl = $('#ddlProduct');
+                    ddl.empty().append('<option value="">-- Select Product --</option>');
+
+                    if (!res || !res.success) {
+                        setEntryMessage(res?.message || 'Failed to load products.');
+                        return;
+                    }
+
+                    products = res.data || [];
+                    products.forEach(function (x) {
+                        const id = x.productId ?? x.ProductId;
+                        const code = escapeHtml(x.productCode ?? x.ProductCode ?? '');
+                        const name = escapeHtml(x.productName ?? x.ProductName ?? '');
+                        ddl.append(`<option value="${id}">${code ? code + ' - ' : ''}${name}</option>`);
+                    });
+                });
+        }
+
+        function loadProjection(id) {
+            $.get('@Url.Action("GetByIdWithDetails", "ProjectionTarget")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    fireAlert('error', 'Load Failed', res?.message || 'Failed to load projection target.');
+                    return;
+                }
+
+                const data = res.data;
+                isLoadingProjection = true;
+                const selectedProductId = ensureProductOption(data);
+
+                $('#ddlFinancialYear').val(data.financialYearId ?? data.FinancialYearId).trigger('change');
+                $('#ddlProduct').val(selectedProductId).trigger('change');
+                const savedUnitPrice = parseFloat(data.unitPrice ?? data.UnitPrice ?? 0);
+                const selectedUnitPrice = getProductUnitPrice(getSelectedProduct());
+                $('#txtUnitPrice').val(formatInputNumber(savedUnitPrice > 0 ? savedUnitPrice : selectedUnitPrice));
+                $('#txtQuantity').val(formatInputNumber(data.quantity ?? data.Quantity));
+                $('#txtYearlyTarget').val(formatInputNumber(data.yearlyTarget ?? data.YearlyTarget));
+                isLoadingProjection = false;
+
+                monthRows = (data.details ?? data.Details ?? []).map(function (x) {
+                    return {
+                        monthSequence: x.monthSequence ?? x.MonthSequence,
+                        monthNo: x.monthNo ?? x.MonthNo,
+                        monthName: x.monthName ?? x.MonthName,
+                        monthStartDate: x.monthStartDate ?? x.MonthStartDate,
+                        targetQty: parseFloat(x.targetQty ?? x.TargetQty ?? 0),
+                        targetAmount: parseFloat(x.targetAmount ?? x.TargetAmount ?? 0)
+                    };
+                });
+
+                renderTable();
+            });
+        }
+
+        function calculateProjection() {
+            const selectedFy = getSelectedFinancialYear();
+            const selectedProduct = getSelectedProduct();
+            const unitPrice = parseFloat($('#txtUnitPrice').val() || '0');
+            const quantity = parseFloat($('#txtQuantity').val() || '0');
+            const targetAmount = parseFloat($('#txtYearlyTarget').val() || '0');
+
+            if (!selectedFy) {
+                fireAlert('warning', 'Validation', 'Please select Financial Year.');
+                return;
+            }
+
+            if (!selectedProduct) {
+                fireAlert('warning', 'Validation', 'Please select Product.');
+                return;
+            }
+
+            if (!(unitPrice > 0)) {
+                fireAlert('warning', 'Validation', 'Unit Price must be greater than 0.');
+                return;
+            }
+
+            if (!(quantity > 0)) {
+                fireAlert('warning', 'Validation', 'Quantity must be greater than 0.');
+                $('#txtQuantity').focus();
+                return;
+            }
+
+            if (!(targetAmount > 0)) {
+                fireAlert('warning', 'Validation', 'Target Amount must be greater than 0.');
+                $('#txtYearlyTarget').focus();
+                return;
+            }
+
+            const months = generateMonths(selectedFy);
+            const amountAllocations = distributeAmount(targetAmount, months.length);
+            const quantityAllocations = distributeAmount(quantity, months.length);
+
+            monthRows = months.map(function (m, index) {
+                return {
+                    monthSequence: index + 1,
+                    monthNo: m.monthNo,
+                    monthName: m.monthName,
+                    monthStartDate: m.monthStartDate,
+                    targetQty: quantityAllocations[index],
+                    targetAmount: amountAllocations[index]
+                };
+            });
+
+            renderTable();
+        }
+
+        function saveProjection() {
+            const selectedFy = getSelectedFinancialYear();
+            const selectedProduct = getSelectedProduct();
+            const unitPrice = parseFloat($('#txtUnitPrice').val() || '0');
+            const quantity = parseFloat($('#txtQuantity').val() || '0');
+            const targetAmount = parseFloat($('#txtYearlyTarget').val() || '0');
+            const id = parseInt($('#hdnProjectionTargetMasterId').val() || '0');
+
+            if (!selectedFy || !selectedProduct || !(unitPrice > 0) || !(quantity > 0) || !(targetAmount > 0) || monthRows.length === 0) {
+                fireAlert('warning', 'Validation', 'Please select financial year, product, enter quantity, and calculate before save.');
+                return;
+            }
+
+            const payload = {
+                projectionTargetMasterId: id,
+                financialYearId: selectedFy.financialYearId ?? selectedFy.FinancialYearId,
+                financialYearName: selectedFy.financialYearName ?? selectedFy.FinancialYearName,
+                financialYearStartDate: selectedFy.startDate ?? selectedFy.StartDate,
+                financialYearEndDate: selectedFy.endDate ?? selectedFy.EndDate,
+                productId: selectedProduct.productId ?? selectedProduct.ProductId,
+                productCode: selectedProduct.productCode ?? selectedProduct.ProductCode,
+                productName: selectedProduct.productName ?? selectedProduct.ProductName,
+                unitPrice: unitPrice,
+                quantity: quantity,
+                yearlyTarget: targetAmount,
+                details: monthRows.map(function (x) {
+                    return {
+                        monthSequence: x.monthSequence,
+                        monthNo: x.monthNo,
+                        monthName: x.monthName,
+                        monthStartDate: x.monthStartDate,
+                        targetQty: x.targetQty,
+                        targetAmount: x.targetAmount
+                    };
+                })
+            };
+
+            $.ajax({
+                url: '@Url.Action("SaveWithDetails", "ProjectionTarget")',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify(payload),
+                success: function (res) {
+                    if (!res || !res.success) {
+                        const text = (res?.errors || []).join('\n') || res?.message || 'Save failed.';
+                        fireAlert('error', 'Save Failed', text);
+                        return;
+                    }
+
+                    $('#hdnProjectionTargetMasterId').val(res.id || 0);
+                    fireAlert('success', 'Saved', res.message || 'Projection target saved successfully.');
+                    if (res.id) {
+                        loadProjection(res.id);
+                    }
+                },
+                error: function () {
+                    fireAlert('error', 'Save Failed', 'Unexpected error occurred while saving.');
+                }
+            });
+        }
+
+        function renderTable() {
+            const tbody = $('#tbodyProjection');
+            const selectedProduct = getSelectedProduct();
+            const code = escapeHtml(selectedProduct?.productCode ?? selectedProduct?.ProductCode ?? $('#ddlProduct option:selected').text().split(' - ')[0] ?? '');
+            const name = escapeHtml(selectedProduct?.productName ?? selectedProduct?.ProductName ?? $('#ddlProduct option:selected').text().split(' - ').slice(1).join(' - ') ?? '');
+
+            if (!monthRows.length) {
+                tbody.html('<tr><td colspan="5" class="text-center text-muted py-4">Calculate করলে monthly rows এখানে আসবে।</td></tr>');
+                return;
+            }
+
+            let html = '';
+            monthRows.forEach(function (row) {
+                html += `
+                    <tr>
+                        <td>${code}</td>
+                        <td>${name}</td>
+                        <td>${escapeHtml(row.monthName || '')}</td>
+                        <td class="text-end">${formatNumber(row.targetQty)}</td>
+                        <td class="text-end">${formatNumber(row.targetAmount)}</td>
+                    </tr>`;
+            });
+
+            tbody.html(html);
+            setEntryMessage(`Total Monthly Quantity: ${formatNumber(sumQuantity())} | Total Monthly Target: ${formatNumber(sumTarget())}`);
+        }
+
+        function onProductChanged() {
+            if (isLoadingProjection) return;
+
+            const selectedProduct = getSelectedProduct();
+            const unitPrice = selectedProduct ? getProductUnitPrice(selectedProduct) : 0;
+            $('#txtUnitPrice').val(selectedProduct ? formatInputNumber(unitPrice) : '');
+            updateTargetAmount();
+            clearCalculatedRows();
+        }
+
+        function onQuantityChanged() {
+            if (isLoadingProjection) return;
+
+            updateTargetAmount();
+            clearCalculatedRows();
+        }
+
+        function updateTargetAmount() {
+            const unitPrice = parseFloat($('#txtUnitPrice').val() || '0');
+            const quantity = parseFloat($('#txtQuantity').val() || '0');
+
+            if (quantity > 0) {
+                $('#txtYearlyTarget').val(formatInputNumber(round2(unitPrice * quantity)));
+            } else {
+                $('#txtYearlyTarget').val('');
+            }
+        }
+
+        function clearCalculatedRows() {
+            if (isLoadingProjection || !monthRows.length) return;
+
+            monthRows = [];
+            setEntryMessage('');
+            renderTable();
+        }
+
+        function ensureProductOption(data) {
+            const productId = data.productId ?? data.ProductId;
+            const productCode = String(data.productCode ?? data.ProductCode ?? '');
+            const productName = String(data.productName ?? data.ProductName ?? '');
+            const unitPrice = parseFloat(data.unitPrice ?? data.UnitPrice ?? 0);
+
+            const productById = products.find(x => (x.productId ?? x.ProductId) === productId);
+            if (productById) return productId;
+
+            const productByCode = products.find(x => String(x.productCode ?? x.ProductCode ?? '') === productCode);
+            if (productByCode) return productByCode.productId ?? productByCode.ProductId;
+
+            if (productId > 0) {
+                const ddl = $('#ddlProduct');
+                const text = `${productCode ? productCode + ' - ' : ''}${productName}`;
+                ddl.append(`<option value="${productId}">${escapeHtml(text)}</option>`);
+                products.push({
+                    productId,
+                    productCode,
+                    productName,
+                    unitPrice
+                });
+            }
+
+            return productId;
+        }
+
+        function generateMonths(financialYear) {
+            const startRaw = financialYear.startDate ?? financialYear.StartDate;
+            const endRaw = financialYear.endDate ?? financialYear.EndDate;
+            const start = startRaw ? new Date(startRaw) : null;
+            const end = endRaw ? new Date(endRaw) : null;
+
+            if (start && end && !isNaN(start) && !isNaN(end) && start <= end) {
+                const months = [];
+                const cursor = new Date(start.getFullYear(), start.getMonth(), 1);
+                const last = new Date(end.getFullYear(), end.getMonth(), 1);
+
+                while (cursor <= last && months.length < 18) {
+                    months.push({
+                        monthNo: cursor.getMonth() + 1,
+                        monthName: cursor.toLocaleString('en-US', { month: 'long' }),
+                        monthStartDate: formatIsoDate(cursor)
+                    });
+                    cursor.setMonth(cursor.getMonth() + 1);
+                }
+
+                if (months.length > 0) return months;
+            }
+
+            const nameText = String(financialYear.financialYearName ?? financialYear.FinancialYearName ?? '');
+            const matchedYear = nameText.match(/(\d{4})/);
+            const startYear = matchedYear ? parseInt(matchedYear[1], 10) : new Date().getFullYear();
+            const fallback = [];
+            const baseDate = new Date(startYear, 6, 1);
+            for (let i = 0; i < 12; i++) {
+                const d = new Date(baseDate.getFullYear(), baseDate.getMonth() + i, 1);
+                fallback.push({
+                    monthNo: d.getMonth() + 1,
+                    monthName: d.toLocaleString('en-US', { month: 'long' }),
+                    monthStartDate: formatIsoDate(d)
+                });
+            }
+            return fallback;
+        }
+
+        function distributeAmount(total, count) {
+            const values = [];
+            const base = Math.floor((total / count) * 100) / 100;
+            let used = 0;
+
+            for (let i = 0; i < count; i++) {
+                if (i === count - 1) {
+                    values.push(round2(total - used));
+                } else {
+                    values.push(round2(base));
+                    used = round2(used + base);
+                }
+            }
+
+            return values;
+        }
+
+        function resetForm(clearId = true) {
+            if (clearId) $('#hdnProjectionTargetMasterId').val('0');
+            isLoadingProjection = true;
+            $('#ddlFinancialYear').val('').trigger('change');
+            $('#ddlProduct').val('').trigger('change');
+            $('#txtUnitPrice').val('');
+            $('#txtQuantity').val('');
+            $('#txtYearlyTarget').val('');
+            isLoadingProjection = false;
+            monthRows = [];
+            setEntryMessage('');
+            renderTable();
+        }
+
+        function getSelectedFinancialYear() {
+            const id = parseInt($('#ddlFinancialYear').val() || '0');
+            return financialYears.find(x => (x.financialYearId ?? x.FinancialYearId) === id) || null;
+        }
+
+        function getSelectedProduct() {
+            const id = parseInt($('#ddlProduct').val() || '0');
+            return products.find(x => (x.productId ?? x.ProductId) === id) || null;
+        }
+
+        function sumTarget() {
+            return monthRows.reduce(function (sum, x) { return sum + parseFloat(x.targetAmount || 0); }, 0);
+        }
+
+        function sumQuantity() {
+            return monthRows.reduce(function (sum, x) { return sum + parseFloat(x.targetQty || 0); }, 0);
+        }
+
+        function getProductUnitPrice(product) {
+            return parseFloat(product?.unitPrice ?? product?.UnitPrice ?? 0);
+        }
+
+        function round2(value) {
+            return Math.round((parseFloat(value || 0) + Number.EPSILON) * 100) / 100;
+        }
+
+        function formatNumber(value) {
+            const num = parseFloat(value || 0);
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function formatInputNumber(value) {
+            const num = parseFloat(value || 0);
+            if (isNaN(num)) return '';
+            return num.toFixed(2);
+        }
+
+        function formatDate(value) {
+            if (!value) return '';
+            const d = new Date(value);
+            if (isNaN(d)) return '';
+            return d.toLocaleDateString('en-GB');
+        }
+
+        function formatIsoDate(value) {
+            const d = new Date(value);
+            if (isNaN(d)) return null;
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+
+        function setEntryMessage(text) {
+            $('#entryMessage').text(text || '');
+        }
+
+        function fireAlert(icon, title, text) {
+            Swal.fire({
+                icon: icon,
+                title: title,
+                text: text,
+                confirmButtonText: 'OK'
+            });
+        }
+    </script>
+}

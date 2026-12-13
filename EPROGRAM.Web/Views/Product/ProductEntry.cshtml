@@ -1,0 +1,471 @@
+@{
+    ViewBag.Title = "Product Entry";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+
+    var editId = ViewBag.ProductId as int?;
+}
+
+@section Styles {
+    <link href="~/assets/libs/select2/select2.min.css" rel="stylesheet" />
+    <style>
+        .form-control:focus, .form-select:focus {
+            border-color: rgba(79,70,229,.35);
+            box-shadow: 0 0 0 .2rem rgba(79,70,229,.15);
+        }
+
+        .select2-container .select2-selection--single {
+            height: 2.375rem;
+            padding: .375rem .75rem;
+            border: 1px solid #dee2e6;
+            border-radius: .5rem;
+        }
+
+        .select2-container .select2-selection__rendered {
+            line-height: 1.6rem;
+            padding-left: 0;
+        }
+
+        .select2-container .select2-selection__arrow {
+            height: 2.25rem;
+        }
+
+        .select2-container--default.select2-container--focus .select2-selection--single {
+            border-color: rgba(79,70,229,.35);
+            box-shadow: 0 0 0 .2rem rgba(79,70,229,.15);
+        }
+    </style>
+}
+
+<div class="row justify-content-center">
+    <div class="col-lg-9 col-xl-8">
+        <div class="card shadow-lg border border-light rounded-4">
+            <div class="card-body p-4">
+
+                <div class="d-flex justify-content-between align-items-start mb-4">
+                    <div>
+                        <h5 class="mb-1">Product Entry</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue ? "Update existing product." : "Create a new product.")
+                        </small>
+                    </div>
+
+                    <a href="@Url.Action("ProductList", "Product")"
+                       class="btn btn-outline-primary">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-4" />
+
+                <input type="hidden" id="hdnProductId" value="@editId.GetValueOrDefault()" />
+
+                <!-- SAP Product Code -->
+                <div class="mb-3">
+                    <label for="txtAsapProductCode" class="form-label fw-semibold">
+                        SAP Product Code
+                    </label>
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="txtAsapProductCode"
+                           placeholder="e.g. SAP-001"
+                           maxlength="50" />
+                    <div id="txtAsapProductCodeFeedback" class="text-danger small mt-1" style="display:none;"></div>
+                    <small class="text-muted" id="txtAsapProductCodeHelp">SAP unique product code.</small>
+                </div>
+
+                <!-- Product Name -->
+                <div class="mb-3">
+                    <label for="txtProductName" class="form-label fw-semibold">
+                        Product Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           class="form-control rounded-3"
+                           id="txtProductName"
+                           placeholder="e.g. Napa 500mg" />
+                    <small class="text-muted">Product display name for reports and dropdowns.</small>
+                </div>
+
+                <!-- UOM -->
+                <div class="mb-3">
+                    <label for="ddlUOM" class="form-label fw-semibold">
+                        UOM <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlUOM" class="form-select rounded-3 select2">
+                        <option value="">-- Select UOM --</option>
+                    </select>
+                    <small class="text-muted">Unit of measurement.</small>
+                </div>
+
+                <!-- Product Category -->
+                <div class="mb-3">
+                    <label for="ddlProductCategory" class="form-label fw-semibold">
+                        Product Category <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlProductCategory" class="form-select rounded-3 select2">
+                        <option value="">-- Select Product Category --</option>
+                    </select>
+                    <small class="text-muted">Category master driven.</small>
+                </div>
+
+                <!-- Product Type -->
+                <div class="mb-4">
+                    <label for="ddlProductType" class="form-label fw-semibold">
+                        Product Type <span class="text-danger">*</span>
+                    </label>
+                    <select id="ddlProductType" class="form-select rounded-3 select2">
+                        <option value="">-- Select Product Type --</option>
+                    </select>
+                    <small class="text-muted">Type master driven.</small>
+                </div>
+
+                <!-- Buttons -->
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button"
+                            id="btnReset"
+                            class="btn btn-soft-secondary flex-fill rounded-3 border">
+                        <i class="ri-arrow-go-back-line me-1"></i>
+                        Reset
+                    </button>
+
+                    <button type="button"
+                            id="btnSave"
+                            class="btn btn-primary flex-fill rounded-3">
+                        <i class="ri-save-3-line me-1"></i>
+                        Save
+                    </button>
+                </div>
+
+                <div id="entryMessage" class="mt-3 small text-muted"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        $(function () {
+            initSelect2();
+            const id = parseInt($('#hdnProductId').val() || '0');
+
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+            }
+
+            // Load DDLs first, then load product (edit)
+            $.when(loadUOM(), loadCategory(), loadType())
+                .done(function () {
+                    if (id > 0) loadProduct(id);
+                });
+
+            $('#btnSave').on('click', saveProduct);
+            $('#btnReset').on('click', resetForm);
+
+            $('#txtAsapProductCode').on('blur', checkSapCodeUnique);
+            $('#txtAsapProductCode').on('input', function () {
+                if ($('#txtAsapProductCode').hasClass('is-invalid')) {
+                    checkSapCodeUnique();
+                }
+            });
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('#ddlUOM').select2({
+                width: '100%',
+                placeholder: '-- Select UOM --',
+                allowClear: true
+            });
+
+            $('#ddlProductCategory').select2({
+                width: '100%',
+                placeholder: '-- Select Product Category --',
+                allowClear: true
+            });
+
+            $('#ddlProductType').select2({
+                width: '100%',
+                placeholder: '-- Select Product Type --',
+                allowClear: true
+            });
+        }
+
+        // ---------- Swal helper ----------
+        function warn(title, text, focusSelector) {
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: title,
+                text: text,
+                confirmButtonText: 'OK',
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-warning rounded-pill px-4'
+                }
+            }).then(() => { if (focusSelector) $(focusSelector).focus(); });
+        }
+
+        // ----------- DDL loaders (return jqXHR) -----------
+        function loadUOM() {
+            return $.get('@Url.Action("GetAllUOM", "Product")')
+                .done(function (res) {
+                    const ddl = $('#ddlUOM');
+                    ddl.empty().append('<option value="">-- Select UOM --</option>');
+
+                    if (!res || !res.success) {
+                        $('#entryMessage').text(res?.message || 'Failed to load UOM.');
+                        return;
+                    }
+
+                    (res.data || []).forEach(function (x) {
+                        ddl.append(`<option value="${x.uomId ?? x.UOMId}">${x.uomName ?? x.UOMName}</option>`);
+                    });
+                });
+        }
+
+        function loadCategory() {
+            return $.get('@Url.Action("GetAllProductCategory", "Product")')
+                .done(function (res) {
+                    const ddl = $('#ddlProductCategory');
+                    ddl.empty().append('<option value="">-- Select Product Category --</option>');
+
+                    if (!res || !res.success) {
+                        $('#entryMessage').text(res?.message || 'Failed to load category.');
+                        return;
+                    }
+
+                    (res.data || []).forEach(function (x) {
+                        ddl.append(`<option value="${x.productCategoryId ?? x.ProductCategoryId}">${x.categoryName ?? x.CategoryName}</option>`);
+                    });
+                });
+        }
+
+        function loadType() {
+            return $.get('@Url.Action("GetAllProductType", "Product")')
+                .done(function (res) {
+                    const ddl = $('#ddlProductType');
+                    ddl.empty().append('<option value="">-- Select Product Type --</option>');
+
+                    if (!res || !res.success) {
+                        $('#entryMessage').text(res?.message || 'Failed to load product type.');
+                        return;
+                    }
+
+                    (res.data || []).forEach(function (x) {
+                        ddl.append(`<option value="${x.productTypeId ?? x.ProductTypeId}">${x.productTypeName ?? x.ProductTypeName}</option>`);
+                    });
+                });
+        }
+
+        // ----------- Load product (edit) -----------
+        function loadProduct(id) {
+            $.get('@Url.Action("GetById", "Product")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    $('#entryMessage').text(res?.message || 'Failed to load product.');
+                    return;
+                }
+
+                $('#txtAsapProductCode').val(res.data.asapProductCode ?? res.data.AsapProductCode ?? '');
+                $('#txtProductName').val(res.data.productName ?? res.data.ProductName ?? '');
+
+                // Now DDL already loaded, so selected value will show
+                $('#ddlUOM').val((res.data.uomId ?? res.data.UOMId ?? '')).trigger('change.select2');
+                $('#ddlProductCategory').val((res.data.productCategoryId ?? res.data.ProductCategoryId ?? '')).trigger('change.select2');
+                $('#ddlProductType').val((res.data.productTypeId ?? res.data.ProductTypeId ?? '')).trigger('change.select2');
+            });
+        }
+
+        let isCodeDuplicate = false;
+
+        function checkSapCodeUnique() {
+            const code = $('#txtAsapProductCode').val().trim();
+            const id = parseInt($('#hdnProductId').val() || '0');
+
+            if (!code) {
+                isCodeDuplicate = false;
+                $('#txtAsapProductCode').removeClass('is-invalid');
+                $('#txtAsapProductCodeFeedback').hide().text('');
+                $('#txtAsapProductCodeHelp').show();
+                return $.Deferred().resolve(false).promise();
+            }
+
+            return $.get('@Url.Action("CheckDuplicateAsapProductCode", "Product")', { asapProductCode: code, excludeId: id })
+                .done(function (res) {
+                    if (res && res.isDuplicate) {
+                        isCodeDuplicate = true;
+                        $('#txtAsapProductCode').addClass('is-invalid');
+                        $('#txtAsapProductCodeFeedback').text('This SAP Product Code already exists. Please choose a unique code.').show();
+                        $('#txtAsapProductCodeHelp').hide();
+                    } else {
+                        isCodeDuplicate = false;
+                        $('#txtAsapProductCode').removeClass('is-invalid');
+                        $('#txtAsapProductCodeFeedback').hide().text('');
+                        $('#txtAsapProductCodeHelp').show();
+                    }
+                })
+                .fail(function () {
+                    isCodeDuplicate = false;
+                });
+        }
+
+        // ----------- Save -----------
+        function saveProduct() {
+            $('#entryMessage').text('');
+
+            const id = parseInt($('#hdnProductId').val() || '0');
+            const asapProductCode = $('#txtAsapProductCode').val().trim();
+            const productName = $('#txtProductName').val().trim();
+
+            if (isCodeDuplicate) {
+                warn('Duplicate SAP Code', 'This SAP Product Code already exists. Please choose a unique code.', '#txtAsapProductCode');
+                return;
+            }
+
+            const uomVal = $('#ddlUOM').val();
+            const catVal = $('#ddlProductCategory').val();
+            const typeVal = $('#ddlProductType').val();
+
+            if (!productName) { warn('Name required', 'Product Name is required.', '#txtProductName'); return; }
+            if (!uomVal)      { warn('UOM required', 'Please select UOM.', '#ddlUOM'); return; }
+            if (!catVal)      { warn('Category required', 'Please select Product Category.', '#ddlProductCategory'); return; }
+            if (!typeVal)     { warn('Type required', 'Please select Product Type.', '#ddlProductType'); return; }
+
+            const uomId = parseInt(uomVal);
+            const categoryId = parseInt(catVal);
+            const typeId = parseInt(typeVal);
+
+            checkSapCodeUnique().always(function () {
+                if (isCodeDuplicate) {
+                    warn('Duplicate SAP Code', 'This SAP Product Code already exists. Please choose a unique code.', '#txtAsapProductCode');
+                    return;
+                }
+
+                Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: id > 0 ? 'Do you want to update this product?' : 'Do you want to save this product?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "Product")',
+                    type: 'POST',
+                    data: {
+                        productId: id,
+                        asapProductCode: asapProductCode,
+                        productName: productName,
+                        uomId: uomId,
+                        productCategoryId: categoryId,
+                        productTypeId: typeId
+                    },
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: id > 0 ? 'Updated' : 'Saved',
+                                text: res.message || 'Product saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("ProductList", "Product")';
+                            });
+                        } else {
+                            var extraHtml = '';
+                            if (res && res.errors && res.errors.length) {
+                                extraHtml =
+                                    '<ul class="swal-ios-list mb-0">' +
+                                    res.errors.map(e => '<li>' + e + '</li>').join('') +
+                                    '</ul>';
+                            }
+
+                            Swal.fire({
+                                icon: 'error',
+                                iconColor: '#f97373',
+                                title: 'Operation failed !!',
+                                html: `${extraHtml || (res?.message || '')}`,
+                                confirmButtonText: 'Close',
+                                buttonsStyling: false,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading',
+                                    htmlContainer: 'swal-ios-body',
+                                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                                }
+                            });
+                        }
+                    },
+                    error: function () {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Server error',
+                            text: 'Something went wrong. Please try again later.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                });
+            });
+            });
+        }
+
+        function resetForm() {
+            const id = parseInt($('#hdnProductId').val() || '0');
+            if (id > 0) {
+                // Reload DDLs then product again (safe)
+                $.when(loadUOM(), loadCategory(), loadType())
+                    .done(function () {
+                        loadProduct(id);
+                    });
+            } else {
+                isCodeDuplicate = false;
+                $('#txtAsapProductCode').removeClass('is-invalid').val('');
+                $('#txtAsapProductCodeFeedback').hide().text('');
+                $('#txtAsapProductCodeHelp').show();
+                $('#txtProductName').val('');
+                $('#ddlUOM').val('').trigger('change.select2');
+                $('#ddlProductCategory').val('').trigger('change.select2');
+                $('#ddlProductType').val('').trigger('change.select2');
+                $('#entryMessage').text('');
+            }
+        }
+    </script>
+}

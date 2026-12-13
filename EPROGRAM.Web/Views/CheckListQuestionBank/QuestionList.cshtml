@@ -1,0 +1,601 @@
+﻿@{
+    ViewBag.Title = "Question List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+</style>
+
+<style>
+    /* pager like screenshot */
+    .epg-pager-btn {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-radius: .5rem;
+    }
+
+    .epg-page-size {
+        width: 90px;
+        min-width: 90px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <!-- Search + New button row -->
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by question, description or answer type..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("QuestionEntry", "CheckListQuestionBank")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Question
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <!-- Responsive table -->
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblQuestion">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Question</th>
+                            <th style="width: 220px;">Description</th>
+                            <th style="width: 160px;">Answer Type</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 170px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- filled by jQuery -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- ✅ New Pager UI (like screenshot) -->
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2 gap-2">
+                <small class="text-muted mb-0">
+                    Showing <span id="showFrom">0</span>–<span id="showTo">0</span> of
+                    <span id="totalQuestionCount">0</span> questions
+                </small>
+
+                <div class="d-flex align-items-center gap-2">
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm epg-page-size">
+                            <option value="5">5</option>
+                            <option value="10" selected>10</option>
+                            <option value="25">25</option>
+                            <option value="50">50</option>
+                        </select>
+                    </div>
+
+                    <button type="button"
+                            id="btnPrevPage"
+                            class="btn btn-outline-primary btn-sm epg-pager-btn"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Previous page">
+                        <i class="ri-arrow-left-s-line"></i>
+                    </button>
+
+                    <span class="small text-muted" id="pageLabel">Page 1 of 1</span>
+
+                    <button type="button"
+                            id="btnNextPage"
+                            class="btn btn-outline-primary btn-sm epg-pager-btn"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Next page">
+                        <i class="ri-arrow-right-s-line"></i>
+                    </button>
+                </div>
+            </div>
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ====================== QUESTION DETAILS MODAL ====================== -->
+<div class="modal fade" id="questionDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-question-line me-1"></i> Question Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+
+                <div class="mb-2">
+                    <label class="text-muted small d-block mb-1">Question</label>
+                    <div class="fw-semibold" id="lblDetTitle">-</div>
+                </div>
+
+                <div class="mb-2">
+                    <label class="text-muted small d-block mb-1">Description</label>
+                    <div id="lblDetDesc">-</div>
+                </div>
+
+                <div class="row mb-3">
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Answer Type</label>
+                        <div id="lblDetType">-</div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Status</label>
+                        <div id="lblDetStatus">-</div>
+                    </div>
+                    <div class="col-md-4 mb-2" style="display: none !important;">
+                        <label class="text-muted small d-block mb-1">Question Id</label>
+                        <div id="lblDetId">-</div>
+                    </div>
+                </div>
+
+                <hr />
+
+                <h6 class="mb-2">Options</h6>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Option Text</th>
+                                <th style="width:100px;">Order</th>
+                                <th style="width:100px;">Active</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyDetOptions"></tbody>
+                    </table>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allQuestions = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let totalPagesCache = 1;
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            // page size dropdown
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10', 10);
+                currentPage = 1;
+                renderTable();
+            });
+
+            // prev/next
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                if (currentPage < totalPagesCache) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            loadQuestions();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            initTooltips();
+        });
+
+        // ================= LOAD ==================
+        function loadQuestions() {
+            $('#listMessage').text('Loading questions...');
+            $.get('@Url.Action("GetAll", "CheckListQuestionBank")',
+                { onlyActive: false },
+                function (res) {
+                    if (!res || !res.success) {
+                        $('#listMessage').text((res && res.message) || 'Failed to load questions.');
+                        allQuestions = [];
+                        currentPage = 1;
+                        renderTable();
+                        return;
+                    }
+
+                    $('#listMessage').text('');
+                    allQuestions = res.data || [];
+                    currentPage = 1;
+                    renderTable();
+                })
+            .fail(function () {
+                $('#listMessage').text('Server error while loading questions.');
+                allQuestions = [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        function getFilteredData() {
+            if (!currentFilter) return allQuestions;
+
+            return allQuestions.filter(x => {
+                const title = (x.questionTitle || x.QuestionTitle || '').toLowerCase();
+                const desc = (x.questionDescription || x.QuestionDescription || '').toLowerCase();
+                const type = (x.answerGroupType || x.AnswerGroupType || '').toLowerCase();
+
+                return title.indexOf(currentFilter) !== -1
+                    || desc.indexOf(currentFilter) !== -1
+                    || type.indexOf(currentFilter) !== -1;
+            });
+        }
+
+        // ================= TABLE RENDER ==================
+        function renderTable() {
+            const tbody = $('#tblQuestion tbody');
+            tbody.empty();
+
+            const data = getFilteredData();
+            const total = data.length;
+            $('#totalQuestionCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pageLabel').text('Page 1 of 1');
+                setPagerState(1, 1);
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                initTooltips();
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            totalPagesCache = totalPages;
+
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            $('#pageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            setPagerState(currentPage, totalPages);
+
+            $.each(pageItems, function (i, row) {
+                const id = row.questionId || row.QuestionId;
+                const title = row.questionTitle || row.QuestionTitle || '';
+                const descFull = row.questionDescription || row.QuestionDescription || '';
+                const answerType = row.answerGroupType || row.AnswerGroupType || '';
+                const isActive = !!(row.isActive ?? row.IsActive);
+
+                // ✅ optional: server can send these (to change button style)
+                const usedInSetCount = parseInt(row.usedInSetCount || row.UsedInSetCount || '0', 10);
+                const isUsedInSet = !!(row.isUsedInSet ?? row.IsUsedInSet) || usedInSetCount > 0;
+
+                const descShort = descFull.length > 80 ? (descFull.substring(0, 77) + '...') : descFull;
+
+                const badge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const viewButtonHtml = (canView === true || canView === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewQuestion(${id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="View details">
+                        <i class="ri-eye-line"></i>
+                    </button>`
+                    : '';
+
+                const editButtonHtml = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editQuestion(${id})"
+                            data-bs-toggle="tooltip"
+                            data-bs-placement="top"
+                            title="Edit this question">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+
+                // ✅ hard delete nai, only inactivate → style change
+                let inactivateBtnHtml = '';
+
+                if (!(canEdit === true || canEdit === 'true')) {
+                    inactivateBtnHtml = '';
+                } else if (!isActive) {
+                    inactivateBtnHtml = `
+                        <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                type="button"
+                                disabled
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Already inactive">
+                            <i class="ri-forbid-2-line"></i>
+                        </button>`;
+                } else if (isUsedInSet) {
+                    inactivateBtnHtml = `
+                        <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                type="button"
+                                disabled
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Used in checklist set — cannot inactivate">
+                            <i class="ri-link-m"></i>
+                        </button>`;
+                } else {
+                    inactivateBtnHtml = `
+                        <button class="btn btn-sm btn-soft-danger epg-action-btn"
+                                type="button"
+                                onclick="deleteQuestion(${id})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Inactivate this question">
+                            <i class="ri-close-circle-line"></i>
+                        </button>`;
+                }
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(title)}</td>
+                        <td>${escapeHtml(descShort)}</td>
+                        <td>${escapeHtml(answerType)}</td>
+                        <td>${badge}</td>
+                        <td class="text-center">
+                            ${viewButtonHtml}
+                            ${editButtonHtml}
+                            ${inactivateBtnHtml}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            initTooltips();
+        }
+
+        function setPagerState(page, totalPages) {
+            const prevDisabled = page <= 1;
+            const nextDisabled = page >= totalPages;
+
+            $('#btnPrevPage').prop('disabled', prevDisabled);
+            $('#btnNextPage').prop('disabled', nextDisabled);
+        }
+
+        // ================= ACTIONS ==================
+        function editQuestion(id) {
+            window.location.href =
+                '@Url.Action("QuestionEntry", "CheckListQuestionBank")' + '?id=' + id;
+        }
+
+        function deleteQuestion(id) {
+            if (!id) return;
+
+            Swal.fire({
+                icon: 'warning',
+                iconColor: '#f97316',
+                title: 'Inactivate this question?',
+                text: 'This will inactivate the question from the question bank.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Inactivate',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-danger rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Inactivating…',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.post('@Url.Action("SoftDelete", "CheckListQuestionBank")',
+                    { id: id },
+                    function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: 'Inactivated',
+                                text: res.message || 'Question inactivated successfully.',
+                                confirmButtonText: 'OK',
+                                buttonsStyling: false,
+                                customClass: {
+                                    confirmButton: 'btn btn-primary rounded-pill px-4'
+                                }
+                            }).then(function () {
+                                loadQuestions();
+                            });
+                        } else {
+                            showErrorPopup(res, 'Inactivation failed.');
+                        }
+                    })
+                .fail(function () {
+                    showServerError();
+                });
+            });
+        }
+
+        // ======== VIEW DETAILS (MODAL) =========
+        function viewQuestion(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetWithOptionsById", "CheckListQuestionBank")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        showErrorPopup(res, 'Failed to load question details.');
+                        return;
+                    }
+
+                    const q = res.data;
+                    const qId = q.questionId || q.QuestionId;
+                    const title = q.questionTitle || q.QuestionTitle || '';
+                    const desc = q.questionDescription || q.QuestionDescription || '';
+                    const type = q.answerGroupType || q.AnswerGroupType || '';
+                    const isActive = !!(q.isActive ?? q.IsActive);
+
+                    $('#lblDetId').text(qId || '-');
+                    $('#lblDetTitle').text(title || '-');
+                    $('#lblDetDesc').text(desc || '-');
+                    $('#lblDetType').text(type || '-');
+                    $('#lblDetStatus').html(
+                        isActive
+                            ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                            : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>'
+                    );
+
+                    const tbody = $('#tbodyDetOptions');
+                    tbody.empty();
+
+                    const opts = q.options || q.Options || [];
+                    if (!opts.length) {
+                        tbody.append('<tr><td colspan="4" class="text-center text-muted py-2">No options defined.</td></tr>');
+                    } else {
+                        $.each(opts, function (idx, o) {
+                            const optText = o.optionText || o.OptionText || '';
+                            const sortOrder = o.sortOrder || o.SortOrder || 0;
+                            const active = !!(o.isActive ?? o.IsActive);
+
+                            const badge = active
+                                ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                                : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                            const tr = `
+                                <tr>
+                                    <td>${idx + 1}</td>
+                                    <td>${escapeHtml(optText)}</td>
+                                    <td>${sortOrder}</td>
+                                    <td>${badge}</td>
+                                </tr>`;
+                            tbody.append(tr);
+                        });
+                    }
+
+                    const modalEl = document.getElementById('questionDetailModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                })
+            .fail(function () { showServerError(); });
+        }
+
+        // ================= POPUP HELPERS ==================
+        function showErrorPopup(res, fallbackMsg) {
+            let msg = fallbackMsg || 'Operation failed.';
+
+            if (res && res.message) msg = res.message;
+
+            let extraHtml = '';
+            if (res && res.errors && res.errors.length) {
+                extraHtml =
+                    '<ul class="mb-0 text-start">' +
+                    res.errors.map(e => `<li>${escapeHtml(e)}</li>`).join('') +
+                    '</ul>';
+            }
+
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed !!',
+                html: extraHtml || escapeHtml(msg),
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        function showServerError() {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Server error',
+                text: 'Something went wrong. Please try again later.',
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: { confirmButton: 'btn btn-danger rounded-pill px-4' }
+            });
+        }
+
+        // ================= UTILS ==================
+        function initTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+            const tooltipTriggerList =
+                [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'));
+            tooltipTriggerList.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+
+

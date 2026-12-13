@@ -1,0 +1,717 @@
+@{
+    ViewBag.Title = "Training Approval";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .ta-summary-chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        padding: 0.35rem 0.75rem;
+        border-radius: 999px;
+        border: 1px solid #dbe4ff;
+        background: #f5f8ff;
+        color: #3552a3;
+        font-size: 0.8rem;
+        font-weight: 600;
+    }
+
+    .ta-card-title {
+        font-weight: 700;
+    }
+
+    .ta-meta {
+        color: #6b7280;
+        font-size: 0.85rem;
+    }
+
+    .ta-detail-card {
+        border: 1px solid #e5e7eb;
+        border-radius: 0.9rem;
+        padding: 0.85rem 0.95rem;
+        background: #fff;
+        height: 100%;
+    }
+
+    .ta-detail-label {
+        font-size: 0.82rem;
+        color: #6b7280;
+        margin-bottom: 0.2rem;
+    }
+
+    .ta-detail-value {
+        font-weight: 600;
+        color: #111827;
+    }
+
+    .status-filter-btn {
+        border-radius: 999px;
+        padding: 0.35rem 0.95rem;
+        font-weight: 600;
+        font-size: 0.85rem;
+        transition: all 0.2s ease;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+    }
+    .status-filter-btn.active.btn-outline-warning {
+        background-color: #ffc107;
+        color: #212529;
+        border-color: #ffc107;
+    }
+    .status-filter-btn.active.btn-outline-success {
+        background-color: #198754;
+        color: #fff;
+        border-color: #198754;
+    }
+    .status-filter-btn.active.btn-outline-danger {
+        background-color: #dc3545;
+        color: #fff;
+        border-color: #dc3545;
+    }
+    .status-filter-btn.active.btn-outline-secondary {
+        background-color: #495057;
+        color: #fff;
+        border-color: #495057;
+    }
+
+    .epg-swal-popup {
+        border-radius: 1.1rem !important;
+        padding: 1.5rem 1.5rem 1.25rem !important;
+        box-shadow: 0 24px 60px rgba(15, 23, 42, 0.18) !important;
+    }
+
+    .epg-swal-title {
+        font-size: 1.45rem !important;
+        font-weight: 700 !important;
+        color: #1f2937 !important;
+    }
+
+    .epg-swal-html {
+        font-size: 1rem !important;
+        color: #4b5563 !important;
+        line-height: 1.65 !important;
+    }
+
+    .epg-swal-confirm {
+        min-width: 112px;
+        border-radius: 0.65rem !important;
+        padding: 0.7rem 1.1rem !important;
+        font-weight: 600 !important;
+        box-shadow: 0 12px 28px rgba(22, 163, 74, 0.24);
+    }
+
+    .epg-swal-cancel {
+        min-width: 112px;
+        border-radius: 0.65rem !important;
+        padding: 0.7rem 1.1rem !important;
+        font-weight: 600 !important;
+        border: 1px solid #d1d5db !important;
+        background: #fff !important;
+        color: #374151 !important;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3 gap-2">
+                    <div>
+                        <h5 class="mb-1">Training Approval</h5>
+                        <small class="text-muted">Pending training participant requests assigned to your approval step.</small>
+                    </div>
+                    <div class="d-flex gap-2">
+                        <button type="button" class="btn btn-light btn-sm" id="btnRefreshQueue">
+                            <i class="ri-refresh-line me-1"></i> Refresh
+                        </button>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-3">
+                    <button type="button" class="btn btn-sm btn-outline-warning active status-filter-btn" data-status="Pending">
+                        <i class="ri-time-line me-1"></i> Pending <span class="badge bg-warning text-dark ms-1" id="cntPending">0</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-success status-filter-btn" data-status="Approved">
+                        <i class="ri-checkbox-circle-line me-1"></i> Approved <span class="badge bg-success ms-1" id="cntApproved">0</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-danger status-filter-btn" data-status="Returned">
+                        <i class="ri-close-circle-line me-1"></i> Returned <span class="badge bg-danger ms-1" id="cntReturned">0</span>
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary status-filter-btn" data-status="All">
+                        <i class="ri-list-check me-1"></i> All <span class="badge bg-secondary ms-1" id="cntAll">0</span>
+                    </button>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0"><i class="ri-search-line"></i></span>
+                            <input type="text" id="txtSearch" class="form-control border-0" placeholder="Search by training / program / team / requester..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblTrainingApproval">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Training Name</th>
+                                <th>Program</th>
+                                <th>Training Team</th>
+                                <th>Venue / Address</th>
+                                <th>From Date</th>
+                                <th>To Date</th>
+                                <th>Requested By</th>
+                                <th>Request Date</th>
+                                <th>Current Step</th>
+                                <th>Status</th>
+                                <th>Participants</th>
+                                <th class="text-center" style="width:160px;">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2 gap-2">
+                    <small class="text-muted mb-0">
+                        Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of <span id="totalCount">0</span> records
+                    </small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <span class="text-muted small">Rows per page</span>
+                        <select id="ddlPageSize" class="form-select form-select-sm" style="width:90px;">
+                            <option value="10" selected>10</option>
+                            <option value="20">20</option>
+                            <option value="50">50</option>
+                        </select>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnPrevPage"><i class="ri-arrow-left-s-line"></i></button>
+                        <span class="text-muted small" id="pageLabel">Page 1 of 1</span>
+                        <button type="button" class="btn btn-outline-primary btn-sm" id="btnNextPage"><i class="ri-arrow-right-s-line"></i></button>
+                    </div>
+                </div>
+
+                <div id="queueMessage" class="small text-muted mt-2"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="approvalDetailsModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title"><i class="ri-eye-line me-1"></i> Training Approval Details</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row g-3 mb-3">
+                    <div class="col-md-4">
+                        <div class="ta-detail-card">
+                            <div class="ta-detail-label">Training Name</div>
+                            <div class="ta-detail-value" id="lblTrainingName">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="ta-detail-card">
+                            <div class="ta-detail-label">Program</div>
+                            <div class="ta-detail-value" id="lblProgram">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-4">
+                        <div class="ta-detail-card">
+                            <div class="ta-detail-label">Training Team</div>
+                            <div class="ta-detail-value" id="lblTrainingTeam">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-6">
+                        <div class="ta-detail-card">
+                            <div class="ta-detail-label">Venue / Address</div>
+                            <div class="ta-detail-value" id="lblVenue">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="ta-detail-card">
+                            <div class="ta-detail-label">Requested By</div>
+                            <div class="ta-detail-value" id="lblRequestedBy">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="ta-detail-card">
+                            <div class="ta-detail-label">Current Step</div>
+                            <div class="ta-detail-value" id="lblCurrentStep">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-hover align-middle mb-0 epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Provider Name</th>
+                                <th>Mobile No</th>
+                                <th>Program</th>
+                                <th>Basic Training Date</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tblApprovalParticipantsBody">
+                            <tr>
+                                <td colspan="6" class="text-center text-muted py-3">No participant found.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script>
+        let queueRows = [];
+        let filteredRows = [];
+        let currentPage = 1;
+        let pageSize = 10;
+        let selectedStatus = 'Pending';
+        let detailsModalInstance = null;
+
+        $(document).ready(function () {
+            detailsModalInstance = new bootstrap.Modal(document.getElementById('approvalDetailsModal'));
+
+            $('.status-filter-btn').on('click', function () {
+                $('.status-filter-btn').removeClass('active');
+                $(this).addClass('active');
+                selectedStatus = $(this).data('status');
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#txtSearch').on('input', function () {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10', 10);
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                } else if (totalPages === 0) {
+                    currentPage = 1;
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            $('#btnRefreshQueue').on('click', function () {
+                loadQueue();
+            });
+
+            $(document).on('click', '.btn-view-approval', function () {
+                const requestId = parseInt($(this).data('id'), 10);
+                const row = queueRows.find(x => x.trainingParticipantRequestId === requestId);
+                if (row) {
+                    showDetails(row);
+                }
+            });
+
+            $(document).on('click', '.btn-approve-queue', function () {
+                const requestId = parseInt($(this).data('id'), 10);
+                approveRequest(requestId);
+            });
+
+            $(document).on('click', '.btn-reject-queue', function () {
+                const requestId = parseInt($(this).data('id'), 10);
+                rejectRequest(requestId);
+            });
+
+            loadQueue();
+        });
+
+        function loadQueue() {
+            $('#queueMessage').text('Loading approval queue...');
+
+            $.get('@Url.Action("GetApprovalQueue", "TrainingApproval")')
+                .done(function (res) {
+                    if (!res || !res.success) {
+                        queueRows = [];
+                        filteredRows = [];
+                        updateStatusCounts();
+                        renderTable();
+                        $('#queueMessage').text(res && res.message ? res.message : 'Failed to load approval queue.');
+                        return;
+                    }
+
+                    queueRows = (res.data && res.data.rows) ? res.data.rows : [];
+                    updateStatusCounts();
+                    currentPage = 1;
+                    applyFilters();
+                    $('#queueMessage').text(queueRows.length ? '' : 'No approval request found.');
+                })
+                .fail(function () {
+                    queueRows = [];
+                    filteredRows = [];
+                    updateStatusCounts();
+                    renderTable();
+                    $('#queueMessage').text('Failed to load approval queue.');
+                });
+        }
+
+        function updateStatusCounts() {
+            const pending = queueRows.filter(x => (x.approvalStatus || 'Pending').toLowerCase() === 'pending').length;
+            const approved = queueRows.filter(x => (x.approvalStatus || '').toLowerCase() === 'approved').length;
+            const returned = queueRows.filter(x => (x.approvalStatus || '').toLowerCase() === 'returned').length;
+            const all = queueRows.length;
+
+            $('#cntPending').text(pending);
+            $('#cntApproved').text(approved);
+            $('#cntReturned').text(returned);
+            $('#cntAll').text(all);
+        }
+
+        function applyFilters() {
+            const search = ($('#txtSearch').val() || '').toString().trim().toLowerCase();
+
+            filteredRows = queueRows.filter(function (item) {
+                const itemStatus = (item.approvalStatus || 'Pending').toLowerCase();
+                const statusMatch = !selectedStatus || selectedStatus === 'All' 
+                    || itemStatus === selectedStatus.toLowerCase();
+
+                const haystack = [
+                    item.trainingName,
+                    item.programShortName,
+                    item.trainingTeamName,
+                    item.requestedByUserName,
+                    item.venuAndAddress,
+                    item.approvalStatus
+                ].join(' ').toLowerCase();
+
+                return statusMatch && (!search || haystack.indexOf(search) !== -1);
+            });
+
+            renderTable();
+        }
+
+        function renderTable() {
+            const tbody = $('#tblTrainingApproval tbody');
+            tbody.empty();
+
+            const total = filteredRows.length;
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages && totalPages > 0) {
+                currentPage = totalPages;
+            }
+
+            if (!total) {
+                tbody.append('<tr><td colspan="13" class="text-center text-muted py-3">No approval request found.</td></tr>');
+                updatePager(0, 0, 0, 0);
+                return;
+            }
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const pageRows = filteredRows.slice(startIndex, startIndex + pageSize);
+
+            pageRows.forEach(function (item, index) {
+                const sl = startIndex + index + 1;
+                const participantCount = item.participantCount !== undefined ? item.participantCount : (item.participants || []).length;
+                const itemStatus = (item.approvalStatus || 'Pending').toLowerCase();
+
+                let statusBadge = '';
+                if (itemStatus === 'approved') {
+                    statusBadge = '<span class="badge bg-success-subtle text-success">Approved</span>';
+                } else if (itemStatus === 'returned') {
+                    statusBadge = '<span class="badge bg-danger-subtle text-danger">Returned</span>';
+                } else {
+                    statusBadge = '<span class="badge bg-warning-subtle text-warning">Pending</span>';
+                }
+
+                let actionHtml = `
+                    <button type="button" class="btn btn-sm btn-soft-info me-1 btn-view-approval" data-id="${item.trainingParticipantRequestId}" title="View Details">
+                        <i class="ri-eye-line"></i>
+                    </button>
+                `;
+
+                if (itemStatus === 'pending') {
+                    actionHtml += `
+                        <button type="button" class="btn btn-sm btn-soft-success btn-approve-queue" data-id="${item.trainingParticipantRequestId}" title="Approve">
+                            <i class="ri-check-line me-1"></i> Approved
+                        </button>
+                        <button type="button" class="btn btn-sm btn-soft-danger btn-reject-queue ms-1" data-id="${item.trainingParticipantRequestId}" title="Return">
+                            <i class="ri-arrow-go-back-line me-1"></i> Returned
+                        </button>
+                    `;
+                }
+
+                tbody.append(`
+                    <tr>
+                        <td>${sl}</td>
+                        <td>
+                            <div class="fw-semibold">${htmlEncode(item.trainingName)}</div>
+                        </td>
+                        <td>${htmlEncode(item.programShortName || '-')}</td>
+                        <td>${htmlEncode(item.trainingTeamName || '-')}</td>
+                        <td>${htmlEncode(item.venuAndAddress || '-')}</td>
+                        <td>${formatDate(item.fromDate)}</td>
+                        <td>${formatDate(item.toDate)}</td>
+                        <td>${htmlEncode(item.requestedByUserName || '-')}</td>
+                        <td>${formatDateTime(item.createdAt)}</td>
+                        <td><span class="ta-summary-chip">Step ${item.currentStep || 0}</span></td>
+                        <td>${statusBadge}</td>
+                        <td>${participantCount}</td>
+                        <td class="text-center">${actionHtml}</td>
+                    </tr>
+                `);
+            });
+
+            updatePager(startIndex + 1, startIndex + pageRows.length, total, totalPages);
+        }
+
+        function showDetails(row) {
+            $('#lblTrainingName').text(row.trainingName || '-');
+            $('#lblProgram').text(row.programShortName || '-');
+            $('#lblTrainingTeam').text(row.trainingTeamName || '-');
+            $('#lblVenue').text(row.venuAndAddress || '-');
+            $('#lblRequestedBy').text(row.requestedByUserName || '-');
+            $('#lblCurrentStep').text(`Step ${row.currentStep || 0}`);
+
+            const tbody = $('#tblApprovalParticipantsBody');
+            tbody.empty();
+
+            if (row.participants && row.participants.length > 0) {
+                renderParticipantRows(row.participants);
+                detailsModalInstance.show();
+                return;
+            }
+
+            tbody.append('<tr><td colspan="6" class="text-center text-muted py-3"><span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>Loading participants...</td></tr>');
+            detailsModalInstance.show();
+
+            $.get('@Url.Action("GetApprovalParticipants", "TrainingApproval")', { trainingParticipantRequestId: row.trainingParticipantRequestId })
+                .done(function (res) {
+                    if (res && res.success && res.data) {
+                        row.participants = res.data;
+                        renderParticipantRows(row.participants);
+                    } else {
+                        tbody.html('<tr><td colspan="6" class="text-center text-muted py-3">No participant found.</td></tr>');
+                    }
+                })
+                .fail(function () {
+                    tbody.html('<tr><td colspan="6" class="text-center text-danger py-3">Failed to load participants.</td></tr>');
+                });
+        }
+
+        function renderParticipantRows(participants) {
+            const tbody = $('#tblApprovalParticipantsBody');
+            tbody.empty();
+
+            if (!participants || !participants.length) {
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No participant found.</td></tr>');
+                return;
+            }
+
+            participants.forEach(function (item, index) {
+                tbody.append(`
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${htmlEncode(item.providerName || '-')}</td>
+                        <td>${htmlEncode(item.mobileNo || '-')}</td>
+                        <td>${htmlEncode(item.program || '-')}</td>
+                        <td>${formatDate(item.basicTrainingDate)}</td>
+                        <td>${htmlEncode(item.status || '-')}</td>
+                    </tr>
+                `);
+            });
+        }
+
+        function approveRequest(requestId) {
+            const row = queueRows.find(x => x.trainingParticipantRequestId === requestId);
+            const title = row && row.trainingName ? row.trainingName : 'this request';
+
+            Swal.fire({
+                title: 'Approve request?',
+                text: `You are approving ${title}.`,
+                icon: 'question',
+                showCancelButton: true,
+                confirmButtonText: 'Approve',
+                cancelButtonText: 'Cancel',
+                customClass: {
+                    popup: 'epg-swal-popup',
+                    title: 'epg-swal-title',
+                    htmlContainer: 'epg-swal-html',
+                    confirmButton: 'btn btn-success epg-swal-confirm',
+                    cancelButton: 'epg-swal-cancel'
+                },
+                confirmButtonClass: 'btn btn-success w-xs me-2 mt-2',
+                cancelButtonClass: 'btn btn-light w-xs mt-2',
+                buttonsStyling: false
+            }).then(function (result) {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                $.ajax({
+                    url: '@Url.Action("Approve", "TrainingApproval")',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({ trainingParticipantRequestId: requestId })
+                }).done(function (res) {
+                    Swal.fire({
+                        title: res && res.success ? 'Approved' : 'Failed',
+                        text: res && res.message ? res.message : 'Approval action failed.',
+                        icon: res && res.success ? 'success' : 'error',
+                        customClass: {
+                            popup: 'epg-swal-popup',
+                            title: 'epg-swal-title',
+                            htmlContainer: 'epg-swal-html',
+                            confirmButton: 'btn btn-primary epg-swal-confirm'
+                        },
+                        confirmButtonClass: 'btn btn-primary',
+                        buttonsStyling: false
+                    }).then(function () {
+                        if (res && res.success) {
+                            loadQueue();
+                        }
+                    });
+                }).fail(function () {
+                    Swal.fire({
+                        title: 'Failed',
+                        text: 'Approval action failed.',
+                        icon: 'error',
+                        customClass: {
+                            popup: 'epg-swal-popup',
+                            title: 'epg-swal-title',
+                            htmlContainer: 'epg-swal-html',
+                            confirmButton: 'btn btn-primary epg-swal-confirm'
+                        },
+                        confirmButtonClass: 'btn btn-primary',
+                        buttonsStyling: false
+                    });
+                });
+            });
+        }
+
+        function rejectRequest(requestId) {
+            const row = queueRows.find(x => x.trainingParticipantRequestId === requestId);
+            const title = row && row.trainingName ? row.trainingName : 'this request';
+
+            Swal.fire({
+                title: 'Return request?',
+                text: `You are returning ${title}. Participants will remain available for new training entry.`,
+                icon: 'warning',
+                iconColor: '#ef4444',
+                input: 'textarea',
+                inputPlaceholder: 'Enter reason / remarks for return...',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Return',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                customClass: {
+                    popup: 'epg-swal-popup',
+                    title: 'epg-swal-title',
+                    htmlContainer: 'epg-swal-html',
+                    confirmButton: 'btn btn-danger epg-swal-confirm',
+                    cancelButton: 'epg-swal-cancel'
+                },
+                confirmButtonClass: 'btn btn-danger w-xs me-2 mt-2',
+                cancelButtonClass: 'btn btn-light w-xs mt-2',
+                buttonsStyling: false
+            }).then(function (result) {
+                if (!result.isConfirmed) {
+                    return;
+                }
+
+                const remarks = (result.value || '').trim();
+
+                $.ajax({
+                    url: '@Url.Action("Reject", "TrainingApproval")',
+                    method: 'POST',
+                    contentType: 'application/json',
+                    data: JSON.stringify({
+                        trainingParticipantRequestId: requestId,
+                        remarks: remarks
+                    })
+                }).done(function (res) {
+                    Swal.fire({
+                        title: res && res.success ? 'Returned' : 'Failed',
+                        text: res && res.message ? res.message : 'Return action failed.',
+                        icon: res && res.success ? 'success' : 'error',
+                        customClass: {
+                            popup: 'epg-swal-popup',
+                            title: 'epg-swal-title',
+                            htmlContainer: 'epg-swal-html',
+                            confirmButton: 'btn btn-primary epg-swal-confirm'
+                        },
+                        confirmButtonClass: 'btn btn-primary',
+                        buttonsStyling: false
+                    }).then(function () {
+                        if (res && res.success) {
+                            loadQueue();
+                        }
+                    });
+                }).fail(function () {
+                    Swal.fire({
+                        title: 'Failed',
+                        text: 'Return action failed.',
+                        icon: 'error',
+                        customClass: {
+                            popup: 'epg-swal-popup',
+                            title: 'epg-swal-title',
+                            htmlContainer: 'epg-swal-html',
+                            confirmButton: 'btn btn-primary epg-swal-confirm'
+                        },
+                        confirmButtonClass: 'btn btn-primary',
+                        buttonsStyling: false
+                    });
+                });
+            });
+        }
+
+        function updatePager(showFrom, showTo, total, totalPages) {
+            $('#showFrom').text(showFrom);
+            $('#showTo').text(showTo);
+            $('#totalCount').text(total);
+            $('#pageLabel').text(`Page ${totalPages ? currentPage : 1} of ${totalPages || 1}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1 || totalPages === 0);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages || totalPages === 0);
+        }
+
+        function getTotalPages() {
+            return filteredRows.length ? Math.ceil(filteredRows.length / pageSize) : 0;
+        }
+
+        function formatDate(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('en-GB');
+        }
+
+        function formatDateTime(value) {
+            if (!value) return '-';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return '-';
+            return d.toLocaleDateString('en-GB') + ' ' + d.toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' });
+        }
+
+        function htmlEncode(value) {
+            return $('<div/>').text(value || '').html();
+        }
+    </script>
+}

@@ -1,0 +1,122 @@
+@{
+    ViewBag.Title = "Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --ffd-ink:#13223a; --ffd-soft:#7f8aa3; --ffd-bg:#f3f6fb;
+        --ffd-card-1:linear-gradient(135deg,#2f9d57 0%,#5ec96f 100%);
+        --ffd-card-2:linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);
+        --ffd-card-3:linear-gradient(135deg,#2f3542 0%,#586170 100%);
+        --ffd-card-4:linear-gradient(135deg,#2799b5 0%,#5ec8dd 100%);
+        --tjd-blue:#2f6eb6; --tjd-orange:#f28b2c; --tjd-green:#2ea66a; --tjd-navy:#18335d;
+    }
+    .ffd-page{background:radial-gradient(circle at 10% -10%,#fff,var(--ffd-bg) 45%,#e9eef8 100%);border:1px solid #e6ebf5;border-radius:18px;padding:18px}
+    .ffd-title,.tjd-title,.tjd-panel-title,.tjd-pie-title{font-family:"Poppins","Segoe UI",Tahoma,sans-serif}
+    .ffd-title{color:var(--ffd-ink);margin:0}.ffd-subtitle,.tjd-subtitle,.tjd-panel-subtitle,.tjd-pie-subtitle{color:var(--ffd-soft)}
+    .ffd-links-wrap,.ffd-table-wrap,.tjd-panel,.tjd-pie-card{border:1px solid #dbe4f3;border-radius:14px;background:linear-gradient(180deg,rgba(255,255,255,.96),rgba(246,250,255,.94));box-shadow:0 10px 22px rgba(16,24,40,.08)}
+    .ffd-links-wrap{margin-bottom:16px;padding:14px}.ffd-links-grid{display:grid;grid-template-columns:repeat(9,minmax(150px,1fr));gap:10px;overflow-x:auto}
+    .ffd-link-card{text-decoration:none;border:0;border-radius:12px;padding:12px 14px;min-height:64px;display:flex;align-items:center;justify-content:center;box-shadow:0 8px 18px rgba(36,72,128,.16)}
+    .ffd-link-name{color:#fff;font-weight:700;font-size:.94rem;margin:0}
+    .ffd-link-card:nth-child(1){background:linear-gradient(135deg,#2f9d57 0%,#5ec96f 100%)} .ffd-link-card:nth-child(2){background:linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%)} .ffd-link-card:nth-child(3){background:linear-gradient(135deg,#8b5cf6 0%,#a78bfa 100%)} .ffd-link-card:nth-child(4){background:linear-gradient(135deg,#f97316 0%,#fb923c 100%)} .ffd-link-card:nth-child(5){background:linear-gradient(135deg,#0f766e 0%,#14b8a6 100%)} .ffd-link-card:nth-child(6){background:linear-gradient(135deg,#475569 0%,#64748b 100%)} .ffd-link-card:nth-child(7){background:linear-gradient(135deg,#be123c 0%,#e11d48 100%)} .ffd-link-card:nth-child(8){background:linear-gradient(135deg,#6d28d9 0%,#8b5cf6 100%)} .ffd-link-card:nth-child(9){background:linear-gradient(135deg,#0e7490 0%,#06b6d4 100%)}
+    .ffd-grid,.tjd-kpi-grid,.tjd-pies-grid,.tjd-tables-grid{display:grid;gap:16px}.ffd-grid{grid-template-columns:repeat(4,minmax(220px,1fr))}.tjd-kpi-grid{grid-template-columns:repeat(4,minmax(180px,1fr))}
+    .ffd-card,.tjd-kpi{border-radius:14px;color:#fff;padding:14px;box-shadow:0 10px 24px rgba(22,33,59,.14);position:relative;overflow:hidden}
+    .ffd-card::after,.tjd-kpi::after{content:"";position:absolute;border-radius:50%;background:rgba(255,255,255,.14)}
+    .ffd-card::after{width:120px;height:120px;right:-40px;top:-40px}.tjd-kpi::after{width:86px;height:86px;right:-16px;bottom:-18px}
+    .ffd-card-top{display:flex;align-items:center;gap:12px;margin-bottom:14px}.ffd-icon{width:44px;height:44px;border-radius:9px;background:rgba(255,255,255,.88);color:#0f172a;display:inline-flex;align-items:center;justify-content:center;font-size:1.2rem}
+    .ffd-group{font-weight:700;font-size:1.05rem}.ffd-provider,.ffd-cycle{font-size:.84rem}.ffd-metrics{border-top:1px solid rgba(255,255,255,.28);padding-top:10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    .ffd-metric-label,.tjd-kpi-label{font-size:.72rem;text-transform:uppercase;letter-spacing:.2px}.ffd-metric-value,.tjd-kpi-value{font-weight:700;line-height:1.1}.ffd-metric-value{font-size:1.65rem}.tjd-kpi-value{font-size:2rem;margin-top:12px}
+    .ffd-table,.tjd-table{margin-bottom:0}.ffd-table thead th,.tjd-table thead th{background:linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);color:#fff;font-size:.82rem;text-transform:uppercase;border-bottom:0}
+    .ffd-table tbody td,.ffd-table tfoot td,.tjd-table tbody td,.tjd-table tfoot td{font-size:.9rem;color:#2f3e5e;border-color:#e7edf8;background:rgba(255,255,255,.86)} .ffd-table tfoot td,.tjd-table tfoot td{font-weight:700}
+    .ffd-empty,.tjd-empty{text-align:center;padding:24px;border:1px dashed #cad6eb;border-radius:10px;color:#7a86a0;background:#fff}
+    @@media (max-width:1399.98px){.ffd-grid{grid-template-columns:repeat(2,minmax(220px,1fr))}}
+    @@media (max-width:1199.98px){.ffd-grid{grid-template-columns:1fr}}
+    @@media (max-width:767.98px){.ffd-page{padding:14px;border-radius:14px}.ffd-links-grid,.ffd-grid{grid-template-columns:1fr}}
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="ffd-page">
+            <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+                <div>
+                    <h5 class="ffd-title">Dashboard</h5>
+                    <div class="ffd-subtitle">Provider visit summary and TeleJiggasha insights</div>
+                </div>
+            </div>
+
+            <div class="ffd-links-wrap">
+                <div class="mb-2"><h6 class="mb-0" style="color:#1c355a;font-size:.95rem;font-weight:700;">Quick Access</h6></div>
+                <div class="ffd-links-grid">
+                    <a class="ffd-link-card" href="http://182.163.127.104/admin/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">FullCare</p></a>
+                    <a class="ffd-link-card" href="https://gsm.smc-bd.org/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">GSM</p></a>
+                    <a class="ffd-link-card" href="https://pharmacy.smc-bd.org/index.php/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">Pharmacy</p></a>
+                    <a class="ffd-link-card" href="http://niltaraclinic.smc-bd.org/auth/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">Clinic</p></a>
+                    <a class="ffd-link-card" href="http://103.219.160.178/smc/users/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">BSERS/GSERS/RSERS</p></a>
+                    <a class="ffd-link-card" href="https://hris.smc-bd.org/" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">HRIS</p></a>
+                    <a class="ffd-link-card" href="https://lms.smc-bd.org/smclms/index.php/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">LMS</p></a>
+                    <a class="ffd-link-card" href="http://182.160.103.236:8079/admin/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">e-Sales</p></a>
+                    <a class="ffd-link-card" href="http://182.160.103.234:8079/admin/login" target="_blank" rel="noopener noreferrer"><p class="ffd-link-name">e-DMS</p></a>
+                </div>
+            </div>
+
+            <div id="cardsContainer" class="ffd-grid mb-3"></div>
+            <div class="ffd-table-wrap mb-3">
+                <div class="table-responsive">
+                    <table class="table table-hover ffd-table">
+                        <thead><tr><th style="width:60px;">SL</th><th>Program</th><th>Total Provider</th><th>Total Visited</th><th>Provider Visited</th><th>Pending Provider Visit</th></tr></thead>
+                        <tbody id="dashboardTableBody"></tbody>
+                        <tfoot><tr><td colspan="2">Total</td><td id="ftTotalProvider">0</td><td id="ftTotalVisited">0</td><td id="ftUniqueVisited">0</td><td id="ftUniqueVisitPending">0</td></tr></tfoot>
+                    </table>
+                </div>
+            </div>
+
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script>
+        $(function () { loadDashboardData(); });
+
+        function loadDashboardData() {
+            $.get('@Url.Action("GetProviderVisitCounts", "Dashboard")', function (res) {
+                if (!(res && res.success)) return renderEmpty(res?.message || 'Failed to load dashboard data.');
+                const rows = Array.isArray(res.data) ? res.data : [];
+                if (!rows.length) return renderEmpty('No data found.');
+                renderCards(rows); renderTable(rows);
+            }).fail(function () { renderEmpty('Server error while loading dashboard data.'); });
+        }
+
+        function renderCards(rows) {
+            const gradients = ['var(--ffd-card-1)', 'var(--ffd-card-2)', 'var(--ffd-card-3)', 'var(--ffd-card-4)'];
+            const icons = ['ri-stethoscope-line', 'ri-heart-pulse-line', 'ri-user-star-line', 'ri-hospital-line'];
+            $('#cardsContainer').html(rows.map(function (r, idx) {
+                return `<div class="ffd-card" style="background:${gradients[idx % gradients.length]}"><div class="ffd-card-top"><span class="ffd-icon"><i class="${icons[idx % icons.length]}"></i></span><div><div class="ffd-group">${escapeHtml(safe(getValue(r, 'GroupName')))}</div><div class="ffd-provider">Total Provider: ${escapeHtml(numberFmt(getValue(r, 'TotalProvider')))}</div><div class="ffd-cycle">April-June</div></div></div><div class="ffd-metrics"><div><div class="ffd-metric-label">Provider Visited</div><div class="ffd-metric-value">${escapeHtml(numberFmt(getValue(r, 'UniqueVisited')))}</div></div><div><div class="ffd-metric-label">Total Visit</div><div class="ffd-metric-value">${escapeHtml(numberFmt(getValue(r, 'TotalVisited')))}</div></div></div></div>`;
+            }).join(''));
+        }
+
+        function renderTable(rows) {
+            let tp = 0, tv = 0, uv = 0, up = 0;
+            $('#dashboardTableBody').html(rows.map(function (r, i) {
+                const a = Number(getValue(r, 'TotalProvider') || 0), b = Number(getValue(r, 'TotalVisited') || 0), c = Number(getValue(r, 'UniqueVisited') || 0), d = Number(getValue(r, 'UniqueVisitPending') || 0);
+                tp += a; tv += b; uv += c; up += d;
+                return `<tr><td>${i + 1}</td><td>${escapeHtml(safe(getValue(r, 'GroupName')))}</td><td>${escapeHtml(numberFmt(a))}</td><td>${escapeHtml(numberFmt(b))}</td><td>${escapeHtml(numberFmt(c))}</td><td>${escapeHtml(numberFmt(d))}</td></tr>`;
+            }).join(''));
+            $('#ftTotalProvider').text(numberFmt(tp)); $('#ftTotalVisited').text(numberFmt(tv)); $('#ftUniqueVisited').text(numberFmt(uv)); $('#ftUniqueVisitPending').text(numberFmt(up));
+        }
+
+        function renderEmpty(message) {
+            $('#cardsContainer').html(`<div class="ffd-empty w-100">${escapeHtml(message)}</div>`);
+            $('#dashboardTableBody').html(`<tr><td colspan="6" class="text-center text-muted py-3">${escapeHtml(message)}</td></tr>`);
+            $('#ftTotalProvider,#ftTotalVisited,#ftUniqueVisited,#ftUniqueVisitPending').text('0');
+        }
+
+        function formatReportingCycle(startingMonthId, reportingCycleMonths) { const start = Number(startingMonthId || 0), months = Number(reportingCycleMonths || 0); if (!isFinite(start) || !isFinite(months) || start < 1 || start > 12 || months < 1) return ''; const monthNames = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']; const s = start - 1, e = (s + months - 1) % 12; return months === 1 ? monthNames[s] : `${monthNames[s]}-${monthNames[e]}`; }
+        function getValue(row, key) { if (!row || !key) return null; if (row[key] !== undefined && row[key] !== null) return row[key]; const target = String(key).toLowerCase(); const hit = Object.keys(row).find(k => String(k).toLowerCase() === target); return hit ? row[hit] : null; }
+        function numberFmt(value) { const n = Number(value || 0); return isFinite(n) ? n.toLocaleString() : '0'; }
+        function safe(value) { return value === null || value === undefined ? '' : String(value); }
+        function escapeHtml(text) { return String(text ?? '').replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/'/g, '&#39;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+    </script>
+}

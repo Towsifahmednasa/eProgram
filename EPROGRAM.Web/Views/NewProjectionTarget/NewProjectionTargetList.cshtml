@@ -1,0 +1,490 @@
+@{
+    ViewBag.Title = "New Projection List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+            <div class="row g-3 align-items-end mb-3">
+                <div class="col-md-3">
+                    <label for="ddlYearFilter" class="form-label fw-semibold">Financial Year</label>
+                    <select id="ddlYearFilter" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-md-3">
+                    <label for="ddlMonthFilter" class="form-label fw-semibold">Area</label>
+                    <select id="ddlMonthFilter" class="form-select">
+                        <option value="">All</option>
+                    </select>
+                </div>
+
+                <div class="col-md-2">
+                    <button type="button" id="btnClear" class="btn btn-soft-secondary border w-100">
+                        Clear
+                    </button>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    <a href="@Url.Action("NewProjectionTargetEntry", "NewProjectionTarget")" class="btn btn-outline-primary d-inline-flex align-items-center justify-content-center h-100 px-4">
+                        <i class="ri-add-line me-1"></i> New Projection 
+                    </a>
+                </div>
+            </div>
+
+            <div class="row g-3 justify-content-end mb-3">
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3 border bg-white h-100">
+                        <div class="text-muted small fw-semibold text-uppercase mb-2">Total Quantity</div>
+                        <div class="fs-5 fw-bold text-dark" id="lblSummaryTotalQty">0.00</div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="p-3 rounded-3 border bg-white h-100">
+                        <div class="text-muted small fw-semibold text-uppercase mb-2">Total Target Amount</div>
+                        <div class="fs-5 fw-bold text-dark" id="lblSummaryTotalAmount">0.00</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblNewProjectionTargetList">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width:8%;">SL</th>
+                            <th style="width:26%;">Area</th>
+                            <th style="width:22%;">Financial Year</th>
+                            <th style="width:18%;" class="text-end">Total Quantity</th>
+                            <th style="width:18%;" class="text-end">Total Target Amount</th>
+                            <th style="width:10%;" class="text-center">Action</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> records
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager"></ul>
+                </nav>
+            </div>
+        </div>
+    </div>
+</div>
+
+<div class="modal fade" id="projectionTargetViewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> New Projection Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+
+            <div class="modal-body">
+                <div class="row g-3">
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Financial Year</div>
+                            <div class="fw-semibold" id="lblViewFinancialYear">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Area Office</div>
+                            <div class="fw-semibold" id="lblViewAreaOffice">-</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Total Quantity</div>
+                            <div class="fw-semibold" id="lblViewTotalQty">0.00</div>
+                        </div>
+                    </div>
+                    <div class="col-md-3">
+                        <div class="p-3 rounded-3 border bg-white">
+                            <div class="text-muted small mb-1">Total Target Amount</div>
+                            <div class="fw-semibold" id="lblViewTotalAmount">0.00</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr class="my-3" />
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm table-nowrap align-middle mb-0 epg-heat-table">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:160px;">Product Code</th>
+                                <th>Product Name</th>
+                                <th style="width:140px;">Base UOM</th>
+                                <th style="width:140px;" class="text-end">Unit Price (TP)</th>
+                                <th style="width:160px;" class="text-end">Quantity</th>
+                                <th style="width:180px;" class="text-end">Target Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyProjectionTargetDetails">
+                            <tr>
+                                <td colspan="7" class="text-center text-muted py-3">No items.</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <div class="modal-footer">
+                <button type="button" class="btn btn-light rounded-pill px-4" data-bs-dismiss="modal">Close</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentYearFilter = '';
+        let currentMonthFilter = '';
+        let groupedRows = [];
+
+        $(function () {
+            loadRows();
+
+            $('#ddlYearFilter').on('change', function () {
+                currentYearFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlMonthFilter').on('change', function () {
+                currentMonthFilter = $(this).val() || '';
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnClear').on('click', function () {
+                currentYearFilter = '';
+                currentMonthFilter = '';
+                $('#ddlYearFilter').val('');
+                $('#ddlMonthFilter').val('');
+                currentPage = 1;
+                render();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    render();
+                }
+            });
+        });
+
+        function loadRows() {
+            $.get('@Url.Action("GetAll", "NewProjectionTarget")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire({ icon: 'error', title: 'Operation failed', text: res?.message || 'Failed to load data.' });
+                    return;
+                }
+
+                allRows = res.data || [];
+                bindFilters();
+                currentPage = 1;
+                render();
+            });
+        }
+
+        function bindFilters() {
+            const yearDdl = $('#ddlYearFilter');
+            const monthDdl = $('#ddlMonthFilter');
+            const selectedYear = yearDdl.val() || '';
+            const selectedMonth = monthDdl.val() || '';
+
+            const years = [...new Set(allRows.map(x => x.financialYearName ?? x.FinancialYearName ?? '').filter(Boolean))];
+            const months = [...new Set(allRows.map(x => x.areaOfficeName ?? x.AreaOfficeName ?? x.monthName ?? x.MonthName ?? '').filter(Boolean))];
+
+            yearDdl.empty().append('<option value="">All</option>');
+            years.forEach(function (x) {
+                yearDdl.append(`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`);
+            });
+
+            monthDdl.empty().append('<option value="">All</option>');
+            months.forEach(function (x) {
+                monthDdl.append(`<option value="${escapeHtml(x)}">${escapeHtml(x)}</option>`);
+            });
+
+            yearDdl.val(selectedYear);
+            monthDdl.val(selectedMonth);
+        }
+
+        function getFilteredRows() {
+            return allRows.filter(function (x) {
+                const year = x.financialYearName ?? x.FinancialYearName ?? '';
+                const month = x.areaOfficeName ?? x.AreaOfficeName ?? x.monthName ?? x.MonthName ?? '';
+
+                if (currentYearFilter && year !== currentYearFilter) return false;
+                if (currentMonthFilter && month !== currentMonthFilter) return false;
+                return true;
+            });
+        }
+
+        function buildMasterRows(detailRows) {
+            const groups = {};
+
+            (detailRows || []).forEach(function (row) {
+                const masterId = row.projectionTargetMasterId ?? row.ProjectionTargetMasterId ?? 0;
+                const financialYearId = row.financialYearId ?? row.FinancialYearId ?? 0;
+                const areaOfficeId = row.areaOfficeId ?? row.AreaOfficeId ?? 0;
+                const key = masterId > 0 ? `m-${masterId}` : `g-${financialYearId}-${areaOfficeId}`;
+                const qty = parseNumber(row.targetQty ?? row.TargetQty ?? row.quantity ?? row.Quantity ?? 0);
+                const amount = parseNumber(row.targetAmount ?? row.TargetAmount ?? row.yearlyTarget ?? row.YearlyTarget ?? 0);
+
+                if (!groups[key]) {
+                    groups[key] = {
+                        key: key,
+                        projectionTargetMasterId: masterId,
+                        financialYearId: financialYearId,
+                        financialYearName: row.financialYearName ?? row.FinancialYearName ?? '',
+                        areaOfficeId: areaOfficeId,
+                        areaOfficeName: row.areaOfficeName ?? row.AreaOfficeName ?? row.monthName ?? row.MonthName ?? '',
+                        totalQty: 0,
+                        totalAmount: 0,
+                        details: []
+                    };
+                }
+
+                groups[key].totalQty += qty;
+                groups[key].totalAmount += amount;
+                groups[key].details.push(row);
+            });
+
+            return Object.keys(groups).map(function (key) {
+                return groups[key];
+            }).sort(function (a, b) {
+                return String(a.financialYearName).localeCompare(String(b.financialYearName))
+                    || String(a.areaOfficeName).localeCompare(String(b.areaOfficeName));
+            });
+        }
+
+        function updateSummary(detailRows) {
+            const totalQty = (detailRows || []).reduce(function (sum, row) {
+                return sum + parseNumber(row.targetQty ?? row.TargetQty ?? row.quantity ?? row.Quantity ?? 0);
+            }, 0);
+            const totalAmount = (detailRows || []).reduce(function (sum, row) {
+                return sum + parseNumber(row.targetAmount ?? row.TargetAmount ?? row.yearlyTarget ?? row.YearlyTarget ?? 0);
+            }, 0);
+
+            $('#lblSummaryTotalQty').text(formatNumber(totalQty));
+            $('#lblSummaryTotalAmount').text(formatNumber(totalAmount));
+        }
+
+        function render() {
+            const tbody = $('#tblNewProjectionTargetList tbody');
+            tbody.empty();
+
+            const detailData = getFilteredRows();
+            updateSummary(detailData);
+
+            const data = buildMasterRows(detailData);
+            groupedRows = data;
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="6" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            pageItems.forEach(function (row, index) {
+                const masterId = row.projectionTargetMasterId ?? 0;
+
+                tbody.append(`
+                    <tr>
+                        <td>${startIndex + index + 1}</td>
+                        <td>${escapeHtml(row.areaOfficeName)}</td>
+                        <td>${escapeHtml(row.financialYearName)}</td>
+                        <td class="text-end">${formatNumber(row.totalQty)}</td>
+                        <td class="text-end">${formatNumber(row.totalAmount)}</td>
+                        <td class="text-center">
+                            <button type="button"
+                                    class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    title="View details"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-trigger="hover"
+                                    data-bs-placement="top"
+                                    onclick="viewRow('${escapeJs(row.key)}')">
+                                <i class="ri-eye-line"></i>
+                            </button>
+                            ${masterId > 0 ? `
+                            <button type="button"
+                                    class="btn btn-sm btn-soft-primary epg-action-btn"
+                                    title="Edit"
+                                    data-bs-toggle="tooltip"
+                                    data-bs-trigger="hover"
+                                    data-bs-placement="top"
+                                    onclick="editRow(${masterId})">
+                                <i class="ri-edit-line"></i>
+                            </button>` : ''}
+                        </td>
+                    </tr>
+                `);
+            });
+
+            renderPager(totalPages);
+            initRowTooltips();
+        }
+
+        function renderPager(totalPages) {
+            const pager = $('#pager');
+            pager.empty();
+            if (totalPages <= 1) return;
+
+            const prevDisabled = currentPage === 1 ? ' disabled' : '';
+            pager.append(`<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = p === currentPage ? ' active' : '';
+                pager.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+            }
+
+            const nextDisabled = currentPage === totalPages ? ' disabled' : '';
+            pager.append(`<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editRow(id) {
+            if (!id || id <= 0) return;
+            window.location.href = '@Url.Action("NewProjectionTargetEntry", "NewProjectionTarget")' + '?id=' + id;
+        }
+
+        function viewRow(key) {
+            const row = (groupedRows || []).find(function (x) { return x.key === key; });
+            if (!row) return;
+
+            $('#lblViewFinancialYear').text(row.financialYearName || '-');
+            $('#lblViewAreaOffice').text(row.areaOfficeName || '-');
+            $('#lblViewTotalQty').text(formatNumber(row.totalQty));
+            $('#lblViewTotalAmount').text(formatNumber(row.totalAmount));
+
+            const tbody = $('#tbodyProjectionTargetDetails');
+            tbody.empty();
+
+            const details = row.details || [];
+            if (!details.length) {
+                tbody.append('<tr><td colspan="7" class="text-center text-muted py-3">No items.</td></tr>');
+            } else {
+                details.forEach(function (d, idx) {
+                    tbody.append(`
+                        <tr>
+                            <td>${idx + 1}</td>
+                            <td>${escapeHtml(d.productCode ?? d.ProductCode ?? '')}</td>
+                            <td>${escapeHtml(d.productName ?? d.ProductName ?? '')}</td>
+                            <td>${escapeHtml(d.baseUnit ?? d.BaseUnit ?? '')}</td>
+                            <td class="text-end">${formatNumber(d.unitPriceTP ?? d.UnitPriceTP ?? d.unitPrice ?? d.UnitPrice ?? 0)}</td>
+                            <td class="text-end">${formatNumber(d.targetQty ?? d.TargetQty ?? d.quantity ?? d.Quantity ?? 0)}</td>
+                            <td class="text-end">${formatNumber(d.targetAmount ?? d.TargetAmount ?? d.yearlyTarget ?? d.YearlyTarget ?? 0)}</td>
+                        </tr>
+                    `);
+                });
+            }
+
+            const modalEl = document.getElementById('projectionTargetViewModal');
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
+        function deleteRow(id) {
+            Swal.fire({
+                icon: 'warning',
+                title: 'Delete this record?',
+                text: 'This will delete the selected projection target and all product rows.',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel'
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                $.post('@Url.Action("Delete", "NewProjectionTarget")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({ icon: 'success', title: 'Deleted', text: res.message || 'Deleted successfully.' })
+                            .then(function () { loadRows(); });
+                    } else {
+                        Swal.fire({ icon: 'error', title: 'Delete Failed', text: res?.message || 'Delete failed.' });
+                    }
+                }).fail(function () {
+                    Swal.fire({ icon: 'error', title: 'Server error', text: 'Something went wrong. Please try again later.' });
+                });
+            });
+        }
+
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const tooltipElements =
+                [].slice.call(document.querySelectorAll('#tblNewProjectionTargetList [data-bs-toggle="tooltip"]'));
+
+            tooltipElements.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            tooltipElements.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        function parseNumber(value) {
+            const num = parseFloat(value || 0);
+            return isNaN(num) ? 0 : num;
+        }
+
+        function formatNumber(value) {
+            const num = parseNumber(value);
+            return num.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
+
+        function escapeJs(value) {
+            return String(value ?? '')
+                .replace(/\\/g, '\\\\')
+                .replace(/'/g, "\\'")
+                .replace(/"/g, '&quot;')
+                .replace(/\r/g, '')
+                .replace(/\n/g, '');
+        }
+
+        function escapeHtml(value) {
+            return String(value ?? '')
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+}

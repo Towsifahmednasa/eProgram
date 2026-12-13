@@ -1,0 +1,717 @@
+﻿@{
+    ViewBag.Title = "Area Office Wise District & Thana (List)";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+
+    .mapping-search .input-group {
+        max-width: 640px;
+    }
+
+    .mapping-filter-panel .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    .mapping-action-bar {
+        min-height: 34px;
+    }
+</style>
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-2 mapping-action-bar">
+                    <button type="button" class="btn btn-light btn-sm me-1" id="btnReset">
+                        <i class="ri-refresh-line me-1"></i> Reset
+                    </button>
+                    <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">
+                        <i class="ri-file-excel-2-line me-1"></i> Excel
+                    </button>
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("OfficeWiseDistrictThanaEntry", "OfficeWiseDistrictThana")"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="ri-add-line me-1"></i> New Add
+                        </a>
+                    }
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3 mapping-filter-panel">
+                    <div class="row g-3">
+                        <div class="col-md-4">
+                            <label class="form-label mb-1">Divisional Office</label>
+                            <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                <option value="">All divisional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label mb-1">Regional Office</label>
+                            <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                <option value="">All regional offices</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label mb-1">Area Office</label>
+                            <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                <option value="">All area offices</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0 mapping-search">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by divisional, regional or area office name..." />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblOfficeWiseDistThana">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">SL</th>
+                                <th style="width: 220px;">Divisional Office</th>
+                                <th style="width: 220px;">Regional Office</th>
+                                <th>Area Office</th>
+                                <th style="width: 130px;" class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <!-- filled by jQuery -->
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                    <div class="small text-muted" id="pagerInfo">Showing 0-0 of 0 mappings</div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="small text-muted">Rows per page</span>
+                            <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-left-s-line"></i>
+                            </button>
+                            <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                            <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-right-s-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="listMessage" class="mt-2 small text-muted"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ====================== MAPPING DETAILS MODAL ====================== -->
+<div class="modal fade" id="mappingDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-map-pin-2-line me-1"></i> Area Office Mapping Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+
+                <!-- TOP: Header info (2 side layout) -->
+                <div class="row mb-3">
+                    <div class="col-md-6 mb-3 mb-md-0">
+                        <div class="mb-2">
+                            <label class="text-muted small d-block mb-1">Divisional Office</label>
+                            <div class="fw-semibold" id="lblDetDivOffice">-</div>
+                        </div>
+                        <div class="mb-2">
+                            <label class="text-muted small d-block mb-1">Regional Office</label>
+                            <div id="lblDetRegOffice">-</div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="mb-2">
+                            <label class="text-muted small d-block mb-1">Area Office</label>
+                            <div id="lblDetAreaOffice">-</div>
+                        </div>
+                    </div>
+                </div>
+
+                <hr />
+
+                <!-- BOTTOM: District + Thana in one table -->
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <h6 class="mb-0">
+                        <i class="ri-map-pin-line me-1"></i> District &amp; Thana
+                    </h6>
+                    <small class="text-muted">
+                        Total: <span id="lblDetTotalCount">0</span>
+                    </small>
+                </div>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Division Name</th>
+                                <th>District Name</th>
+                                <th>Thana Name</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyDetMappings">
+                            <!-- rows here -->
+                        </tbody>
+                    </table>
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let allMappings = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let currentDivisionalOfficeId = "";
+        let currentRegionalOfficeId = "";
+        let currentAreaOfficeId = "";
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            initSelect2();
+            loadDivisionalOffices();
+            loadMappings();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').trim().toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                currentDivisionalOfficeId = $(this).val() || "";
+                currentRegionalOfficeId = "";
+                currentAreaOfficeId = "";
+                clearRegionalDropdown();
+                clearAreaDropdown();
+                if (currentDivisionalOfficeId) {
+                    loadRegionalOfficeDropdown(currentDivisionalOfficeId);
+                }
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                currentRegionalOfficeId = $(this).val() || "";
+                currentAreaOfficeId = "";
+                clearAreaDropdown();
+                if (currentRegionalOfficeId) {
+                    loadAreaOfficeDropdown(currentRegionalOfficeId);
+                }
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                currentAreaOfficeId = $(this).val() || "";
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) { currentPage--; renderTable(); }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const total = getFilteredData().length;
+                const totalPages = getTotalPages(total);
+                if (currentPage < totalPages) { currentPage++; renderTable(); }
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                renderTable();
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportFilteredToCsv('OfficeWiseDistrictThanaList.csv');
+            });
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('.select2').select2({
+                width: '100%',
+                allowClear: true
+            });
+        }
+
+        function loadDivisionalOffices() {
+            const $ddl = $('#ddlDivisionalOffice');
+            $ddl.empty().append('<option value="">All divisional offices</option>');
+
+            return $.get('@Url.Action("GetDivisionalDropdown", "RegionalOffice")', function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+
+                        const id = item.divisionalOfficeId ?? item.DivisionalOfficeId;
+                        const name = item.divisionalOfficeName ?? item.DivisionalOfficeName ?? '';
+                        if (!id) return;
+
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            }).fail(function () {
+                $('#listMessage').text('Failed to load divisional offices.');
+            });
+        }
+
+        function clearRegionalDropdown() {
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+            $ddl.val('');
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function clearAreaDropdown() {
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+            $ddl.val('');
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadRegionalOfficeDropdown(divisionalOfficeId) {
+            const $ddl = $('#ddlRegionalOffice');
+            $ddl.empty().append('<option value="">All regional offices</option>');
+
+            if (!divisionalOfficeId) {
+                if ($.fn.select2) $ddl.trigger('change.select2');
+                return;
+            }
+
+            return $.get('@Url.Action("GetByDivisional", "RegionalOffice")',
+                { divisionalOfficeId: divisionalOfficeId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+
+                            const id = item.regionalOfficeId ?? item.RegionalOfficeId;
+                            const name = item.regionalOfficeName ?? item.RegionalOfficeName ?? '';
+                            if (!id) return;
+
+                            $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                        });
+                    } else {
+                        $('#listMessage').text((res && res.message) || 'Failed to load regional offices.');
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }).fail(function () {
+                    $('#listMessage').text('Failed to load regional offices.');
+                });
+        }
+
+        function loadAreaOfficeDropdown(regionalOfficeId) {
+            const $ddl = $('#ddlAreaOffice');
+            $ddl.empty().append('<option value="">All area offices</option>');
+
+            if (!regionalOfficeId) {
+                if ($.fn.select2) $ddl.trigger('change.select2');
+                return;
+            }
+
+            return $.get('@Url.Action("GetAreaOfficeDropdown", "AreaOffice")',
+                { regionalOfficeId: regionalOfficeId },
+                function (res) {
+                    if (res && res.success && res.data) {
+                        (res.data || []).forEach(function (item) {
+                            const isActive = item.isActive ?? item.IsActive;
+                            if (!isActive) return;
+
+                            const id = item.areaOfficeId ?? item.AreaOfficeId;
+                            const name = item.areaOfficeName ?? item.AreaOfficeName ?? '';
+                            if (!id) return;
+
+                            $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                        });
+                    } else {
+                        $('#listMessage').text((res && res.message) || 'Failed to load area offices.');
+                    }
+
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                }).fail(function () {
+                    $('#listMessage').text('Failed to load area offices.');
+                });
+        }
+
+        function loadMappings() {
+            $('#listMessage').text('Loading mappings...');
+
+            $.get('@Url.Action("GetAll", "OfficeWiseDistrictThana")',
+                { onlyActive: false },
+                function (res) {
+                    if (!res || !res.success) {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#f97373',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Failed to load mapping list.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+
+                        allMappings = [];
+                        currentPage = 1;
+                        renderTable();
+                        return;
+                    }
+
+                    allMappings = res.data || [];
+                    $('#listMessage').text('');
+                    currentPage = 1;
+                    renderTable();
+                }).fail(function () {
+                    $('#listMessage').text('Server error while loading mappings.');
+                    allMappings = [];
+                    currentPage = 1;
+                    renderTable();
+                });
+        }
+
+        function getFilteredData() {
+            return allMappings.filter(x => {
+                const divisionalOfficeId = x.divisionalOfficeId ?? x.DivisionalOfficeId ?? 0;
+                const regionalOfficeId = x.regionalOfficeId ?? x.RegionalOfficeId ?? 0;
+                const areaOfficeId = x.areaOfficeId ?? x.AreaOfficeId ?? 0;
+                const divName = (x.divisionalOfficeName || x.DivisionalOfficeName || '').toLowerCase();
+                const regName = (x.regionalOfficeName || x.RegionalOfficeName || '').toLowerCase();
+                const areaName = (x.areaOfficeName || x.AreaOfficeName || '').toLowerCase();
+                const divisionalMatches = !currentDivisionalOfficeId || String(divisionalOfficeId) === String(currentDivisionalOfficeId);
+                const regionalMatches = !currentRegionalOfficeId || String(regionalOfficeId) === String(currentRegionalOfficeId);
+                const areaMatches = !currentAreaOfficeId || String(areaOfficeId) === String(currentAreaOfficeId);
+                const textMatches = !currentFilter
+                    || divName.indexOf(currentFilter) !== -1
+                    || regName.indexOf(currentFilter) !== -1
+                    || areaName.indexOf(currentFilter) !== -1;
+
+                return divisionalMatches && regionalMatches && areaMatches && textMatches;
+            });
+        }
+
+        function getTotalPages(total) {
+            if (!total || total <= 0) return 1;
+            return Math.max(1, Math.ceil(total / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblOfficeWiseDistThana tbody');
+            tbody.empty();
+
+            const data = getFilteredData();
+            const total = data.length;
+
+            if (total === 0) {
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo(0, 0, 0);
+                return;
+            }
+
+            const totalPages = getTotalPages(total);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $.each(pageItems, function (i, row) {
+                const masterId =
+                    row.areaOfficeWiseDistrictThanaMasterId ??
+                    row.AreaOfficeWiseDistrictThanaMasterId;
+
+                const divName = row.divisionalOfficeName ?? row.DivisionalOfficeName ?? '';
+                const regName = row.regionalOfficeName ?? row.RegionalOfficeName ?? '';
+                const areaName = row.areaOfficeName ?? row.AreaOfficeName ?? '';
+
+                const viewButtonHtml = (canView === true || canView === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                            type="button"
+                            onclick="viewMapping(${masterId})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="View details">
+                        <i class="ri-eye-line"></i>
+                    </button>`
+                    : '';
+
+                const editButtonHtml = (canEdit === true || canEdit === 'true')
+                    ? `
+                    <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                            type="button"
+                            onclick="editMapping(${masterId})"
+                            data-bs-toggle="tooltip"
+                            data-bs-trigger="hover"
+                            data-bs-placement="top"
+                            title="Edit this mapping">
+                        <i class="ri-edit-line"></i>
+                    </button>`
+                    : '';
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(divName)}</td>
+                        <td>${escapeHtml(regName)}</td>
+                        <td>${escapeHtml(areaName)}</td>
+                        <td class="text-center">${editButtonHtml}${viewButtonHtml}</td>
+                    </tr>`;
+
+                tbody.append(tr);
+            });
+
+            updatePagerInfo(total, startIndex, endIndex);
+            initRowTooltips();
+        }
+
+        function updatePagerInfo(total, startIndex, endIndex) {
+            if (!total || total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 mappings');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages(total);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} mappings`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function resetFilters() {
+            currentFilter = "";
+            currentDivisionalOfficeId = "";
+            currentRegionalOfficeId = "";
+            currentAreaOfficeId = "";
+            currentPage = 1;
+
+            $('#txtSearch').val('');
+            $('#ddlDivisionalOffice').val('');
+            clearRegionalDropdown();
+            clearAreaDropdown();
+
+            if ($.fn.select2) {
+                $('#ddlDivisionalOffice').trigger('change.select2');
+                $('#ddlRegionalOffice').trigger('change.select2');
+                $('#ddlAreaOffice').trigger('change.select2');
+            }
+        }
+
+        // =============== VIEW DETAILS (MODAL) ===============
+        function viewMapping(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetById", "OfficeWiseDistrictThana")',
+                { id: id },
+                function (res) {
+                    if (!res || !res.success || !res.data) {
+                        Swal.fire('Error',
+                            (res && res.message) || 'Failed to load mapping details.',
+                            'error');
+                        return;
+                    }
+
+                    const m = res.data;
+
+                    const divName = m.divisionalOfficeName || m.DivisionalOfficeName || '';
+                    const regName = m.regionalOfficeName || m.RegionalOfficeName || '';
+                    const areaName = m.areaOfficeName || m.AreaOfficeName || '';
+                    const divisionName = m.divisionName || m.DivisionName || '';
+
+                    $('#lblDetDivOffice').text(divName || '-');
+                    $('#lblDetRegOffice').text(regName || '-');
+                    $('#lblDetAreaOffice').text(areaName || '-');
+
+                    const details = m.details || m.Details || [];
+                    const mapBody = $('#tbodyDetMappings');
+                    mapBody.empty();
+
+                    const rows = [];
+
+                    details.forEach(function (d) {
+
+
+                        const divName = d.divisionName || d.DivisionName || divisionName;
+                        const dId = d.districtId ?? d.DistrictId;
+                        const tId = d.thanaId ?? d.ThanaId;
+                        const dName = d.districtName || d.DistrictName || '';
+                        const tName = d.thanaName || d.ThanaName || '';
+
+                        if (tId) {
+                            rows.push({
+                                division: divName || '-',
+                                district: dName || (dId ? ('District #' + dId) : '-'),
+                                thana: tName || ('Thana #' + tId)
+                            });
+                        }
+                    });
+
+                    if (rows.length === 0) {
+                        mapBody.append('<tr><td colspan="4" class="text-center text-muted py-2">No thanas mapped.</td></tr>');
+                    } else {
+                        rows.forEach(function (item, idx) {
+                            const tr = `
+                                <tr>
+                                    <td>${idx + 1}</td>
+                                    <td>${escapeHtml(item.division)}</td>
+                                    <td>${escapeHtml(item.district)}</td>
+                                    <td>${escapeHtml(item.thana)}</td>
+                                </tr>`;
+                            mapBody.append(tr);
+                        });
+                    }
+
+                    $('#lblDetTotalCount').text(rows.length);
+
+                    const modalEl = document.getElementById('mappingDetailModal');
+                    const modal = new bootstrap.Modal(modalEl);
+                    modal.show();
+                });
+        }
+        function editMapping(id) {
+            if (!id) return;
+            window.location.href = '@Url.Action("OfficeWiseDistrictThanaEntry", "OfficeWiseDistrictThana")' + '?id=' + id;
+        }
+
+        // =============== Tooltips ===============
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const tooltipElements =
+                [].slice.call(document.querySelectorAll('#tblOfficeWiseDistThana [data-bs-toggle="tooltip"]'));
+
+            tooltipElements.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+
+            tooltipElements.forEach(function (el) {
+                new bootstrap.Tooltip(el);
+            });
+        }
+
+        // =============== Small util ===============
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function exportFilteredToCsv(fileName) {
+            const rows = getFilteredData();
+            const headers = ['SL', 'Divisional Office', 'Regional Office', 'Area Office'];
+            const lines = [headers.join(',')];
+
+            rows.forEach(function (row, idx) {
+                const values = [
+                    idx + 1,
+                    row.divisionalOfficeName ?? row.DivisionalOfficeName ?? '',
+                    row.regionalOfficeName ?? row.RegionalOfficeName ?? '',
+                    row.areaOfficeName ?? row.AreaOfficeName ?? ''
+                ].map(csvEscape);
+
+                lines.push(values.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'OfficeWiseDistrictThanaList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}
+
+
+
+
+

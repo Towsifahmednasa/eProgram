@@ -1,0 +1,307 @@
+@{
+    ViewBag.Title = "Training Team List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="card shadow-sm border-1">
+        <div class="card-body">
+
+            <div class="row align-items-center mb-3">
+                <div class="col-md-8 mb-2 mb-md-0">
+                    <div class="input-group">
+                        <span class="input-group-text bg-light border-0">
+                            <i class="ri-search-line"></i>
+                        </span>
+                        <input type="text"
+                               id="txtSearch"
+                               class="form-control border-0"
+                               placeholder="Search by team name..." />
+                    </div>
+                </div>
+
+                <div class="col-md-4 text-md-end">
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("TrainingTeamEntry", "TrainingTeam")"
+                           class="btn btn-outline-primary">
+                            <i class="ri-add-line me-1"></i> New Team
+                        </a>
+                    }
+                </div>
+            </div>
+
+            <div class="table-responsive rounded-3 border">
+                <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblTeams">
+                    <thead class="table-light">
+                        <tr>
+                            <th style="width: 60px;">SL</th>
+                            <th>Team Name</th>
+                            <th style="width: 150px;">Members</th>
+                            <th style="width: 120px;">Status</th>
+                            <th style="width: 200px;" class="text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                    </tbody>
+                </table>
+            </div>
+
+            <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2">
+                <small class="text-muted mb-2 mb-md-0">
+                    Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                    <span id="totalCount">0</span> teams
+                </small>
+
+                <nav>
+                    <ul class="pagination pagination-sm mb-0" id="pager">
+                    </ul>
+                </nav>
+            </div>
+            <div id="listMessage" class="mt-2 small text-muted"></div>
+
+        </div>
+    </div>
+</div>
+
+<!-- ========== TEAM DETAILS MODAL ========== -->
+<div class="modal fade" id="teamDetailModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg">
+            <div class="modal-header bg-light">
+                <h5 class="modal-title">
+                    <i class="ri-eye-line me-1"></i> Training Team Details
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal"
+                        aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="row mb-3">
+                    <div class="col-md-8 mb-2">
+                        <label class="text-muted small d-block mb-1">Team Name</label>
+                        <div id="lblTeamName" class="fw-semibold">-</div>
+                    </div>
+                    <div class="col-md-4 mb-2">
+                        <label class="text-muted small d-block mb-1">Members</label>
+                        <div id="lblMemberCount" class="fw-semibold">0</div>
+                    </div>
+                </div>
+
+                <h6 class="mb-2">Team Members</h6>
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-sm mb-0 align-middle">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th style="width:160px;">Employee Code</th>
+                                <th>Employee Name</th>
+                                <th style="width:200px;">Designation</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyTeamMembers">
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light rounded-pill px-4"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+
+    <script>
+        let allTeams = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadTeams();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $(document).on('click', '#pager .page-link[data-page]', function (e) {
+                e.preventDefault();
+                const page = parseInt($(this).data('page'));
+                if (!isNaN(page) && page !== currentPage) {
+                    currentPage = page;
+                    renderTable();
+                }
+            });
+        });
+
+        function loadTeams() {
+            $('#listMessage').text('Loading teams...');
+            $.get('@Url.Action("GetAll", "TrainingTeam")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load teams.');
+                    allTeams = [];
+                    currentPage = 1;
+                    renderTable();
+                    return;
+                }
+
+                $('#listMessage').text('');
+                allTeams = res.data || [];
+                currentPage = 1;
+                renderTable();
+            }).fail(function () {
+                $('#listMessage').text('Server error while loading teams.');
+                allTeams = [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        function getFiltered() {
+            if (!currentFilter) return allTeams;
+            return allTeams.filter(x => (x.trainingName || x.TrainingName || '').toLowerCase().indexOf(currentFilter) !== -1);
+        }
+
+        function renderTable() {
+            const tbody = $('#tblTeams tbody');
+            tbody.empty();
+
+            const data = getFiltered();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pager').empty();
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                return;
+            }
+
+            const totalPages = Math.ceil(total / pageSize);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+
+            $.each(pageItems, function (i, row) {
+                const id = row.trainingTeamMasterId || row.TrainingTeamMasterId;
+                const name = row.trainingName || row.TrainingName || '';
+                const count = (row.memberCount ?? row.MemberCount ?? (row.members ? (row.members.length || 0) : 0)) || 0;
+                const isActive = !!(row.isActive ?? row.IsActive);
+                const statusBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-danger-subtle text-danger">Inactive</span>';
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(name)}</td>
+                        <td>${count}</td>
+                        <td>${statusBadge}</td>
+                        <td class="text-center">
+                            ${(canView === true || canView === 'true') ? `
+                            <button class="btn btn-sm btn-soft-info me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="viewTeam(${id})">
+                                <i class="ri-eye-line"></i>
+                            </button>` : ''}
+                            ${(canEdit === true || canEdit === 'true') ? `
+                            <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                    type="button"
+                                    onclick="editTeam(${id})">
+                                <i class="ri-edit-line"></i>
+                            </button>` : ''}
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+
+            renderPager(totalPages);
+        }
+
+        function renderPager(totalPages) {
+            const $pager = $('#pager');
+            $pager.empty();
+
+            if (totalPages <= 1) return;
+
+            const prevDisabled = (currentPage === 1) ? ' disabled' : '';
+            $pager.append(`<li class="page-item${prevDisabled}"><a class="page-link" href="#" data-page="${currentPage - 1}">&laquo;</a></li>`);
+
+            for (let p = 1; p <= totalPages; p++) {
+                const active = (p === currentPage) ? ' active' : '';
+                $pager.append(`<li class="page-item${active}"><a class="page-link" href="#" data-page="${p}">${p}</a></li>`);
+            }
+
+            const nextDisabled = (currentPage === totalPages) ? ' disabled' : '';
+            $pager.append(`<li class="page-item${nextDisabled}"><a class="page-link" href="#" data-page="${currentPage + 1}">&raquo;</a></li>`);
+        }
+
+        function editTeam(id) {
+            window.location.href = '@Url.Action("TrainingTeamEntry", "TrainingTeam")' + '?id=' + id;
+        }
+
+        function viewTeam(id) {
+            if (!id) return;
+
+            $.get('@Url.Action("GetById", "TrainingTeam")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load team.', 'error');
+                    return;
+                }
+
+                const t = res.data;
+                const name = t.trainingName || t.TrainingName || '';
+                const members = t.members || t.Members || [];
+
+                $('#lblTeamName').text(name || '-');
+                $('#lblMemberCount').text(members.length || 0);
+
+                const tbody = $('#tbodyTeamMembers');
+                tbody.empty();
+                if (!members.length) {
+                    tbody.append('<tr><td colspan="4" class="text-center text-muted py-2">No members.</td></tr>');
+                } else {
+                    members.forEach(function (m, idx) {
+                        const empCode = m.userCode || m.UserCode || '';
+                        const empName = m.userName || m.UserName || '';
+                        const designation = m.designationName || m.DesignationName || '';
+                        tbody.append(
+                            `<tr><td>${idx + 1}</td><td>${escapeHtml(empCode)}</td><td>${escapeHtml(empName)}</td><td>${escapeHtml(designation)}</td></tr>`
+                        );
+                    });
+                }
+
+                const modalEl = document.getElementById('teamDetailModal');
+                const modal = new bootstrap.Modal(modalEl);
+                modal.show();
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}

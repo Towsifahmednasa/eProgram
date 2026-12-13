@@ -1,0 +1,504 @@
+@{
+    ViewBag.Title = "Checklist Assignment List";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+
+                <!-- Header -->
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div>
+                        <h5 class="mb-1">Checklist Assignment List</h5>
+                        <small class="text-muted">
+                            View existing checklist assignments (Checklist Set ↔ Program / Program Type).
+                        </small>
+                    </div>
+
+                    <div class="d-flex gap-2">
+                        <div class="form-check form-switch me-2">
+                            <input class="form-check-input" type="checkbox" id="chkOnlyActive" checked>
+                            <label class="form-check-label small" for="chkOnlyActive">
+                                Only active
+                            </label>
+                        </div>
+
+                        @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                        {
+                            <a href="@Url.Action("ChecklistAssignmentEntry", "ChecklistAssignment")"
+                               class="btn btn-primary btn-sm">
+                                <i class="ri-add-line me-1"></i> New Assignment
+                            </a>
+                        }
+                    </div>
+                </div>
+
+                <!-- Search (updated like Donor List) -->
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-6">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by set code, set name, program type..." />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Grid -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblAssignmentList">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">SL</th>
+                                <th style="width: 110px;">Set Code</th>
+                                <th>Checklist Set Name</th>
+                                <th style="width: 80px;" class="text-center">Version</th>
+                                <th>Program Type(s)</th>
+                                <th style="width: 110px;" class="text-center">Status</th>
+                                <th style="width: 130px;" class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Pagination -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                    <div class="small text-muted" id="pagerInfo">
+                        Showing 0–0 of 0
+                    </div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="small text-muted">Rows per page</span>
+                            <select id="ddlPageSize"
+                                    class="form-select form-select-sm"
+                                    style="width: auto;">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button"
+                                    id="btnPrevPage"
+                                    class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-left-s-line"></i>
+                            </button>
+                            <span class="small" id="pagerPageLabel">
+                                Page 1 of 1
+                            </span>
+                            <button type="button"
+                                    id="btnNextPage"
+                                    class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-right-s-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="listMessage" class="mt-2 small text-muted"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ===================== Checklist Set Preview Modal ===================== -->
+<div class="modal fade" id="setPreviewModal" tabindex="-1" aria-labelledby="setPreviewModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-xl modal-dialog-scrollable">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div>
+                    <h5 class="modal-title" id="setPreviewModalLabel">Checklist Set Preview</h5>
+                    <small class="text-muted d-block" id="setPreviewSubTitle"></small>
+                </div>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+
+                <div id="setPreviewBody">
+                    <!-- header + questions will be injected by JS -->
+                </div>
+
+            </div>
+            <div class="modal-footer">
+                <button type="button"
+                        class="btn btn-light"
+                        data-bs-dismiss="modal">
+                    Close
+                </button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- ===================== /Checklist Set Preview Modal ===================== -->
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <!-- Bootstrap JS comes from layout (for modal) -->
+
+    <script>
+        // server থেকে আসা আসল ডাটা (সব rows)
+        let rawRows = [];
+        // filter/search এর পরে effective rows
+        let filteredRows = [];
+
+        // pagination state
+        let pageSize = 10;
+        let currentPage = 1;   // 1-based
+        const canView = @(ViewBag.CanView is bool b1 && b1 ? "true" : "false");
+        const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+        $(function () {
+            loadAssignmentList();
+
+            $('#chkOnlyActive').on('change', function () {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                currentPage = 1;
+                applyFilters();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    renderTable();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const totalPages = getTotalPages();
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    renderTable();
+                }
+            });
+
+            // Edit assignment (mapping)
+            $(document).on('click', '.btn-edit-assignment', function () {
+                const setId = $(this).data('set-id');
+                if (!setId) return;
+
+                window.location.href =
+                    '@Url.Action("ChecklistAssignmentEdit", "ChecklistAssignment")'
+                    + '?setId=' + setId;
+            });
+
+            // View Checklist Set popup
+            $(document).on('click', '.btn-view-set', function () {
+                const setId = $(this).data('set-id');
+                if (!setId) return;
+
+                openSetPreview(setId);
+            });
+        });
+
+        function loadAssignmentList() {
+            $('#listMessage').text('Loading checklist assignments...');
+
+            $.get('@Url.Action("GetAll", "ChecklistAssignment")',
+                function (res) {
+                    if (!res || !res.success) {
+                        $('#listMessage').text(
+                            (res && res.message) || 'Failed to load checklist assignment list.'
+                        );
+                        rawRows = [];
+                        filteredRows = [];
+                        renderTable();
+                        return;
+                    }
+
+                    const rows = res.data || res.Data || [];
+
+                    rawRows = rows.map(function (r) {
+                        return {
+                            setId:        r.setId       ?? r.SetId       ?? 0,
+                            setCode:      r.setCode     ?? r.SetCode     ?? '',
+                            setName:      r.setName     ?? r.SetName     ?? '',
+                            versionNo:    r.versionNo   ?? r.VersionNo   ?? 1,
+                            isActive:     (r.isActive !== undefined ? r.isActive : (r.IsActive !== undefined ? r.IsActive : (r.setIsActive ?? r.SetIsActive ?? true))),
+                            setIsActive:  r.setIsActive ?? r.SetIsActive ?? true,
+                            programNames: r.programNames ?? r.ProgramNames ?? ''
+                        };
+                    });
+
+                    $('#listMessage').text('');
+                    currentPage = 1;
+                    applyFilters();
+                })
+                .fail(function () {
+                    $('#listMessage').text('Server error while loading checklist assignment list.');
+                    rawRows = [];
+                    filteredRows = [];
+                    renderTable();
+                });
+        }
+
+        function applyFilters() {
+            const onlyActive = $('#chkOnlyActive').is(':checked');
+            const keyword = ($('#txtSearch').val() || '').toLowerCase();
+
+            filteredRows = rawRows.filter(function (r) {
+                if (onlyActive && !r.isActive) return false;
+
+                if (keyword) {
+                    const hay = (
+                        (r.setCode || '') + ' ' +
+                        (r.setName || '') + ' ' +
+                        (r.programNames || '')
+                    ).toLowerCase();
+
+                    if (hay.indexOf(keyword) === -1) return false;
+                }
+
+                return true;
+            });
+
+            renderTable();
+        }
+
+        function getTotalPages() {
+            if (!filteredRows || filteredRows.length === 0) return 1;
+            return Math.max(1, Math.ceil(filteredRows.length / pageSize));
+        }
+
+        function renderTable() {
+            const tbody = $('#tblAssignmentList tbody').empty();
+
+            if (!filteredRows || filteredRows.length === 0) {
+                tbody.append(
+                    '<tr><td colspan="7" class="text-center text-muted py-3">' +
+                    'No checklist assignment found.' +
+                    '</td></tr>');
+                updatePagerInfo();
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, filteredRows.length);
+
+            for (let i = startIndex; i < endIndex; i++) {
+                const r = filteredRows[i];
+
+                const statusBadge = r.isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const sl = i + 1;
+
+                const tr = `
+                    <tr>
+                        <td>${sl}</td>
+                        <td>${escapeHtml(r.setCode)}</td>
+                        <td>${escapeHtml(r.setName)}</td>
+                        <td class="text-center">V-${r.versionNo}</td>
+                        <td>${escapeHtml(r.programNames)}</td>
+                        <td class="text-center">${statusBadge}</td>
+                        <td class="text-center">
+                            <div class="btn-group btn-group-sm" role="group">
+                                ${(canView === true || canView === 'true') ? `
+                                <button type="button"
+                                        class="btn btn-soft-info btn-view-set"
+                                        title="View checklist set"
+                                        data-set-id="${r.setId}">
+                                    <i class="ri-eye-line"></i>
+                                </button>` : ''}
+                                ${(canEdit === true || canEdit === 'true') ? `
+                                <button type="button"
+                                        class="btn btn-soft-primary btn-edit-assignment"
+                                        title="Edit assignment"
+                                        data-set-id="${r.setId}">
+                                    <i class="ri-edit-2-line"></i>
+                                </button>` : ''}
+                            </div>
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            }
+
+            updatePagerInfo();
+        }
+
+        function updatePagerInfo() {
+            const total = filteredRows ? filteredRows.length : 0;
+
+            if (total === 0) {
+                $('#pagerInfo').text('Showing 0–0 of 0');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages();
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+
+            $('#pagerInfo').text(
+                `Showing ${startIndex + 1}–${endIndex} of ${total}`
+            );
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        function openSetPreview(setId) {
+            $('#setPreviewModalLabel').text('Checklist Set Preview');
+            $('#setPreviewSubTitle').text('');
+            $('#setPreviewBody').html(
+                '<div class="text-center text-muted py-3">Loading checklist set...</div>'
+            );
+
+            const url = '@Url.Action("GetById", "ChecklistSet")';
+
+            $.get(url, { id: setId }, function (res) {
+                if (!res || !res.success) {
+                    $('#setPreviewBody').html(
+                        '<div class="alert alert-danger mb-0">' +
+                        (res && res.message ? res.message : 'Failed to load checklist set.') +
+                        '</div>');
+                    showSetModal();
+                    return;
+                }
+
+                const data = res.data || res.Data || {};
+                const header = data || {};
+                const questions = header.questions || header.Questions || [];
+
+                const setCode = header.setCode || header.SetCode || '';
+                const setName = header.setName || header.SetName || '';
+                const versionNo = header.versionNo || header.VersionNo || 1;
+                const isActive = header.isActive ?? header.IsActive ?? true;
+
+                const statusBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-muted">Inactive</span>';
+
+                $('#setPreviewModalLabel').text(
+                    (setCode ? setCode + ' - ' : '') + (setName || 'Checklist Set')
+                );
+                $('#setPreviewSubTitle').html(
+                    `Version <strong>V-${versionNo}</strong> &nbsp;&middot;&nbsp; ${statusBadge}`
+                );
+
+                let html = '';
+
+                html += `
+                    <div class="mb-3">
+                        <div class="row small">
+                            <div class="col-md-4">
+                                <span class="text-muted">Set Code:</span>
+                                <span class="fw-semibold ms-1">${escapeHtml(setCode)}</span>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="text-muted">Set Name:</span>
+                                <span class="fw-semibold ms-1">${escapeHtml(setName)}</span>
+                            </div>
+                            <div class="col-md-4">
+                                <span class="text-muted">Version:</span>
+                                <span class="fw-semibold ms-1">V-${versionNo}</span>
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                html += `
+                    <h6 class="mb-2">Question List</h6>
+                    <div class="table-responsive rounded-3 border">
+                        <table class="table table-sm align-middle mb-0">
+                            <thead class="table-light">
+                                <tr>
+                                    <th style="width: 60px;">SL</th>
+                                    <th>Question</th>
+                                    <th style="width: 100px;" class="text-center">Active</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                `;
+
+                if (!questions || questions.length === 0) {
+                    html += `
+                        <tr>
+                            <td colspan="3" class="text-center text-muted py-3">
+                                No questions found for this checklist set.
+                            </td>
+                        </tr>
+                    `;
+                } else {
+                    questions.forEach(function (q, index) {
+                        const title = q.questionTitle || q.QuestionTitle || '';
+                        const isQActive = q.isActive ?? q.IsActive ?? true;
+
+                        const qBadge = isQActive
+                            ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                            : '<span class="badge bg-secondary-subtle text-muted">Inactive</span>';
+
+                        html += `
+                            <tr>
+                                <td>${index + 1}</td>
+                                <td>${escapeHtml(title)}</td>
+                                <td class="text-center">${qBadge}</td>
+                            </tr>
+                        `;
+                    });
+                }
+
+                html += `
+                            </tbody>
+                        </table>
+                    </div>
+                `;
+
+                $('#setPreviewBody').html(html);
+                showSetModal();
+            })
+            .fail(function () {
+                $('#setPreviewBody').html(
+                    '<div class="alert alert-danger mb-0">Server error while loading checklist set.</div>'
+                );
+                showSetModal();
+            });
+        }
+
+        function showSetModal() {
+            const modalEl = document.getElementById('setPreviewModal');
+            if (!modalEl) return;
+            const modal = new bootstrap.Modal(modalEl);
+            modal.show();
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+}

@@ -1,0 +1,1359 @@
+@{
+    ViewBag.Title = "Checklist Report";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@{
+    bool canView = ViewBag.CanView is bool b1 && b1;
+}
+
+<style>
+    .epg-pager-btn {
+        width: 34px;
+        height: 34px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border-radius: .5rem;
+    }
+
+    .epg-page-size {
+        width: 90px;
+        min-width: 90px;
+    }
+
+    .epg-col-tools .dropdown-menu {
+        width: 320px;
+    }
+
+    .epg-col-tools-list {
+        max-height: 320px;
+        overflow: auto;
+    }
+
+    .epg-col-tools-item {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        padding: 6px 4px;
+        border-bottom: 1px dashed #e5e7eb;
+    }
+
+    .epg-col-tools-item:last-child {
+        border-bottom: 0;
+    }
+
+    .epg-col-tools-handle {
+        cursor: move;
+        color: #6b7280;
+    }
+
+    .date-match-select2 {
+        box-sizing: border-box;
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+        line-height: 1.5;
+        padding-right: 2rem;
+        width: 100%;
+    }
+
+    .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    .select2-container--default .select2-selection--single {
+        height: calc(1.5em + .4rem + 2px);
+        padding: .2rem .45rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        line-height: calc(1.5em + .4rem);
+        padding-left: 0;
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__arrow {
+        height: calc(1.5em + .4rem + 2px);
+        right: .5rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+    }
+
+    #tblChecklistResponseReport {
+        table-layout: fixed;
+        width: max-content;
+        min-width: 100%;
+    }
+
+    #tblChecklistResponseReport th,
+    #tblChecklistResponseReport td {
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+    }
+
+    #tblChecklistResponseReport th {
+        position: relative;
+        user-select: none;
+    }
+
+    #tblChecklistResponseReport .col-resizer {
+        position: absolute;
+        top: 0;
+        right: 0;
+        width: 8px;
+        height: 100%;
+        cursor: col-resize;
+        z-index: 3;
+    }
+
+    .loader {
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        display: inline-block;
+        position: relative;
+        border-top: 4px solid #ffffff;
+        border-right: 4px solid transparent;
+        box-sizing: border-box;
+        animation: rotation 1s linear infinite;
+    }
+
+    .loader::after {
+        content: '';
+        box-sizing: border-box;
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 48px;
+        height: 48px;
+        border-radius: 50%;
+        border-left: 4px solid #ff5b1f;
+        border-bottom: 4px solid transparent;
+        animation: rotation .5s linear infinite reverse;
+    }
+
+    .epg-table-loading-text {
+        color: #5b6b88;
+        font-size: .88rem;
+        font-weight: 600;
+    }
+
+    .epg-body-loader {
+        position: sticky;
+        left: 0;
+        bottom: 0;
+        width: 100%;
+        min-height: 260px;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        flex-direction: column;
+        gap: 14px;
+        background: linear-gradient(180deg, rgba(248, 251, 255, 0.98) 0%, rgba(255, 255, 255, 0.98) 100%);
+        z-index: 11;
+        border-top: 1px solid #dbe3f1;
+    }
+
+    .epg-body-loader.show {
+        display: flex;
+    }
+
+    .radio-card-group {
+        display: flex;
+        gap: 6px;
+        align-items: center;
+        width: 100%;
+    }
+
+    .radio-pill {
+        cursor: pointer;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 5px;
+        padding: 4px 10px;
+        border: 1px solid #ced4da;
+        border-radius: 6px;
+        font-weight: 500;
+        font-size: 0.8125rem;
+        color: #495057;
+        background: #fff;
+        transition: all 0.2s ease;
+        user-select: none;
+        height: calc(1.5em + .4rem + 2px);
+        white-space: nowrap;
+        flex: 1 1 0;
+        min-width: 0;
+        margin-bottom: 0;
+    }
+
+    .radio-pill input {
+        display: none;
+    }
+
+    .radio-pill:hover {
+        border-color: #405189;
+        color: #405189;
+    }
+
+    .radio-pill.active {
+        background: #405189;
+        border-color: #405189;
+        color: #fff;
+        box-shadow: 0 2px 6px rgba(64, 81, 137, .2);
+    }
+
+    @@keyframes rotation {
+        to {
+            transform: rotate(360deg);
+        }
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="row g-2 mb-3">
+                    <div class="col-md-4">
+                        <label class="form-label mb-1">Report Type</label>
+                        <select id="ddlReportType"
+                                class="form-select form-select-sm">
+                            <option value="@Url.Action("ChecklistResponseReportList", "ChecklistResponseReport")" selected>Checklist Response Report</option>
+                            <option value="@Url.Action("POWiseQASummaryList", "POWiseQASummary")">PO Wise QA Summary</option>
+                            <option value="@Url.Action("POWiseVisitSummaryReport", "POWiseVisitSummary")">PO Wise Visit Summary</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h5 class="mb-1">Checklist Response Report</h5>
+                        <small id="reportSubtitle" class="text-muted">Filter by office and location to view provider responses.</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-light btn-sm" id="btnResetFilters">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnApplyFilters">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                        <button class="btn btn-success btn-sm" type="button" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                        <div class="dropdown epg-col-tools" data-bs-auto-close="outside">
+                            <button class="btn btn-outline-secondary btn-sm dropdown-toggle" type="button" id="btnColumnTools"
+                                    data-bs-toggle="dropdown" aria-expanded="false" data-bs-auto-close="outside">
+                                <i class="ri-layout-column-line me-1"></i> Columns
+                            </button>
+                            <div class="dropdown-menu dropdown-menu-end p-2" aria-labelledby="btnColumnTools" data-bs-auto-close="outside">
+                                <div class="small text-muted px-2 mb-2">Show/Hide + Drag to reorder</div>
+                                <div id="columnToolsList" class="epg-col-tools-list"></div>
+                                <div class="d-flex justify-content-end pt-2">
+                                    <button type="button" class="btn btn-sm btn-light" id="btnColumnReset">Reset</button>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">User</label>
+                                <select id="ddlUser" class="form-select form-select-sm select2 filter-compact" data-placeholder="All users">
+                                    <option value="">All users</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Program</label>
+                                <select id="ddlProgram" class="form-select form-select-sm select2 filter-compact" data-placeholder="All programs">
+                                    <option value="">All programs</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Set Name</label>
+                                <select id="ddlSet" class="form-select form-select-sm select2 filter-compact" data-placeholder="All sets">
+                                    <option value="">All sets</option>
+                                </select>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-6">
+                                    <label class="form-label mb-1">From Date</label>
+                                    <input type="date" id="fromDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                                </div>
+                                <div class="col-6">
+                                    <label class="form-label mb-1">To Date</label>
+                                    <input type="date" id="toDate" class="form-control form-control-sm date-match-select2 filter-compact" />
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Divisional Office</label>
+                                <select id="ddlDivisionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisional offices">
+                                    <option value="">All divisional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Regional Office</label>
+                                <select id="ddlRegionalOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All regional offices">
+                                    <option value="">All regional offices</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Area Office</label>
+                                <select id="ddlAreaOffice" class="form-select form-select-sm select2 filter-compact" data-placeholder="All area offices">
+                                    <option value="">All area offices</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Visit Type</label>
+                                <div class="radio-card-group" id="visitTypeGroup">
+                                    <label class="radio-pill active flex-fill" id="pillVisited">
+                                        <input type="radio" name="checklistVisitType" value="Visited" checked />
+                                        <i class="ri-checkbox-circle-line"></i> Visited
+                                    </label>
+                                    <label class="radio-pill flex-fill" id="pillNonVisit">
+                                        <input type="radio" name="checklistVisitType" value="NonVisit" />
+                                        <i class="ri-close-circle-line"></i> Non Visit
+                                    </label>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <div class="mb-2">
+                                <label class="form-label mb-1">Division</label>
+                                <select id="ddlDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions">
+                                    <option value="">All divisions</option>
+                                </select>
+                            </div>
+                            <div class="mb-2">
+                                <label class="form-label mb-1">District</label>
+                                <select id="ddlDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts">
+                                    <option value="">All districts</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="form-label mb-1">Thana</label>
+                                <select id="ddlThana" class="form-select form-select-sm select2 filter-compact" data-placeholder="All thanas">
+                                    <option value="">All thanas</option>
+                                </select>
+                            </div>
+                        </div>
+                        @* <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1">Questions</label>
+                            <select id="ddlQuestion" class="form-select form-select-sm select2 filter-compact" data-placeholder="Select Questions" data-allow-clear="true">
+                                <option value="">Select Questions</option>
+                            </select>
+                        </div>
+                        <div class="col-lg-4 col-md-6">
+                            <label class="form-label mb-1">Answer</label>
+                            <select id="ddlAnswer" class="form-select form-select-sm select2 filter-compact" data-placeholder="Select Answer" data-allow-clear="true">
+                                <option value="">Select Answer</option>
+                            </select>
+                        </div> *@
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-center mb-2">
+                    <label class="form-label mb-0">Search</label>
+                </div>
+                <div class="input-group mb-2">
+                    <span class="input-group-text bg-light border-0">
+                        <i class="ri-search-line"></i>
+                    </span>
+                    <input type="text"
+                           id="txtSearch"
+                           class="form-control border-0"
+                           placeholder="Search by code / provider / location / mobile / field force..." />
+                </div>
+
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 w-100 epg-heat-table" id="tblChecklistResponseReport">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;" data-col-id="sl">SL</th>
+                                <th style="width:120px;" data-col-id="code">Code</th>
+                                <th style="width:180px;" data-col-id="providerName">ProviderName</th>
+                                <th style="width:140px;" data-col-id="areaName">Area Name</th>
+                                <th style="width:140px;" data-col-id="divisionName">DivisionName</th>
+                                <th style="width:140px;" data-col-id="districtName">DistrictName</th>
+                                <th style="width:130px;" data-col-id="thanaName">ThanaName</th>
+                                <th style="width:230px;" data-col-id="unionName">Union/Pourashava/City Corporation</th>
+                                <th style="width:170px;" data-col-id="marketText">MarketText</th>
+                                <th style="width:220px;" data-col-id="addressText">AddressText</th>
+                                <th style="width:140px;" data-col-id="name">Name</th>
+                                <th style="width:110px;" data-col-id="date">Date</th>
+                                <th style="width:130px;" data-col-id="mobileNumber">Mobile Number</th>
+                                <th style="width:170px;" data-col-id="fieldForceName">FieldForceName</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                    <div class="epg-body-loader" id="checklistReportBodyLoader">
+                        <span class="loader"></span>
+                        <div class="epg-table-loading-text">Loading checklist report...</div>
+                    </div>
+                </div>
+
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mt-2 gap-2">
+                    <small class="text-muted mb-0">
+                        Showing <span id="showFrom">0</span>-<span id="showTo">0</span> of
+                        <span id="totalCount">0</span> records
+                    </small>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="text-muted small">Rows per page</span>
+                            <select id="ddlPageSize" class="form-select form-select-sm epg-page-size">
+                                <option value="5">5</option>
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                            </select>
+                        </div>
+
+                        <button type="button" id="btnPrevPage" class="btn btn-outline-primary btn-sm epg-pager-btn" title="Previous page">
+                            <i class="ri-arrow-left-s-line"></i>
+                        </button>
+                        <span class="small text-muted" id="pageLabel">Page 1 of 1</span>
+                        <button type="button" id="btnNextPage" class="btn btn-outline-primary btn-sm epg-pager-btn" title="Next page">
+                            <i class="ri-arrow-right-s-line"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+    <script src="~/assets/libs/sortablejs/Sortable.min.js"></script>
+
+    <script>
+        const canView = @(canView ? "true" : "false");
+        let allRows = [];
+        let g_filteredRows = [];
+        let pageSize = 10;
+        let currentPage = 1;
+        let currentFilter = "";
+        let totalPagesCache = 1;
+        let currentVisitType = "Visited";
+        let loadRequestSeq = 0;
+        const resizeStorageKey = 'ChecklistResponseReportList_ColumnWidths_v3';
+        const defaultColumnWidths = {
+            sl: 60,
+            code: 120,
+            providerName: 180,
+            areaName: 140,
+            divisionName: 140,
+            districtName: 140,
+            thanaName: 130,
+            unionName: 130,
+            marketText: 170,
+            addressText: 220,
+            name: 140,
+            date: 110,
+            mobileNumber: 130,
+            fieldForceName: 170
+        };
+
+        let g_columnOrder = [];
+        let g_columnHidden = new Set();
+        let g_columnDefaultOrder = [];
+        let permittedFilters = {
+            programs: [],
+            divisionalOffices: [],
+            regionalOffices: [],
+            areaOffices: [],
+            divisions: [],
+            districts: [],
+            thanas: []
+        };
+        $(function () {
+            initReportTypeSelector();
+            initSelect2();
+            initColumnTools();
+            initColumnResize();
+
+            $.when(loadPermittedDropdowns()).always(function () {
+                loadData();
+            });
+
+            $('#ddlProgram').on('change', function () {
+                const programId = $(this).val();
+                if (programId) loadSetDDL(programId);
+                else clearSetDDL();
+            });
+
+            $('#ddlDivisionalOffice').on('change', function () {
+                loadRegionalOffices();
+                loadAreaOffices();
+                loadDistricts();
+                loadThanas();
+            });
+
+            $('#ddlRegionalOffice').on('change', function () {
+                loadAreaOffices();
+                loadDistricts();
+                loadThanas();
+            });
+
+            $('#ddlAreaOffice').on('change', function () {
+                loadDistricts();
+                loadThanas();
+            });
+
+            $('#ddlDivision').on('change', function () {
+                loadDistricts();
+                loadThanas();
+            });
+
+            $('#ddlDistrict').on('change', function () {
+                loadThanas();
+            });
+
+            $('#btnApplyFilters').on('click', function () {
+                loadData();
+            });
+
+            $('input[name="checklistVisitType"]').on('change', function () {
+                const nextType = $(this).val() || 'Visited';
+                if (nextType === currentVisitType) return;
+                setVisitType(nextType);
+                loadData();
+            });
+
+            $('#btnResetFilters').on('click', function () {
+                $.when(resetFilters()).always(function () {
+                    loadData();
+                });
+            });
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = (($(this).val() || '') + '').trim().toLowerCase();
+                currentPage = 1;
+                render();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val() || '10', 10);
+                currentPage = 1;
+                render();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) {
+                    currentPage--;
+                    render();
+                }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                if (currentPage < totalPagesCache) {
+                    currentPage++;
+                    render();
+                }
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                const fileName = currentVisitType === 'NonVisit'
+                    ? 'ChecklistResponseReport_NonVisit.csv'
+                    : 'ChecklistResponseReportList.csv';
+                exportVisibleToCsv(fileName);
+            });
+        });
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () { return $(this).data('placeholder') || '-- Select --'; },
+                allowClear: true
+            });
+        }
+
+        function resetFilters() {
+            $('#fromDate').val('');
+            $('#toDate').val('');
+            $('#ddlProgram').val('').trigger('change.select2');
+            $('#ddlUser').val('').trigger('change.select2');
+            clearSetDDL();
+            $('#ddlDivisionalOffice').val('').trigger('change.select2');
+            $('#ddlRegionalOffice').val('').trigger('change.select2');
+            $('#ddlAreaOffice').val('').trigger('change.select2');
+            $('#ddlDivision').val('').trigger('change.select2');
+            $('#ddlDistrict').val('').trigger('change.select2');
+            $('#ddlThana').val('').trigger('change.select2');
+            loadRegionalOffices();
+            loadAreaOffices();
+            loadDistricts();
+            loadThanas();
+            $('#ddlQuestion').val('').trigger('change');
+            $('#ddlAnswer').val('').trigger('change');
+            $('#txtSearch').val('');
+            currentFilter = '';
+            currentPage = 1;
+            return $.Deferred().resolve().promise();
+        }
+
+        function loadPermittedDropdowns() {
+            loadUsers();
+            return $.get('@Url.Action("GetPermittedDropdowns", "ChecklistResponseReport")', function (res) {
+                const ok = res && (res.success ?? res.Success);
+                if (!ok) return;
+
+                permittedFilters = normalizePermittedFilters(res.data || res.Data || {});
+                populatePrograms();
+                clearSetDDL();
+                populateDivisionalOffices();
+                loadRegionalOffices();
+                loadAreaOffices();
+                populateDivisions();
+                loadDistricts();
+                loadThanas();
+            });
+        }
+
+        function normalizePermittedFilters(data) {
+            return {
+                programs: data.programs || data.Programs || [],
+                divisionalOffices: data.divisionalOffices || data.DivisionalOffices || [],
+                regionalOffices: data.regionalOffices || data.RegionalOffices || [],
+                areaOffices: data.areaOffices || data.AreaOffices || [],
+                divisions: data.divisions || data.Divisions || [],
+                districts: data.districts || data.Districts || [],
+                thanas: data.thanas || data.Thanas || []
+            };
+        }
+
+        function populatePrograms() {
+            const ddl = $('#ddlProgram');
+            ddl.empty().append('<option value="">All programs</option>');
+
+            return $.get('@Url.Action("GetProgramProviderReportDDL", "ChecklistResponseReport")', function (res) {
+                if (res && res.success) {
+                    const list = res.data || [];
+                    list.forEach(function (p) {
+                        const id = p.programId || p.ProgramId || '';
+                        const name = p.programName || p.ProgramName || '';
+                        if (!id) return;
+                        ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        function loadUsers() {
+            const ddl = $('#ddlUser');
+            ddl.empty().append('<option value="">All users</option>');
+
+            return $.get('@Url.Action("GetUserProviderReportDDL", "ChecklistResponseReport")', function (res) {
+                if (res && res.success) {
+                    const list = res.data || [];
+                    list.forEach(u => {
+                        const name = u.userName || u.UserName || u.loginName || u.LoginName || 'User';
+                        ddl.append(`<option value="${u.userId ?? u.UserId}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        function selectFirstProgramOption() {
+            const ddl = $('#ddlProgram');
+            const firstValue = ddl.find('option[value!=""]').first().val() || '';
+            ddl.val(firstValue).trigger('change.select2');
+        }
+
+        function loadSetDDL(programId) {
+            const ddl = $('#ddlSet');
+            ddl.empty().append('<option value="">Loading sets...</option>');
+            ddl.val('').trigger('change.select2');
+
+            return $.get('@Url.Action("GetSetDDL", "POWiseQASummary")', { programId: programId || null }, function (res) {
+                ddl.empty().append('<option value="">All sets</option>');
+                if (!(res && res.success && res.data)) return;
+                (res.data || []).forEach(function (x) {
+                    const id = x.setId ?? x.SetId;
+                    const name = x.setName ?? x.SetName ?? '';
+                    if (!id) return;
+                    ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                });
+                ddl.trigger('change.select2');
+            });
+        }
+
+        function clearSetDDL() {
+            $('#ddlSet')
+                .empty()
+                .append('<option value="">Select program first</option>')
+                .val('')
+                .trigger('change.select2');
+        }
+
+        function selectFirstSetOption() {
+            const ddl = $('#ddlSet');
+            const firstValue = ddl.find('option[value!=""]').first().val() || '';
+            ddl.val(firstValue).trigger('change.select2');
+        }
+
+        function populateDivisionalOffices() {
+            const ddl = $('#ddlDivisionalOffice');
+            ddl.empty().append('<option value="">All divisional offices</option>');
+            (permittedFilters.divisionalOffices || []).forEach(function (x) {
+                const id = x.divisionalOfficeId ?? x.DivisionalOfficeId;
+                const name = x.divisionalOfficeName ?? x.DivisionalOfficeName ?? '';
+                if (!id) return;
+                ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            ddl.trigger('change.select2');
+        }
+
+        function loadRegionalOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const currentValue = $('#ddlRegionalOffice').val();
+            const ddl = $('#ddlRegionalOffice');
+            ddl.empty().append('<option value="">All regional offices</option>');
+            (permittedFilters.regionalOffices || []).forEach(function (x) {
+                const divisionalId = x.divisionalOfficeId ?? x.DivisionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                const id = x.regionalOfficeId ?? x.RegionalOfficeId;
+                const name = x.regionalOfficeName ?? x.RegionalOfficeName ?? '';
+                if (!id) return;
+                ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists(ddl, currentValue);
+        }
+
+        function loadAreaOffices() {
+            const selectedDivisionalId = toInt($('#ddlDivisionalOffice').val());
+            const selectedRegionalId = toInt($('#ddlRegionalOffice').val());
+            const currentValue = $('#ddlAreaOffice').val();
+            const ddl = $('#ddlAreaOffice');
+            ddl.empty().append('<option value="">All area offices</option>');
+            (permittedFilters.areaOffices || []).forEach(function (x) {
+                const divisionalId = x.divisionalOfficeId ?? x.DivisionalOfficeId;
+                const regionalId = x.regionalOfficeId ?? x.RegionalOfficeId;
+                if (selectedDivisionalId && Number(divisionalId) !== selectedDivisionalId) return;
+                if (selectedRegionalId && Number(regionalId) !== selectedRegionalId) return;
+                const id = x.areaOfficeId ?? x.AreaOfficeId;
+                const name = x.areaOfficeName ?? x.AreaOfficeName ?? '';
+                if (!id) return;
+                ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists(ddl, currentValue);
+        }
+
+        function populateDivisions() {
+            const ddl = $('#ddlDivision');
+            ddl.empty().append('<option value="">All divisions</option>');
+            (permittedFilters.divisions || []).forEach(function (x) {
+                const id = x.divisionId ?? x.DivisionId;
+                const name = x.divisionName ?? x.DivisionName ?? '';
+                if (!id) return;
+                ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            ddl.trigger('change.select2');
+        }
+
+        function loadDistricts() {
+            const selectedDivisionId = toInt($('#ddlDivision').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlDistrict').val();
+            const ddl = $('#ddlDistrict');
+            const added = new Set();
+            ddl.empty().append('<option value="">All districts</option>');
+            (permittedFilters.districts || []).forEach(function (x) {
+                const divisionId = x.divisionId ?? x.DivisionId;
+                const areaOfficeId = x.areaOfficeId ?? x.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = x.districtId ?? x.DistrictId;
+                const name = x.districtName ?? x.DistrictName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists(ddl, currentValue);
+        }
+
+        function loadThanas() {
+            const selectedDivisionId = toInt($('#ddlDivision').val());
+            const selectedDistrictId = toInt($('#ddlDistrict').val());
+            const selectedAreaOfficeId = toInt($('#ddlAreaOffice').val());
+            const currentValue = $('#ddlThana').val();
+            const ddl = $('#ddlThana');
+            const added = new Set();
+            ddl.empty().append('<option value="">All thanas</option>');
+            (permittedFilters.thanas || []).forEach(function (x) {
+                const divisionId = x.divisionId ?? x.DivisionId;
+                const districtId = x.districtId ?? x.DistrictId;
+                const areaOfficeId = x.areaOfficeId ?? x.AreaOfficeId;
+                if (selectedDivisionId && Number(divisionId) !== selectedDivisionId) return;
+                if (selectedDistrictId && Number(districtId) !== selectedDistrictId) return;
+                if (selectedAreaOfficeId && Number(areaOfficeId) !== selectedAreaOfficeId) return;
+                const id = x.thanaId ?? x.ThanaId;
+                const name = x.thanaName ?? x.ThanaName ?? '';
+                if (!id || added.has(String(id))) return;
+                added.add(String(id));
+                ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+            });
+            keepValueIfExists(ddl, currentValue);
+        }
+
+        function keepValueIfExists(ddl, currentValue) {
+            if (currentValue && ddl.find('option[value="' + currentValue + '"]').length) {
+                ddl.val(currentValue);
+            } else {
+                ddl.val('');
+            }
+            ddl.trigger('change.select2');
+        }
+
+        function toInt(input) {
+            const parsed = parseInt(input, 10);
+            return isNaN(parsed) ? 0 : parsed;
+        }
+
+        function setVisitType(visitType) {
+            currentVisitType = visitType === 'NonVisit' ? 'NonVisit' : 'Visited';
+            $('#visitTypeGroup .radio-pill').removeClass('active');
+            const $activeInput = $(`input[name="checklistVisitType"][value="${currentVisitType}"]`);
+            $activeInput.prop('checked', true);
+            $activeInput.closest('.radio-pill').addClass('active');
+
+            if (currentVisitType === 'NonVisit') {
+                $('#reportSubtitle').text('Showing unique providers not visited in the selected filter criteria.');
+            } else {
+                $('#reportSubtitle').text('Filter by office and location to view provider responses.');
+            }
+        }
+
+        function loadData() {
+            if (!canView) {
+                renderInlineMessage('You do not have view permission.');
+                return;
+            }
+
+            const reqSeq = ++loadRequestSeq;
+            const params = {
+                fromDate: $('#fromDate').val() || null,
+                toDate: $('#toDate').val() || null,
+                programId: $('#ddlProgram').val() || null,
+                setId: $('#ddlSet').val() || null,
+                userId: $('#ddlUser').val() || null,
+                divisionalOfficeId: $('#ddlDivisionalOffice').val() || null,
+                regionalOfficeId: $('#ddlRegionalOffice').val() || null,
+                areaOfficeId: $('#ddlAreaOffice').val() || null,
+                divisionId: $('#ddlDivision').val() || null,
+                districtId: $('#ddlDistrict').val() || null,
+                thanaId: $('#ddlThana').val() || null,
+                visitType: currentVisitType
+            };
+
+            showTableLoading();
+
+            $.get('@Url.Action("GetReportList", "ChecklistResponseReport")', params, function (res) {
+                if (reqSeq !== loadRequestSeq) return;
+                if (!res || !res.success) {
+                    Swal.fire({ icon: 'error', title: 'Operation failed', text: res?.message || 'Failed to load data.' });
+                    renderInlineMessage('No records found.');
+                    return;
+                }
+
+                allRows = res.data || [];
+                currentPage = 1;
+                populateClientFilterDropdowns(allRows);
+                render();
+            }).fail(function () {
+                if (reqSeq !== loadRequestSeq) return;
+                Swal.fire({ icon: 'error', title: 'Server error', text: 'Failed to load report data.' });
+                renderInlineMessage('No records found.');
+            }).always(function () {
+                if (reqSeq === loadRequestSeq) {
+                    hideTableLoading();
+                }
+            });
+        }
+
+        function populateClientFilterDropdowns(rows) {
+            fillSelectByDistinct('#ddlQuestion', rows, function (r) { return r.questionText ?? r.QuestionText ?? r.question ?? r.Question ?? ''; }, 'Select Questions');
+            fillSelectByDistinct('#ddlAnswer', rows, function (r) { return r.answerText ?? r.AnswerText ?? r.answer ?? r.Answer ?? ''; }, 'Select Answer');
+        }
+
+        function fillSelectByDistinct(selector, rows, getter, placeholder) {
+            const ddl = $(selector);
+            const current = ddl.val() || '';
+            ddl.empty().append(`<option value="">${placeholder}</option>`);
+
+            const map = new Map();
+            (rows || []).forEach(function (r) {
+                const val = (getter(r) || '').toString().trim();
+                if (!val) return;
+                const key = val.toLowerCase();
+                if (!map.has(key)) map.set(key, val);
+            });
+
+            Array.from(map.values()).sort().forEach(function (v) {
+                ddl.append(`<option value="${escapeHtml(v)}">${escapeHtml(v)}</option>`);
+            });
+
+            if (current && ddl.find(`option[value="${current.replace(/"/g, '\\"')}"]`).length) ddl.val(current);
+            else ddl.val('');
+            ddl.trigger('change.select2');
+        }
+
+        function filtered() {
+            const questionVal = ($('#ddlQuestion').val() || '').toLowerCase().trim();
+            const answerVal = ($('#ddlAnswer').val() || '').toLowerCase().trim();
+
+            const rows = (allRows || []).filter(function (x) {
+                const questionText = ((x.questionText ?? x.QuestionText ?? x.question ?? x.Question ?? '') + '').toLowerCase().trim();
+                const answerText = ((x.answerText ?? x.AnswerText ?? x.answer ?? x.Answer ?? '') + '').toLowerCase().trim();
+                if (questionVal && questionText !== questionVal) return false;
+                if (answerVal && answerText !== answerVal) return false;
+                return true;
+            });
+
+            if (!currentFilter) return rows;
+
+            return rows.filter(function (x) {
+                const haystack = [
+                    x.code ?? x.Code ?? '',
+                    x.providerName ?? x.ProviderName ?? '',
+                    x.areaName ?? x.AreaName ?? '',
+                    x.divisionName ?? x.DivisionName ?? '',
+                    x.districtName ?? x.DistrictName ?? '',
+                    x.thanaName ?? x.ThanaName ?? '',
+                    x.unionName ?? x.UnionName ?? '',
+                    x.marketText ?? x.MarketText ?? '',
+                    x.addressText ?? x.AddressText ?? '',
+                    x.name ?? x.Name ?? '',
+                    x.mobileNumber ?? x.MobileNumber ?? '',
+                    x.fieldForceName ?? x.FieldForceName ?? ''
+                ].join(' ').toLowerCase();
+                return haystack.indexOf(currentFilter) !== -1;
+            });
+        }
+
+        function renderInlineMessage(message) {
+            const tbody = $('#tblChecklistResponseReport tbody');
+            const colCount = getVisibleColumnCount();
+            tbody.html(`<tr><td colspan="${colCount}" class="text-center text-muted py-3">${escapeHtml(message || 'No records found.')}</td></tr>`);
+            allRows = [];
+            g_filteredRows = [];
+            currentPage = 1;
+            $('#totalCount').text(0);
+            $('#showFrom').text(0);
+            $('#showTo').text(0);
+            $('#pageLabel').text('Page 1 of 1');
+            setPagerState(1, 1);
+        }
+
+        function render() {
+            const tbody = $('#tblChecklistResponseReport tbody');
+            tbody.empty();
+
+            const data = filtered();
+            g_filteredRows = data.slice();
+            const total = data.length;
+            $('#totalCount').text(total);
+
+            if (total === 0) {
+                totalPagesCache = 1;
+                $('#showFrom').text(0);
+                $('#showTo').text(0);
+                $('#pageLabel').text('Page 1 of 1');
+                setPagerState(1, 1);
+                tbody.append(`<tr><td colspan="${getVisibleColumnCount()}" class="text-center text-muted py-3">No records found.</td></tr>`);
+                return;
+            }
+
+            const totalPages = Math.max(1, Math.ceil(total / pageSize));
+            totalPagesCache = totalPages;
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            $('#showFrom').text(startIndex + 1);
+            $('#showTo').text(endIndex);
+            $('#pageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            setPagerState(currentPage, totalPages);
+
+            pageItems.forEach(function (r, i) {
+                const code = r.code ?? r.Code ?? '';
+                const providerName = r.providerName ?? r.ProviderName ?? '';
+                const areaName = r.areaName ?? r.AreaName ?? '';
+                const divisionName = r.divisionName ?? r.DivisionName ?? '';
+                const districtName = r.districtName ?? r.DistrictName ?? '';
+                const thanaName = r.thanaName ?? r.ThanaName ?? '';
+                const unionName = r.unionName ?? r.UnionName ?? '';
+                const marketText = r.marketText ?? r.MarketText ?? '';
+                const addressText = r.addressText ?? r.AddressText ?? '';
+                const name = r.name ?? r.Name ?? '';
+                const submittedAt = r.submittedAt ?? r.SubmittedAt ?? '';
+                const mobileNumber = r.mobileNumber ?? r.MobileNumber ?? '';
+                const fieldForceName = r.fieldForceName ?? r.FieldForceName ?? '';
+
+                tbody.append(`
+                    <tr>
+                        <td data-col-id="sl">${startIndex + i + 1}</td>
+                        <td data-col-id="code">${escapeHtml(code)}</td>
+                        <td data-col-id="providerName">${escapeHtml(providerName)}</td>
+                        <td data-col-id="areaName">${escapeHtml(areaName)}</td>
+                        <td data-col-id="divisionName">${escapeHtml(divisionName)}</td>
+                        <td data-col-id="districtName">${escapeHtml(districtName)}</td>
+                        <td data-col-id="thanaName">${escapeHtml(thanaName)}</td>
+                        <td data-col-id="unionName">${escapeHtml(unionName)}</td>
+                        <td data-col-id="marketText">${escapeHtml(marketText)}</td>
+                        <td data-col-id="addressText">${escapeHtml(addressText)}</td>
+                        <td data-col-id="name">${escapeHtml(name)}</td>
+                        <td data-col-id="date">${escapeHtml(formatDateOnly(submittedAt))}</td>
+                        <td data-col-id="mobileNumber">${escapeHtml(mobileNumber)}</td>
+                        <td data-col-id="fieldForceName">${escapeHtml(fieldForceName)}</td>
+                    </tr>`);
+            });
+
+            applyColumnOrder(g_columnOrder);
+            applyHiddenColumns();
+            applyInitialColumnWidths();
+        }
+        function setPagerState(page, totalPages) {
+            $('#btnPrevPage').prop('disabled', page <= 1);
+            $('#btnNextPage').prop('disabled', page >= totalPages);
+        }
+
+        function showTableLoading() {
+            $('#tblChecklistResponseReport tbody').empty();
+            $('#checklistReportBodyLoader').addClass('show');
+        }
+
+        function hideTableLoading() {
+            $('#checklistReportBodyLoader').removeClass('show');
+        }
+
+        function initColumnTools() {
+            const $headerCells = $('#tblChecklistResponseReport thead th[data-col-id]');
+            g_columnDefaultOrder = $headerCells.map(function () { return $(this).data('col-id'); }).get();
+            g_columnOrder = g_columnDefaultOrder.slice();
+            g_columnHidden = new Set();
+
+            buildColumnToolsList();
+            bindColumnToolsEvents();
+            initColumnSortable();
+        }
+
+        function buildColumnToolsList() {
+            const $list = $('#columnToolsList');
+            $list.empty();
+
+            g_columnOrder.forEach(function (colId) {
+                const $th = $('#tblChecklistResponseReport thead th[data-col-id="' + colId + '"]');
+                if (!$th.length) return;
+                const title = $th.clone().children().remove().end().text().trim() || colId;
+                const checked = !g_columnHidden.has(colId);
+                $list.append(`
+                    <div class="epg-col-tools-item" data-col-id="${colId}">
+                        <i class="ri-draggable epg-col-tools-handle"></i>
+                        <div class="form-check m-0">
+                            <input class="form-check-input epg-col-toggle" type="checkbox" ${checked ? 'checked' : ''} />
+                        </div>
+                        <div class="small">${escapeHtml(title)}</div>
+                    </div>
+                `);
+            });
+
+            initColumnListSortable();
+        }
+
+        function bindColumnToolsEvents() {
+            $('#columnToolsList').on('change', '.epg-col-toggle', function () {
+                const colId = $(this).closest('[data-col-id]').data('col-id');
+                if (this.checked) g_columnHidden.delete(colId);
+                else g_columnHidden.add(colId);
+                applyHiddenColumns();
+            });
+
+            $('#btnColumnReset').on('click', function () {
+                g_columnOrder = g_columnDefaultOrder.slice();
+                g_columnHidden = new Set();
+                applyColumnOrder(g_columnOrder);
+                applyHiddenColumns();
+                buildColumnToolsList();
+            });
+        }
+
+        function initColumnSortable() {
+            const headerRow = document.querySelector('#tblChecklistResponseReport thead tr');
+            if (!headerRow || typeof Sortable === 'undefined') return;
+
+            Sortable.create(headerRow, {
+                animation: 150,
+                draggable: 'th[data-col-id]',
+                onEnd: function () {
+                    g_columnOrder = $('#tblChecklistResponseReport thead th[data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                    buildColumnToolsList();
+                }
+            });
+        }
+
+        function initColumnListSortable() {
+            const list = document.getElementById('columnToolsList');
+            if (!list || typeof Sortable === 'undefined') return;
+
+            Sortable.create(list, {
+                animation: 150,
+                handle: '.epg-col-tools-handle',
+                onEnd: function () {
+                    g_columnOrder = $('#columnToolsList [data-col-id]').map(function () {
+                        return $(this).data('col-id');
+                    }).get();
+                    applyColumnOrder(g_columnOrder);
+                }
+            });
+        }
+
+        function applyColumnOrder(order) {
+            if (!order || !order.length) return;
+
+            const $headerRow = $('#tblChecklistResponseReport thead tr');
+            order.forEach(function (colId) {
+                $headerRow.append($headerRow.find('th[data-col-id="' + colId + '"]'));
+            });
+
+            $('#tblChecklistResponseReport tbody tr').each(function () {
+                const $row = $(this);
+                order.forEach(function (colId) {
+                    $row.append($row.find('td[data-col-id="' + colId + '"]'));
+                });
+            });
+        }
+
+        function applyHiddenColumns() {
+            const allCols = $('#tblChecklistResponseReport thead th[data-col-id]').map(function () {
+                return $(this).data('col-id');
+            }).get();
+
+            allCols.forEach(function (colId) {
+                const show = !g_columnHidden.has(colId);
+                $('#tblChecklistResponseReport thead th[data-col-id="' + colId + '"]').toggle(show);
+                $('#tblChecklistResponseReport tbody td[data-col-id="' + colId + '"]').toggle(show);
+            });
+        }
+
+        function getVisibleColumnCount() {
+            return $('#tblChecklistResponseReport thead th[data-col-id]:visible').length || 1;
+        }
+
+        function exportVisibleToCsv(fileName) {
+            const $table = $('#tblChecklistResponseReport');
+            const visibleHeaders = $table.find('thead th[data-col-id]:visible');
+            if (!visibleHeaders.length) return;
+
+            const colIds = [];
+            const headers = [];
+            visibleHeaders.each(function () {
+                colIds.push($(this).data('col-id'));
+                headers.push($(this).clone().children().remove().end().text().trim());
+            });
+
+            const lines = [];
+            lines.push(headers.map(csvEscape).join(','));
+
+            (g_filteredRows || []).forEach(function (r, idx) {
+                const cells = colIds.map(function (colId) {
+                    return csvEscape(getExportValue(r, colId, idx));
+                });
+                lines.push(cells.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'ChecklistResponseReportList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function getExportValue(r, colId, idx) {
+            switch (colId) {
+                case 'sl': return idx + 1;
+                case 'code': return r.code ?? r.Code ?? '';
+                case 'providerName': return r.providerName ?? r.ProviderName ?? '';
+                case 'areaName': return r.areaName ?? r.AreaName ?? '';
+                case 'divisionName': return r.divisionName ?? r.DivisionName ?? '';
+                case 'districtName': return r.districtName ?? r.DistrictName ?? '';
+                case 'thanaName': return r.thanaName ?? r.ThanaName ?? '';
+                case 'unionName': return r.unionName ?? r.UnionName ?? '';
+                case 'marketText': return r.marketText ?? r.MarketText ?? '';
+                case 'addressText': return r.addressText ?? r.AddressText ?? '';
+                case 'name': return r.name ?? r.Name ?? '';
+                case 'date': return formatDateForExcel(r.submittedAt ?? r.SubmittedAt ?? '');
+                case 'mobileNumber': return r.mobileNumber ?? r.MobileNumber ?? '';
+                case 'fieldForceName': return r.fieldForceName ?? r.FieldForceName ?? '';
+                default: return '';
+            }
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+
+        function formatDateForExcel(value) {
+            const dateText = formatDateOnly(value);
+            return dateText ? `="${dateText}"` : '';
+        }
+
+        function formatDateOnly(value) {
+            if (!value) return '';
+            const d = new Date(value);
+            if (isNaN(d.getTime())) return '';
+            const dd = String(d.getDate()).padStart(2, '0');
+            const mm = String(d.getMonth() + 1).padStart(2, '0');
+            const yyyy = d.getFullYear();
+            return `${dd}-${mm}-${yyyy}`;
+        }
+
+        function initColumnResize() {
+            const table = document.getElementById('tblChecklistResponseReport');
+            if (!table) return;
+
+            const headers = table.querySelectorAll('thead th[data-col-id]');
+            headers.forEach(function (th) {
+                if (th.querySelector('.col-resizer')) return;
+                const handle = document.createElement('span');
+                handle.className = 'col-resizer';
+                handle.setAttribute('data-col-id', th.getAttribute('data-col-id'));
+                th.appendChild(handle);
+            });
+
+            table.querySelectorAll('.col-resizer').forEach(function (handle) {
+                handle.addEventListener('mousedown', startResize);
+            });
+        }
+
+        function startResize(e) {
+            e.preventDefault();
+            const handle = e.target;
+            const colId = handle.getAttribute('data-col-id');
+            const th = document.querySelector('#tblChecklistResponseReport thead th[data-col-id="' + colId + '"]');
+            if (!colId || !th) return;
+
+            const startX = e.clientX;
+            const startWidth = th.offsetWidth;
+            const minWidth = 80;
+
+            function onMouseMove(ev) {
+                const diff = ev.clientX - startX;
+                const nextWidth = Math.max(minWidth, startWidth + diff);
+                applyColumnWidth(colId, nextWidth);
+            }
+
+            function onMouseUp() {
+                document.removeEventListener('mousemove', onMouseMove);
+                document.removeEventListener('mouseup', onMouseUp);
+                saveColumnWidths();
+            }
+
+            document.addEventListener('mousemove', onMouseMove);
+            document.addEventListener('mouseup', onMouseUp);
+        }
+
+        function applyColumnWidth(colId, widthPx) {
+            const $th = $('#tblChecklistResponseReport thead th[data-col-id="' + colId + '"]');
+            $th.css({ width: widthPx + 'px', minWidth: widthPx + 'px', maxWidth: widthPx + 'px' });
+            $('#tblChecklistResponseReport tbody td[data-col-id="' + colId + '"]').css({
+                width: widthPx + 'px',
+                minWidth: widthPx + 'px',
+                maxWidth: widthPx + 'px'
+            });
+        }
+
+        function saveColumnWidths() {
+            const map = {};
+            $('#tblChecklistResponseReport thead th[data-col-id]').each(function () {
+                const colId = $(this).data('col-id');
+                map[colId] = this.offsetWidth;
+            });
+            localStorage.setItem(resizeStorageKey, JSON.stringify(map));
+        }
+
+        function applyInitialColumnWidths() {
+            const raw = localStorage.getItem(resizeStorageKey);
+            if (raw) {
+                let map = null;
+                try { map = JSON.parse(raw); } catch { map = null; }
+                if (map && typeof map === 'object') {
+                    Object.keys(map).forEach(function (colId) {
+                        const width = parseInt(map[colId], 10);
+                        if (!isNaN(width) && width > 0) applyColumnWidth(colId, width);
+                    });
+                    return;
+                }
+            }
+
+            Object.keys(defaultColumnWidths).forEach(function (colId) {
+                applyColumnWidth(colId, defaultColumnWidths[colId]);
+            });
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/\"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+
+        function initReportTypeSelector() {
+            const currentPath = window.location.pathname.toLowerCase();
+            $('#ddlReportType option').each(function () {
+                const optVal = $(this).val();
+                if (optVal) {
+                    const optPath = new URL(optVal, window.location.origin).pathname.toLowerCase();
+                    if (currentPath === optPath) {
+                        $('#ddlReportType').val(optVal);
+                    }
+                }
+            });
+
+            $('#ddlReportType').on('change', function () {
+                const target = String($(this).val() || '').trim();
+                if (!target) return;
+                const targetPath = new URL(target, window.location.origin).pathname.toLowerCase();
+                if (targetPath === window.location.pathname.toLowerCase()) return;
+                window.location.href = target;
+            });
+        }
+    </script>
+}

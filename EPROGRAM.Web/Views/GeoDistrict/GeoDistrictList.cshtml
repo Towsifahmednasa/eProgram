@@ -1,0 +1,732 @@
+@{
+    ViewBag.Title = "Geo District";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    .btn.btn-sm.btn-soft-danger.epg-action-btn,
+    .btn.btn-sm.btn-soft-secondary.epg-action-btn {
+        display: none !important;
+    }
+
+    .geo-search .input-group {
+        max-width: 640px;
+    }
+
+    .geo-filter-panel .filter-compact {
+        min-height: calc(1.5em + .4rem + 2px);
+    }
+
+    .geo-action-bar {
+        min-height: 34px;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+
+                <div class="d-flex flex-wrap justify-content-end align-items-center gap-2 mb-2 geo-action-bar">
+                        <button type="button" class="btn btn-light btn-sm me-1" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button type="button" class="btn btn-success btn-sm" id="btnExportExcel">
+                            <i class="ri-file-excel-2-line me-1"></i> Excel
+                        </button>
+                    @if (ViewBag.CanAdd is bool canAdd && canAdd)
+                    {
+                        <a href="@Url.Action("GeoDistrictEntry", "GeoDistrict")"
+                           class="btn btn-outline-primary btn-sm">
+                            <i class="ri-add-line me-1"></i> New District
+                        </a>
+                    }
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3 geo-filter-panel">
+                    <div class="row g-3">
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">Division</label>
+                            <select id="ddlGeoDivision" class="form-select form-select-sm select2 filter-compact" data-placeholder="All divisions">
+                                <option value="">All divisions</option>
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label mb-1">District</label>
+                            <select id="ddlGeoDistrict" class="form-select form-select-sm select2 filter-compact" data-placeholder="All districts">
+                                <option value="">All districts</option>
+                            </select>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="row align-items-center mb-3">
+                    <div class="col-md-8 mb-2 mb-md-0 geo-search">
+                        <div class="input-group">
+                            <span class="input-group-text bg-light border-0">
+                                <i class="ri-search-line"></i>
+                            </span>
+                            <input type="text"
+                                   id="txtSearch"
+                                   class="form-control border-0"
+                                   placeholder="Search by division or district name..." />
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Responsive table -->
+                <div class="table-responsive rounded-3 border">
+                    <table class="table table-nowrap align-middle mb-0 epg-heat-table" id="tblGeoDistrict">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width: 60px;">SL</th>
+                                <th style="width: 220px;">Division</th>
+                                <th>District Name</th>
+                                <th style="width: 180px;">Status</th>
+                                <th style="width: 130px;" class="text-center">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <!-- Paging (Division-style) -->
+                <div class="d-flex flex-wrap justify-content-between align-items-center mt-2 gap-2">
+                    <div class="small text-muted" id="pagerInfo">Showing 0-0 of 0 districts</div>
+
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="d-flex align-items-center gap-1">
+                            <span class="small text-muted">Rows per page</span>
+                            <select id="ddlPageSize" class="form-select form-select-sm" style="width:auto;">
+                                <option value="10" selected>10</option>
+                                <option value="25">25</option>
+                                <option value="50">50</option>
+                                <option value="100">100</option>
+                            </select>
+                        </div>
+
+                        <div class="d-flex align-items-center gap-2">
+                            <button type="button" id="btnPrevPage" class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-left-s-line"></i>
+                            </button>
+                            <span class="small" id="pagerPageLabel">Page 1 of 1</span>
+                            <button type="button" id="btnNextPage" class="btn btn-sm btn-outline-secondary">
+                                <i class="ri-arrow-right-s-line"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="listMessage" class="mt-2 small text-muted"></div>
+
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+
+    <style>
+        .epg-action-btn {
+            min-width: 32px;
+        }
+
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+
+        .swal-ios-body {
+            font-size: .95rem;
+        }
+
+        .swal-ios-list {
+            padding-left: 1.1rem;
+            text-align: left;
+        }
+
+        .swal-ios-zoom-in {
+            animation: swal-in .15s ease-out both;
+        }
+
+        .swal-ios-zoom-out {
+            animation: swal-out .15s ease-in both;
+        }
+
+        @@keyframes swal-in {
+            from {
+                transform: scale(.96);
+                opacity: 0;
+            }
+
+            to {
+                transform: scale(1);
+                opacity: 1;
+            }
+        }
+
+        @@keyframes swal-out {
+            from {
+                transform: scale(1);
+                opacity: 1;
+            }
+
+            to {
+                transform: scale(.96);
+                opacity: 0;
+            }
+        }
+    </style>
+
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        // ===================== STATE =====================
+        let rawRows = [];
+        let pageSize = 10;
+        let currentPage = 1; // 1-based
+        let currentFilter = "";
+        let currentDivisionId = "";
+        let currentDistrictId = "";
+
+        $(function () {
+            initSelect2();
+            loadGeoDivisions();
+            loadDistricts();
+
+            $('#txtSearch').on('keyup', function () {
+                currentFilter = ($(this).val() || '').trim().toLowerCase();
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlGeoDivision').on('change', function () {
+                currentDivisionId = $(this).val() || "";
+                currentDistrictId = "";
+                clearGeoDistricts();
+                if (currentDivisionId) {
+                    loadDistrictsForDivision(currentDivisionId);
+                }
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlGeoDistrict').on('change', function () {
+                currentDistrictId = $(this).val() || "";
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#ddlPageSize').on('change', function () {
+                pageSize = parseInt($(this).val(), 10) || 10;
+                currentPage = 1;
+                renderTable();
+            });
+
+            $('#btnPrevPage').on('click', function () {
+                if (currentPage > 1) { currentPage--; renderTable(); }
+            });
+
+            $('#btnNextPage').on('click', function () {
+                const total = getFiltered().length;
+                const totalPages = getTotalPages(total);
+                if (currentPage < totalPages) { currentPage++; renderTable(); }
+            });
+
+            $('#btnExportExcel').on('click', function () {
+                exportFilteredToCsv('GeoDistrictList.csv');
+            });
+
+            $('#btnReset').on('click', function () {
+                resetFilters();
+                renderTable();
+            });
+        });
+
+        // ===================== LOAD =====================
+        function initSelect2() {
+            if (!$.fn.select2) return;
+
+            $('.select2').select2({
+                width: '100%',
+                allowClear: true
+            });
+        }
+
+        function loadGeoDivisions() {
+            return $.get('@Url.Action("DivisionGet_DDL", "GeoDistrict")', function (res) {
+                const $ddl = $('#ddlGeoDivision');
+                $ddl.empty().append('<option value="">All divisions</option>');
+
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const isActive = item.isActive ?? item.IsActive;
+                        if (!isActive) return;
+
+                        const id = item.divisionId ?? item.DivisionId;
+                        const name = item.divisionName ?? item.DivisionName ?? '';
+                        if (!id) return;
+
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            }).fail(function () {
+                $('#listMessage').text('Failed to load divisions.');
+            });
+        }
+
+        function loadDistrictsForDivision(divisionId) {
+            const $ddl = $('#ddlGeoDistrict');
+            $ddl.empty().append('<option value="">All districts</option>');
+
+            if (!divisionId) {
+                if ($.fn.select2) $ddl.trigger('change.select2');
+                return;
+            }
+
+            $.get('@Url.Action("GetByDivision", "GeoDistrict")', { divisionId: divisionId }, function (res) {
+                if (res && res.success && res.data) {
+                    (res.data || []).forEach(function (item) {
+                        const id = item.districtId ?? item.DistrictId;
+                        const name = item.districtName ?? item.DistrictName ?? '';
+                        if (!id) return;
+
+                        $ddl.append(`<option value="${id}">${escapeHtml(name)}</option>`);
+                    });
+                } else {
+                    $('#listMessage').text((res && res.message) || 'Failed to load districts.');
+                }
+
+                if ($.fn.select2) $ddl.trigger('change.select2');
+            }).fail(function () {
+                $('#listMessage').text('Failed to load districts.');
+            });
+        }
+
+        function clearGeoDistricts() {
+            const $ddl = $('#ddlGeoDistrict');
+            $ddl.empty().append('<option value="">All districts</option>');
+            $ddl.val('');
+            if ($.fn.select2) $ddl.trigger('change.select2');
+        }
+
+        function loadDistricts() {
+            $('#listMessage').text('Loading districts...');
+
+            $.get('@Url.Action("GetAll", "GeoDistrict")', function (res) {
+                if (!res || !res.success) {
+                    $('#listMessage').text((res && res.message) || 'Failed to load districts.');
+                    rawRows = [];
+                    currentPage = 1;
+                    renderTable();
+                    return;
+                }
+
+                rawRows = (res.data || []).map(function (x) {
+                    return {
+                        districtId: x.districtId ?? x.DistrictId ?? 0,
+                        divisionId: x.divisionId ?? x.DivisionId ?? 0,
+                        divisionName: x.divisionName ?? x.DivisionName ?? '',
+                        districtName: x.districtName ?? x.DistrictName ?? '',
+                        isActive: (typeof (x.isActive ?? x.IsActive) === 'undefined') ? true : !!(x.isActive ?? x.IsActive),
+
+                        // parent active flag
+                        divisionIsActive: (typeof (x.divisionIsActive ?? x.DivisionIsActive) === 'undefined')
+                            ? true
+                            : !!(x.divisionIsActive ?? x.DivisionIsActive),
+
+                        // thana linkage flags (from SP)
+                        hasChildThana: !!(x.hasChildThana ?? x.HasChildThana ?? false)
+                    };
+                });
+
+                $('#listMessage').text('');
+                currentPage = 1;
+                renderTable();
+            }).fail(function () {
+                $('#listMessage').text('Server error while loading districts.');
+                rawRows = [];
+                currentPage = 1;
+                renderTable();
+            });
+        }
+
+        // ===================== FILTER + PAGER =====================
+        function getFiltered() {
+            return rawRows.filter(function (x) {
+                const divName = (x.divisionName || '').toLowerCase();
+                const disName = (x.districtName || '').toLowerCase();
+                const divisionMatches = !currentDivisionId || String(x.divisionId) === String(currentDivisionId);
+                const districtMatches = !currentDistrictId || String(x.districtId) === String(currentDistrictId);
+                const textMatches = !currentFilter || divName.includes(currentFilter) || disName.includes(currentFilter);
+
+                return divisionMatches && districtMatches && textMatches;
+            });
+        }
+
+        function getTotalPages(total) {
+            if (!total || total <= 0) return 1;
+            return Math.max(1, Math.ceil(total / pageSize));
+        }
+
+        // ===================== RENDER =====================
+        function renderTable() {
+            const tbody = $('#tblGeoDistrict tbody');
+            tbody.empty();
+
+            const data = getFiltered();
+            const total = data.length;
+
+            if (total === 0) {
+                tbody.append('<tr><td colspan="5" class="text-center text-muted py-3">No records found.</td></tr>');
+                updatePagerInfo(0, 0, 0);
+                initRowTooltips();
+                return;
+            }
+                // Permission flags from Razor
+                const canAdd = @(ViewBag.CanAdd is bool b1 && b1 ? "true" : "false");
+                const canEdit = @(ViewBag.CanEdit is bool b2 && b2 ? "true" : "false");
+
+            const totalPages = getTotalPages(total);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            const startIndex = (currentPage - 1) * pageSize;
+            const endIndex = Math.min(startIndex + pageSize, total);
+            const pageItems = data.slice(startIndex, endIndex);
+
+            const parentBlockedTooltip = "Parent division is inactive. Reactivate the division to edit this district.";
+            const thanaLockedTooltip = "Locked (Thana exists under this district)";
+
+            pageItems.forEach(function (row, i) {
+                const isActive = !!row.isActive;
+                const isParentActive = !!row.divisionIsActive;
+                const hasChildThana = !!row.hasChildThana;
+
+                // status badge
+                const mainBadge = isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                // parent badge (only)
+                let parentBadge = '';
+                if (!isParentActive) {
+                    parentBadge = '<span class="badge bg-warning-subtle text-warning fw-normal">Parent inactive</span>';
+                }
+
+                const statusHtml = `
+                    <div class="d-flex flex-column gap-1">
+                        ${mainBadge}
+                        ${parentBadge}
+                    </div>`;
+
+                // ---- actions ----
+                let editBtn = '';
+                if ((canEdit === true || canEdit === 'true') && isParentActive) {
+                    editBtn = `
+                        <button class="btn btn-sm btn-soft-primary me-1 epg-action-btn"
+                                type="button"
+                                onclick="editDistrict(${row.districtId})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Edit this district">
+                            <i class="ri-edit-line"></i>
+                        </button>`;
+                } else if (!isParentActive) {
+                    editBtn = `
+                        <span class="d-inline-block"
+                              data-bs-toggle="tooltip"
+                              data-bs-placement="top"
+                              title="${parentBlockedTooltip}">
+                            <button class="btn btn-sm btn-soft-secondary me-1 epg-action-btn"
+                                    type="button"
+                                    disabled
+                                    style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-edit-line"></i>
+                            </button>
+                        </span>`;
+                }
+
+                let deleteBtn = '';
+
+                if (!isActive) {
+                    deleteBtn = `
+                        <span class="d-inline-block"
+                              data-bs-toggle="tooltip"
+                              data-bs-placement="top"
+                              title="Already inactive.">
+                            <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                    type="button"
+                                    disabled
+                                    style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-delete-bin-6-line"></i>
+                            </button>
+                        </span>`;
+                }
+                else if (!isParentActive) {
+                    deleteBtn = `
+                        <span class="d-inline-block"
+                              data-bs-toggle="tooltip"
+                              data-bs-placement="top"
+                              title="${parentBlockedTooltip}">
+                            <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                    type="button"
+                                    disabled
+                                    style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-lock-2-line"></i>
+                            </button>
+                        </span>`;
+                }
+                else if (hasChildThana) {
+                    // Thana exists => lock (Hard delete not allowed)
+                    deleteBtn = `
+                        <span class="d-inline-block"
+                              data-bs-toggle="tooltip"
+                              data-bs-placement="top"
+                              title="${thanaLockedTooltip}">
+                            <button class="btn btn-sm btn-soft-secondary epg-action-btn"
+                                    type="button"
+                                    disabled
+                                    style="cursor:not-allowed; pointer-events:none;">
+                                <i class="ri-lock-2-line"></i>
+                            </button>
+                        </span>`;
+                }
+                else {
+                    // No thana => Hard delete allowed
+                    deleteBtn = `
+                        <button class="btn btn-sm btn-soft-danger epg-action-btn"
+                                type="button"
+                                onclick="deleteGeoDistrict(${row.districtId})"
+                                data-bs-toggle="tooltip"
+                                data-bs-placement="top"
+                                title="Delete permanently (no thana found)">
+                            <i class="ri-delete-bin-6-line"></i>
+                        </button>`;
+                }
+
+                const tr = `
+                    <tr>
+                        <td>${startIndex + i + 1}</td>
+                        <td>${escapeHtml(row.divisionName)}</td>
+                        <td>${escapeHtml(row.districtName)}</td>
+                        <td>${statusHtml}</td>
+                        <td class="text-center">
+                            ${editBtn}
+                            ${deleteBtn}
+                        </td>
+                    </tr>`;
+
+                tbody.append(tr);
+            });
+
+            updatePagerInfo(total, startIndex, endIndex);
+            initRowTooltips();
+        }
+
+        function updatePagerInfo(total, startIndex, endIndex) {
+            if (!total || total === 0) {
+                $('#pagerInfo').text('Showing 0-0 of 0 districts');
+                $('#pagerPageLabel').text('Page 1 of 1');
+                $('#btnPrevPage').prop('disabled', true);
+                $('#btnNextPage').prop('disabled', true);
+                return;
+            }
+
+            const totalPages = getTotalPages(total);
+            if (currentPage > totalPages) currentPage = totalPages;
+
+            $('#pagerInfo').text(`Showing ${startIndex + 1}-${endIndex} of ${total} districts`);
+            $('#pagerPageLabel').text(`Page ${currentPage} of ${totalPages}`);
+            $('#btnPrevPage').prop('disabled', currentPage <= 1);
+            $('#btnNextPage').prop('disabled', currentPage >= totalPages);
+        }
+
+        // ===================== ACTIONS =====================
+        function editDistrict(id) {
+            window.location.href = '@Url.Action("GeoDistrictEntry", "GeoDistrict")' + '?id=' + id;
+        }
+
+        function resetFilters() {
+            currentFilter = "";
+            currentDivisionId = "";
+            currentDistrictId = "";
+            currentPage = 1;
+
+            $('#txtSearch').val('');
+            $('#ddlGeoDivision').val('');
+            clearGeoDistricts();
+
+            if ($.fn.select2) {
+                $('#ddlGeoDivision').trigger('change.select2');
+                $('#ddlGeoDistrict').trigger('change.select2');
+            }
+        }
+
+        // Hard Delete (only when no thana)
+        function deleteGeoDistrict(id) {
+            if (!id) return;
+
+            Swal.fire({
+                html: `
+                    <div style="display:flex; justify-content:center; margin-top:8px;">
+                        <div style="
+                            width:72px; height:72px;
+                            border:5px solid #ef4444;
+                            border-radius:50%;
+                            display:flex; align-items:center; justify-content:center;
+                            color:#ef4444; font-size:42px; font-weight:700;
+                        ">!</div>
+                    </div>
+
+                    <div style="font-size:16px; font-weight:800; margin-top:18px; color:#111827;">
+                        Delete permanently?
+                    </div>
+
+                    <div style="font-size:15px; margin-top:10px; color:#374151; line-height:1.4;">
+                        No thana are linked. This will<br/>
+                        <b>permanently delete</b> the geo district.
+                    </div>
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Delete',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                focusCancel: true,
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    confirmButton: 'btn btn-danger rounded-pill px-4',
+                    cancelButton: 'btn btn-light rounded-pill px-4 me-2'
+                },
+                showClass: { popup: 'swal2-show swal-ios-zoom-in' },
+                hideClass: { popup: 'swal2-hide swal-ios-zoom-out' }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Deleting.',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading(),
+                    customClass: { popup: 'swal-ios-card', title: 'swal-ios-heading' }
+                });
+
+                $.post('@Url.Action("Delete", "GeoDistrict")', { id: id }, function (res) {
+                    if (res && res.success) {
+                        Swal.fire({
+                            icon: 'success',
+                            iconColor: '#22c55e',
+                            title: 'Deleted',
+                            text: res.message || 'Geo district deleted successfully.',
+                            confirmButtonText: 'OK',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-primary rounded-pill px-4'
+                            }
+                        }).then(function () { loadDistricts(); });
+                    } else {
+                        Swal.fire({
+                            icon: 'error',
+                            iconColor: '#ef4444',
+                            title: 'Operation failed',
+                            text: (res && res.message) || 'Unable to delete.',
+                            confirmButtonText: 'Close',
+                            buttonsStyling: false,
+                            customClass: {
+                                popup: 'swal-ios-card',
+                                title: 'swal-ios-heading',
+                                confirmButton: 'btn btn-danger rounded-pill px-4'
+                            }
+                        });
+                    }
+                }).fail(function () {
+                    Swal.fire({
+                        icon: 'error',
+                        iconColor: '#ef4444',
+                        title: 'Server error',
+                        text: 'Something went wrong. Please try again later.',
+                        confirmButtonText: 'Close',
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'swal-ios-card',
+                            title: 'swal-ios-heading',
+                            confirmButton: 'btn btn-danger rounded-pill px-4'
+                        }
+                    });
+                });
+            });
+        }
+
+        // ===================== TOOLTIP =====================
+        function initRowTooltips() {
+            if (typeof bootstrap === 'undefined') return;
+
+            const els = [].slice.call(document.querySelectorAll('#tblGeoDistrict [data-bs-toggle="tooltip"]'));
+            els.forEach(function (el) {
+                const t = bootstrap.Tooltip.getInstance(el);
+                if (t) t.dispose();
+            });
+            els.forEach(function (el) { new bootstrap.Tooltip(el); });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return String(text)
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function exportFilteredToCsv(fileName) {
+            const rows = getFiltered();
+            const headers = ['SL', 'Division', 'District Name', 'Status'];
+            const lines = [headers.join(',')];
+
+            rows.forEach(function (row, idx) {
+                const statusParts = [];
+                statusParts.push(row.isActive ? 'Active' : 'Inactive');
+                if (!row.divisionIsActive) statusParts.push('Parent inactive');
+
+                const values = [
+                    idx + 1,
+                    row.divisionName || '',
+                    row.districtName || '',
+                    statusParts.join(' - ')
+                ].map(csvEscape);
+
+                lines.push(values.join(','));
+            });
+
+            const csv = lines.join('\r\n');
+            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = fileName || 'GeoDistrictList.csv';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        }
+
+        function csvEscape(val) {
+            const s = val === null || val === undefined ? '' : String(val);
+            if (s.includes('"') || s.includes(',') || s.includes('\n') || s.includes('\r')) {
+                return '"' + s.replace(/"/g, '""') + '"';
+            }
+            return s;
+        }
+    </script>
+}

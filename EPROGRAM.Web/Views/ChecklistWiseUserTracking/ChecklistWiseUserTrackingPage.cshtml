@@ -1,0 +1,332 @@
+@{
+    ViewBag.Title = "Checklist Wise User Tracking";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<div class="row justify-content-center">
+    <div class="col-12">
+        <div class="card shadow-sm border-1">
+            <div class="card-body">
+                <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center mb-3">
+                    <div class="mb-2 mb-md-0">
+                        <h5 class="mb-1">Checklist Wise User Tracking</h5>
+                        <small class="text-muted">Pick user & date to view movement on the map.</small>
+                    </div>
+                    <div class="d-flex gap-2 flex-wrap">
+                        <button type="button" class="btn btn-light btn-sm" id="btnReset">
+                            <i class="ri-refresh-line me-1"></i> Reset
+                        </button>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnFilter">
+                            <i class="ri-filter-3-line me-1"></i> Apply Filters
+                        </button>
+                    </div>
+                </div>
+
+                <div class="p-3 rounded-3 border bg-light mb-3">
+                    <div class="row g-3">
+                        <div class="col-md-4 col-sm-6">
+                            <label class="form-label mb-1">User</label>
+                            <select id="ddlUser" class="form-select form-select-sm select2" data-placeholder="Select user">
+                                <option value="">Select user</option>
+                            </select>
+                        </div>
+                        <div class="col-md-4 col-sm-6">
+                            <label class="form-label mb-1">From Date</label>
+                            <input type="date" id="fromDate" class="form-control form-control-sm date-match-select2" />
+                        </div>
+                        <div class="col-md-4 col-sm-6">
+                            <label class="form-label mb-1">To Date</label>
+                            <input type="date" id="toDate" class="form-control form-control-sm date-match-select2" />
+                        </div>
+                    </div>
+                </div>
+
+                <div class="mb-2 small text-muted" id="lblStatus">Select user and date range to load tracking.</div>
+
+                <div id="map" style="height: 520px; border-radius: 12px; overflow: hidden; border: 1px solid #e5e7eb;"></div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Styles {
+    <link rel="stylesheet" href="~/assets/libs/leaflet/leaflet.css" />
+    <style>
+        #map .leaflet-popup-content-wrapper {
+            border-radius: 12px;
+        }
+        .date-match-select2 {
+            box-sizing: border-box;
+            height: calc(1.5em + .5rem + 2px);
+            padding: .25rem .5rem;
+            line-height: 1.5;
+            padding-right: 2rem;
+            width: 100%;
+        }
+        .select2-container--default .select2-selection--single {
+            height: calc(1.5em + .5rem + 2px);
+            padding: .25rem .5rem;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: calc(1.5em + .5rem);
+            padding-left: 0;
+            padding-right: 0;
+        }
+        .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: calc(1.5em + .5rem + 2px);
+            right: .5rem;
+        }
+        .map-legend {
+            background: #ffffff;
+            border: 1px solid #e5e7eb;
+            border-radius: 10px;
+            box-shadow: 0 8px 24px rgba(15, 23, 42, 0.08);
+            padding: 8px 10px;
+            font-size: 12px;
+            line-height: 1.3;
+        }
+        .map-legend .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            margin: 2px 0;
+            white-space: nowrap;
+        }
+        .map-legend .legend-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            border: 2px solid #ffffff;
+            box-shadow: 0 1px 3px rgba(15, 23, 42, 0.15);
+        }
+    </style>
+}
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/leaflet/leaflet.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let map;
+        let markersLayer;
+        let polylineLayer;
+        let userLookup = [];
+
+        $(function () {
+            initSelect2();
+            initMap();
+            setDefaultDate();
+            loadUsers();
+
+            $('#btnFilter').on('click', loadTracking);
+            $('#btnReset').on('click', function () {
+                setDefaultDate();
+                $('#ddlUser').val('');
+                if ($.fn.select2) $('#ddlUser').trigger('change.select2');
+                clearMap();
+                $('#lblStatus').text('Select user and date range to load tracking.');
+            });
+        });
+
+        function initMap() {
+            map = L.map('map', { maxZoom: 21 }).setView([23.685, 90.3563], 6);
+            L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                maxZoom: 21,
+                maxNativeZoom: 19,
+                attribution: '&copy; OpenStreetMap contributors'
+            }).addTo(map);
+
+            markersLayer = L.layerGroup().addTo(map);
+            polylineLayer = L.layerGroup().addTo(map);
+
+            const legend = L.control({ position: 'bottomright' });
+            legend.onAdd = function () {
+                const div = L.DomUtil.create('div', 'map-legend');
+                div.innerHTML = `
+                    <div class="legend-item"><span class="legend-dot" style="background:#22c55e;"></span> Start</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#ef4444;"></span> End</div>
+                    <div class="legend-item"><span class="legend-dot" style="background:#3b82f6;"></span> Point</div>`;
+                return div;
+            };
+            legend.addTo(map);
+        }
+
+        function clearMap() {
+            markersLayer.clearLayers();
+            polylineLayer.clearLayers();
+        }
+
+        function setDefaultDate() {
+            const today = new Date();
+            const formatted = formatInputDate(today);
+            $('#fromDate').val(formatted);
+            $('#toDate').val(formatted);
+        }
+
+        function loadUsers() {
+            const $ddl = $('#ddlUser');
+            $ddl.empty().append('<option value="">Select user</option>');
+
+            $.get('@Url.Action("GetUserDropdown", "Attendance")', function (res) {
+                if (res && res.success) {
+                    userLookup = res.data || [];
+                    userLookup.forEach(u => {
+                        const name = u.userName || u.UserName || u.loginName || u.LoginName || 'User';
+                        $ddl.append(`<option value="${u.userId ?? u.UserId}">${escapeHtml(name)}</option>`);
+                    });
+                    if ($.fn.select2) $ddl.trigger('change.select2');
+                } else {
+                    showError(res?.message || 'Failed to load users.');
+                }
+            }).fail(function () {
+                showError('Failed to load users.');
+            });
+        }
+
+        function loadTracking() {
+            const userId = $('#ddlUser').val();
+            const fromDate = $('#fromDate').val();
+            const toDate = $('#toDate').val();
+
+            if (!userId || !fromDate || !toDate) {
+                showError('Please select user and both dates.');
+                return;
+            }
+
+            $('#lblStatus').text('Loading tracking data...');
+            clearMap();
+
+            $.get('@Url.Action("GetTracking", "ChecklistWiseUserTracking")',
+                { userId: userId, fromDate: fromDate, toDate: toDate },
+                function (res) {
+                    if (res && res.success) {
+                        const data = res.data || [];
+                        renderTracking(data);
+                    } else {
+                        showError(res?.message || 'Failed to load tracking.');
+                        $('#lblStatus').text('No tracking data found.');
+                    }
+                }).fail(function () {
+                    showError('Server error. Please try again later.');
+                    $('#lblStatus').text('No tracking data found.');
+                });
+        }
+
+        function renderTracking(data) {
+            if (!data || !data.length) {
+                $('#lblStatus').text('No tracking data found.');
+                map.setView([23.685, 90.3563], 6);
+                return;
+            }
+
+            // Sort by TrackingId to get path in order
+            data.sort((a, b) => (a.trackingId ?? a.TrackingId) - (b.trackingId ?? b.TrackingId));
+
+            const coords = [];
+            data.forEach((row, idx) => {
+                const lat = parseFloat(row.latValue ?? row.LatValue);
+                const lon = parseFloat(row.longValue ?? row.LongValue);
+                if (isNaN(lat) || isNaN(lon)) return;
+
+                const isStart = idx === 0;
+                const isEnd = idx === data.length - 1;
+
+                const marker = L.marker([lat, lon], {
+                    title: row.addressName ?? row.AddressName ?? '',
+                    icon: buildMarkerIcon(isStart, isEnd)
+                });
+
+                const time = row.time ?? row.Time ?? '';
+                const address = row.addressName ?? row.AddressName ?? '';
+                const providerName = row.providerName ?? row.ProviderName ?? '';
+                const providerCode = row.providerCode ?? row.ProviderCode ?? '';
+                const mobileNo = row.mobileNo ?? row.MobileNo ?? '';
+                const setName = row.setName ?? row.SetName ?? '';
+
+                marker.bindPopup(`
+                    <div style="min-width: 200px;">
+                        <div class="fw-bold text-primary mb-1">${escapeHtml(setName)}</div>
+                        <div class="small mb-1"><strong>Provider:</strong> ${escapeHtml(providerName)} (${escapeHtml(providerCode)})</div>
+                        <div class="small mb-1"><strong>Mobile:</strong> ${escapeHtml(mobileNo)}</div>
+                        <div class="small mb-1"><strong>Time:</strong> ${escapeHtml(time)}</div>
+                        <div class="text-muted small"><strong>Address:</strong> ${escapeHtml(address)}</div>
+                    </div>
+                `);
+
+                marker.addTo(markersLayer);
+                coords.push([lat, lon]);
+            });
+
+            if (coords.length) {
+                const line = L.polyline(coords, { color: '#4f46e5', weight: 3, opacity: 0.8 });
+                line.addTo(polylineLayer);
+                map.fitBounds(line.getBounds(), { padding: [30, 30] });
+                $('#lblStatus').text(`Showing ${coords.length} points.`);
+            } else {
+                $('#lblStatus').text('No valid coordinates found.');
+                map.setView([23.685, 90.3563], 6);
+            }
+        }
+
+        function buildMarkerIcon(isStart, isEnd) {
+            const color = isStart ? '#22c55e' : isEnd ? '#ef4444' : '#3b82f6';
+            const svg = `
+                <svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 24 24" fill="${color}" stroke="white" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+                    <path d="M12 21s-6-5.686-6-10a6 6 0 0 1 12 0c0 4.314-6 10-6 10z"/>
+                    <circle cx="12" cy="11" r="2.5" fill="white" />
+                </svg>`;
+            return L.icon({
+                iconUrl: "data:image/svg+xml;base64," + btoa(svg),
+                iconSize: [32, 32],
+                iconAnchor: [16, 32],
+                popupAnchor: [0, -28]
+            });
+        }
+
+        function formatInputDate(d) {
+            const year = d.getFullYear();
+            const month = String(d.getMonth() + 1).padStart(2, '0');
+            const day = String(d.getDate()).padStart(2, '0');
+            return `${year}-${month}-${day}`;
+        }
+
+        // Helper to format Date matching input value
+        function formatYesNo(val) {
+            return val === true || val === 'true' || val === 1 || val === '1' ? 'Yes' : 'No';
+        }
+
+        function escapeHtml(text) {
+            if (text === null || text === undefined) return '';
+            return $('<div/>').text(text).html();
+        }
+
+        function showError(message) {
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed',
+                text: message || 'Something went wrong.',
+                confirmButtonText: 'Close',
+                buttonsStyling: false,
+                customClass: {
+                    popup: 'swal-ios-card',
+                    title: 'swal-ios-heading',
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('.select2').select2({
+                width: '100%',
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                allowClear: true
+            });
+        }
+    </script>
+}

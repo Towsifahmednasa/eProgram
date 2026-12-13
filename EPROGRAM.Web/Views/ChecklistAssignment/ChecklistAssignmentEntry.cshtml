@@ -1,0 +1,579 @@
+@{
+    ViewBag.Title = "Checklist Assignment";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+@section Styles {
+    <style>
+        .select2-container--default .select2-selection--multiple {
+            min-height: calc(1.5em + .5rem + 2px);
+            padding: .1rem .5rem;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__rendered {
+            padding: 0;
+            margin: 0;
+        }
+
+        .select2-container--default .select2-selection--multiple .select2-selection__choice {
+            margin-top: .1rem;
+            margin-bottom: .1rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__rendered {
+            padding-right: 2.25rem;
+        }
+
+        .select2-container--default .select2-selection--single .select2-selection__clear {
+            position: absolute;
+            right: 1.75rem;
+            top: 50%;
+            transform: translateY(-50%);
+            cursor: pointer;
+            color: #6c757d;
+            z-index: 2;
+        }
+
+        .select2-container--default .select2-results__option {
+            padding: .25rem .5rem;
+        }
+
+        .btn-add-list {
+            min-width: 140px;
+        }
+
+        .btn-add-wrap {
+            padding-top: 28px;
+        }
+
+        .form-switch-lg .form-check-input {
+            width: 3.2rem;
+            height: 1.6rem;
+            cursor: pointer;
+        }
+
+        .form-switch-lg .form-check-label {
+            margin-left: .5rem;
+        }
+    </style>
+}
+
+<div class="row">
+    <div class="col-12">
+        <div class="card shadow-sm border-0">
+
+            <!-- Card header -->
+
+            <div class="card-header d-flex justify-content-between align-items-center bg-light-subtle border-bottom">
+                <div>
+                    <h5 class="mb-1">Checklist Assignment</h5>
+                    <small class="text-muted">
+                        Assign checklist set(s) to one or more program / program type.
+                        One checklist can be used in multiple programs and a program
+                        can have multiple checklists.
+                    </small>
+                </div>
+
+                <button type="button"
+                        onclick="window.location.reload()"
+                        class="btn btn-soft-secondary btn-sm">
+                    <i class="ri-refresh-line me-1"></i> Refresh
+                </button>
+
+
+                <a href="@Url.Action("ChecklistAssignmentList", "ChecklistAssignment")"
+                   class="btn btn-outline-primary btn-sm">
+                    <i class="ri-arrow-left-line me-1"></i> Back to List
+                </a>
+
+            </div>
+
+            <div class="card-body">
+
+                <!-- Top row: filters -->
+
+                <div class="row g-3 align-items-start mb-3">
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="ddlChecklistSet">
+                            Checklist Set <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlChecklistSet" class="form-select select2" data-placeholder="-- Select Checklist --">
+                            <option value="">-- Select Checklist --</option>
+                        </select>
+                    </div>
+
+                    <div class="col-md-5">
+                        <label class="form-label fw-semibold" for="ddlProgram">
+                            For Program / Program Type(s) <span class="text-danger">*</span>
+                        </label>
+                        <select id="ddlProgram" class="form-select select2-multi" multiple data-placeholder="Select program(s)"></select>
+                        <small class="text-muted">
+                            Select one or more program / program type(s).
+                        </small>
+                    </div>
+
+                    <div class="col-md-2 text-md-end btn-add-wrap">
+                        <button type="button"
+                                id="btnAddToList"
+                                class="btn btn-primary btn-sm btn-add-list px-3">
+                            <i class="ri-add-line me-1"></i> Add to List
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Status toggle -->
+                <div class="mb-3 d-flex align-items-center justify-content-between p-3 border rounded bg-light-subtle">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this checklist assignment.
+                            <span id="assignmentStatusBadge" class="ms-2"></span>
+                        </p>
+                    </div>
+
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkAssignmentActive" checked>
+                        <label class="form-check-label fw-semibold" for="chkAssignmentActive">Active</label>
+                    </div>
+                </div>
+
+                <div class="alert alert-info py-2 px-3 mb-3 small d-flex align-items-center">
+                    <i class="ri-information-line me-2"></i>
+                    <span>
+                        Select a checklist set and one or more program type(s), then click
+                        <strong>Add to List</strong>. You can remove any row before clicking <strong>Save</strong>.
+                    </span>
+                </div>
+
+                <!-- Assignment table -->
+
+                <div class="table-responsive rounded-3 border mb-2">
+                    <table class="table table-sm table-hover table-nowrap align-middle mb-0" id="tblAssignment">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Checklist Set</th>
+                                <th style="width:320px;">Program Type(s)</th>
+                                <th style="width:110px;" class="text-center">Status</th>
+                                <th style="width:90px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody></tbody>
+                    </table>
+                </div>
+
+                <div id="assignmentMessage" class="mt-1 small text-muted"></div>
+
+                <!-- Footer buttons -->
+
+                <div class="d-flex justify-content-end gap-2 mt-3">
+                    <button type="button" class="btn btn-light" id="btnClear">
+                        Clear
+                    </button>
+                    <button type="button" class="btn btn-primary" id="btnSave">
+                        Submit
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <style>
+        .swal-ios-card {
+            border-radius: 18px;
+        }
+
+        .swal-ios-heading {
+            font-weight: 600;
+        }
+    </style>
+
+    <script>
+        // Local list: { setId, setName, programIds[], programNames[], isActive }
+        let assignmentList = [];
+        let allSets = [];
+        let allPrograms = [];
+
+        $(function () {
+            initSelect2();
+            loadInitData();
+            loadExistingAssignments();
+
+            $('#btnAddToList').on('click', addToList);
+            $('#btnClear').on('click', clearForm);
+            $('#btnSave').on('click', saveAll);
+            $('#chkAssignmentActive').on('change', renderStatusBadge);
+            renderStatusBadge();
+
+            $(document).on('click', '.btn-remove-row', function () {
+                const ix = $(this).data('index');
+                assignmentList.splice(ix, 1);
+                renderTable();
+            });
+        });
+
+        function renderStatusBadge() {
+            const isActive = $('#chkAssignmentActive').is(':checked');
+            $('label[for="chkAssignmentActive"]').text(isActive ? 'Active' : 'Inactive');
+            const $badge = $('#assignmentStatusBadge').empty();
+            if (isActive) {
+                $badge.html('<span class="badge bg-success-subtle text-success ms-1">Active</span>');
+            } else {
+                $badge.html('<span class="badge bg-secondary-subtle text-secondary ms-1">Inactive</span>');
+            }
+        }
+
+        // ----------------- Init data (sets + programs) -----------------
+        function loadInitData() {
+            $.get('@Url.Action("GetInitData", "ChecklistAssignment")',
+                function (res) {
+                    if (!res || !res.success) {
+                        $('#assignmentMessage').text(
+                            (res && res.message) || 'Failed to load initial data.');
+                        return;
+                    }
+
+                    const payload = res.data || res;
+
+                    allSets = payload.sets || payload.Sets ||
+                              payload.checklists || payload.Checklists || [];
+
+                    allPrograms = payload.programs || payload.Programs ||
+                                  payload.programTypes || payload.ProgramTypes ||
+                                  payload.programList || payload.ProgramList || [];
+
+                    // Checklist dropdown
+                    const ddlSet = $('#ddlChecklistSet').empty();
+                    ddlSet.append('<option value="">-- Select Checklist --</option>');
+
+                    allSets.forEach(function (s) {
+                        const id = s.setId || s.SetId;
+                        const code = s.setCode || s.SetCode || '';
+                        const name = s.setName || s.SetName || '';
+
+                        if (!id) return;
+
+                        const parts = [];
+                        if (code) parts.push(code);
+                        if (name) parts.push(name);
+                        const txt = parts.join(' - ') || 'Unnamed checklist';
+
+                        ddlSet.append(
+                            `<option value="${id}">${escapeHtml(txt)}</option>`
+                        );
+                    });
+
+                    // Program dropdown
+                    const ddlProg = $('#ddlProgram').empty();
+
+                    if (!allPrograms.length) {
+                        ddlProg.append('<option disabled>(No active program found)</option>');
+                        $('#assignmentMessage').text(
+                            'No active program / program type found for assignment.');
+                        if ($.fn.select2) ddlProg.trigger('change.select2');
+                        return;
+                    }
+
+                    allPrograms.forEach(function (p) {
+                        const id =
+                            p.projectId || p.ProjectId ||
+                            p.programId || p.ProgramId ||
+                            p.programTypeId || p.ProgramTypeId;
+
+                        const shortName = p.shortName || p.ShortName || p.code || p.Code || '';
+                        const projName = p.projectName || p.ProjectName ||
+                                         p.programName || p.ProgramName ||
+                                         p.programTypeName || p.ProgramTypeName || '';
+
+                        if (!id) return;
+
+                        const parts = [];
+                        if (shortName) parts.push(shortName);
+                        if (projName) parts.push(projName);
+                        const txt = parts.join(' - ') || 'Unnamed program';
+
+                        ddlProg.append(
+                            `<option value="${id}">${escapeHtml(txt)}</option>`
+                        );
+                    });
+
+                    if ($.fn.select2) ddlProg.trigger('change.select2');
+                })
+                .fail(function () {
+                    $('#assignmentMessage').text(
+                        'Server error while loading initial data.');
+                });
+        }
+
+        // ----------------- Existing mappings grid -----------------
+        function loadExistingAssignments() {
+            $.get('@Url.Action("GetAll", "ChecklistAssignment")', function (res) {
+                if (!res || !res.success) {
+                    $('#assignmentMessage').text(res && res.message ? res.message : '');
+                    return;
+                }
+
+                const rows = res.data || res.Data || [];
+
+                assignmentList = rows.map(function (r) {
+                    const setId = r.setId || r.SetId;
+                    const setCode = r.setCode || r.SetCode || '';
+                    const setName = r.setName || r.SetName || '';
+
+                    const programIdsCsv = r.programIdsCsv || r.ProgramIdsCsv || '';
+                    const programNamesCsv = r.programNames || r.ProgramNames || '';
+                    const isActive = (r.isActive !== undefined ? r.isActive : (r.IsActive !== undefined ? r.IsActive : true));
+
+                    return {
+                        setId: setId,
+                        setName: (setCode && setName)
+                            ? (setCode + ' - ' + setName)
+                            : (setCode || setName || 'Unnamed checklist'),
+                        programIds: programIdsCsv.split(',').filter(x => x),
+                        programNames: programNamesCsv
+                            ? programNamesCsv.split(',').map(x => x.trim())
+                            : [],
+                        isActive: isActive
+                    };
+                });
+
+                renderTable();
+            }).fail(function () {
+                $('#assignmentMessage').text(
+                    'Server error while loading checklist assignment list.');
+            });
+        }
+
+        // ----------------- Add row to local list -----------------
+        function addToList() {
+            const setId = $('#ddlChecklistSet').val();
+            const setText = $('#ddlChecklistSet option:selected').text();
+
+            const programIds = $('#ddlProgram').val() || [];
+            const programNames = $('#ddlProgram option:selected')
+                .map(function () { return $(this).text(); }).get();
+
+            if (!setId) {
+                $('#assignmentMessage').text('Please select a checklist set.');
+                return;
+            }
+            if (programIds.length === 0) {
+                $('#assignmentMessage').text('Please select at least one program / program type.');
+                return;
+            }
+
+            $('#assignmentMessage').text('');
+
+            const isActive = $('#chkAssignmentActive').is(':checked');
+
+            // If same SetId already exists, replace its programs & status
+            const existing = assignmentList.find(x => x.setId == setId);
+            if (existing) {
+                existing.programIds = programIds;
+                existing.programNames = programNames;
+                existing.isActive = isActive;
+            } else {
+                assignmentList.push({
+                    setId: setId,
+                    setName: setText,
+                    programIds: programIds,
+                    programNames: programNames,
+                    isActive: isActive
+                });
+            }
+
+            renderTable();
+        }
+
+        // ----------------- Render grid -----------------
+        function renderTable() {
+            const tbody = $('#tblAssignment tbody').empty();
+
+            if (assignmentList.length === 0) {
+                tbody.append(
+                    '<tr><td colspan="5" class="text-center text-muted py-3">' +
+                    'No checklist assignment added.' +
+                    '</td></tr>');
+                return;
+            }
+
+            assignmentList.forEach((row, index) => {
+                const statusBadge = row.isActive
+                    ? '<span class="badge bg-success-subtle text-success">Active</span>'
+                    : '<span class="badge bg-secondary-subtle text-secondary">Inactive</span>';
+
+                const tr = `
+                    <tr>
+                        <td>${index + 1}</td>
+                        <td>${escapeHtml(row.setName)}</td>
+                        <td>${escapeHtml(row.programNames.join(', '))}</td>
+                        <td class="text-center">
+                            ${statusBadge}
+                        </td>
+                        <td class="text-center">
+                            <button type="button"
+                                    class="btn btn-sm btn-soft-danger btn-remove-row"
+                                    data-index="${index}">
+                                <i class="ri-close-line"></i>
+                            </button>
+                        </td>
+                    </tr>`;
+                tbody.append(tr);
+            });
+        }
+
+        // ----------------- Helpers -----------------
+        function clearForm() {
+            $('#ddlChecklistSet').val('');
+            setMulti('#ddlProgram', []);
+            $('#chkAssignmentActive').prop('checked', true);
+            renderStatusBadge();
+            $('#assignmentMessage').text('');
+        }
+
+        function saveAll() {
+            if (assignmentList.length === 0) {
+                Swal.fire('Validation', 'No checklist assignment to save.', 'warning');
+                return;
+            }
+
+            // Flatten: [{ SetId, ProgramId, IsActive }]
+            const mappings = [];
+            assignmentList.forEach(function (r) {
+                r.programIds.forEach(function (pid) {
+                    const sid = parseInt(r.setId, 10);
+                    const prid = parseInt(pid, 10);
+                    if (!isNaN(sid) && !isNaN(prid)) {
+                        mappings.push({ SetId: sid, ProgramId: prid, IsActive: (r.isActive !== false) });
+                    }
+                });
+            });
+
+            if (mappings.length === 0) {
+                Swal.fire('Validation', 'No valid mapping rows to save.', 'warning');
+                return;
+            }
+
+            Swal.fire({
+                title: 'Saving...',
+                allowEscapeKey: false,
+                allowOutsideClick: false,
+                showConfirmButton: false,
+                didOpen: () => Swal.showLoading()
+            });
+
+            $.ajax({
+                url: '@Url.Action("SaveAll", "ChecklistAssignment")',
+                type: 'POST',
+                contentType: 'application/json; charset=utf-8',
+                data: JSON.stringify({ mappings: mappings }),
+                success: function (res) {
+                    Swal.close();
+
+                    if (!res || !res.success) {
+                        Swal.fire('Error',
+                            (res && res.message) || 'Save failed.',
+                            'error');
+                        return;
+                    }
+
+                    Swal.fire({
+                        icon: 'success',
+                        iconColor: '#22c55e',
+                        title: 'Saved',
+                        text: res.message || 'Checklist assignment saved successfully.',
+                        showConfirmButton: false,
+                        timer: 1500,
+                        timerProgressBar: true,
+                        buttonsStyling: false,
+                        customClass: {
+                            popup: 'swal-ios-card',
+                            title: 'swal-ios-heading'
+                        }
+                    }).then(() => {
+                        window.location.href = '@Url.Action("ChecklistAssignmentList", "ChecklistAssignment")';
+                    });
+                },
+                error: function () {
+                    Swal.close();
+                    Swal.fire('Error', 'Server error while saving.', 'error');
+                }
+            });
+        }
+
+        function setMulti(selector, ids) {
+            const $sel = $(selector);
+            $sel.find('option').prop('selected', false);
+
+            if (ids && ids.length) {
+                ids.forEach(function (id) {
+                    $sel.find('option[value="' + id + '"]').prop('selected', true);
+                });
+            }
+            if ($.fn.select2) {
+                $sel.trigger('change.select2');
+            }
+        }
+
+        function formatOptionWithCheckbox(option) {
+            if (!option.id) return option.text;
+            const checked = option.selected ? 'checked' : '';
+            return $('<span><input type="checkbox" class="me-2" ' + checked + '> ' + escapeHtml(option.text) + '</span>');
+        }
+
+        function formatSelectionText(option) {
+            return option.text || '';
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+
+        function initSelect2() {
+            if (!$.fn.select2) return;
+            $('#ddlChecklistSet').select2({
+                placeholder: '-- Select Checklist --',
+                minimumResultsForSearch: 0,
+                width: '100%',
+                allowClear: true
+            });
+
+            $('#ddlChecklistSet')
+                .off('select2:clear.select2clear select2:unselecting.select2clear select2:opening.select2clear')
+                .on('select2:clear.select2clear', function () {
+                    $(this).val('').trigger('change');
+                })
+                .on('select2:unselecting.select2clear', function () {
+                    $(this).data('select2-clearing', true);
+                })
+                .on('select2:opening.select2clear', function (e) {
+                    if ($(this).data('select2-clearing')) {
+                        $(this).removeData('select2-clearing');
+                        e.preventDefault();
+                    }
+                });
+
+            $('#ddlProgram').select2({
+                width: '100%',
+                closeOnSelect: false,
+                placeholder: function () {
+                    return $(this).data('placeholder') || '-- Select --';
+                },
+                templateResult: formatOptionWithCheckbox,
+                templateSelection: formatSelectionText
+            });
+        }
+    </script>
+}

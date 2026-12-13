@@ -1,0 +1,442 @@
+@{
+    ViewBag.Title = "Training Team Setup";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+    var editId = ViewBag.TrainingTeamMasterId as int?;
+}
+
+<style>
+    .select2-container--default .select2-selection--single .select2-selection__rendered {
+        padding-right: 2.25rem;
+    }
+
+    .select2-container--default .select2-selection--single .select2-selection__clear {
+        position: absolute;
+        right: 1.75rem;
+        top: 50%;
+        transform: translateY(-50%);
+        cursor: pointer;
+        color: #6c757d;
+        z-index: 2;
+    }
+</style>
+
+<div class="row justify-content-center">
+    <div class="col-lg-8">
+        <div class="card shadow-sm border-1 h-100">
+            <div class="card-body">
+                <div class="d-flex justify-content-between align-items-start mb-3">
+                    <div>
+                        <h5 class="mb-1">Training Team Setup</h5>
+                        <small class="text-muted">
+                            @(editId.HasValue && editId.Value > 0 ? "Update existing team." : "Create a new team.")
+                        </small>
+                    </div>
+                    <a href="@Url.Action("TrainingTeamList", "TrainingTeam")"
+                       class="btn btn-outline-primary btn-sm">
+                        <i class="ri-arrow-left-line me-1"></i> Back to List
+                    </a>
+                </div>
+
+                <hr class="mt-0 mb-3" />
+
+                <input type="hidden" id="hdnTeamId" value="@editId.GetValueOrDefault()" />
+
+                <div class="mb-3">
+                    <label class="form-label fw-semibold" for="txtTeamName">
+                        Training Team Name <span class="text-danger">*</span>
+                    </label>
+                    <input type="text"
+                           id="txtTeamName"
+                           class="form-control form-control-sm"
+                           placeholder="e.g. Team - 1" />
+                </div>
+
+                <div class="mb-3 d-flex gap-2 align-items-end">
+                    <div class="flex-grow-1">
+                        <label class="form-label fw-semibold" for="ddlEmployee">Employee Name</label>
+                        <select id="ddlEmployee" class="form-select form-select-sm select2">
+                            <option value="">-- Select employee --</option>
+                        </select>
+                    </div>
+                    <div>
+                        <button type="button" class="btn btn-primary btn-sm" id="btnAddMember" style="min-width: 90px;">
+                            Add
+                        </button>
+                    </div>
+                </div>
+
+                <div class="table-responsive rounded-3 border mb-3">
+                    <table class="table table-sm align-middle mb-0" id="tblTeamMembers">
+                        <thead class="table-light">
+                            <tr>
+                                <th style="width:60px;">SL</th>
+                                <th>Employee Name</th>
+                                <th style="width:80px;" class="text-center">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tbodyMembers">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div class="mb-2 d-flex align-items-center justify-content-between">
+                    <div>
+                        <label class="form-label fw-semibold mb-0">Status</label>
+                        <p class="text-muted mb-0 small">
+                            Toggle to activate or deactivate this team.
+                            <span id="linkBadge" class="ms-2"></span>
+                        </p>
+                    </div>
+                    <div class="form-check form-switch form-switch-lg">
+                        <input class="form-check-input" type="checkbox" id="chkIsActive" checked>
+                        <label class="form-check-label" for="chkIsActive">Active</label>
+                    </div>
+                </div>
+                <small id="statusHelp" class="text-muted d-block mb-3"></small>
+
+                <div class="d-flex justify-content-between gap-2">
+                    <button type="button" class="btn btn-soft-secondary w-50" id="btnClear">
+                        <i class="ri-arrow-go-back-line me-1"></i> Clear
+                    </button>
+                    <button type="button" class="btn btn-primary w-50" id="btnSave">
+                        <i class="ri-save-3-line me-1"></i> Save
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+@section Scripts {
+    <script src="~/assets/libs/jquery/jquery.min.js"></script>
+    <script src="~/assets/libs/sweetalert2/sweetalert2.min.js"></script>
+    <script src="~/assets/libs/select2/select2.min.js"></script>
+
+    <script>
+        let employeeLookup = [];
+        let originalIsActive = true;
+        let hasTraining = false;
+
+        $(function () {
+            const id = parseInt($('#hdnTeamId').val() || '0');
+            if (id > 0) {
+                $('#btnSave').html('<i class="ri-save-3-line me-1"></i> Update');
+            }
+
+            bindButtons();
+            initSelect2();
+            loadEmployees().then(function () {
+                if (id > 0) {
+                    loadTeam(id);
+                } else {
+                    resetForm();
+                }
+            });
+        });
+
+        function bindButtons() {
+            $('#btnAddMember').on('click', addMember);
+            $('#btnClear').on('click', function () {
+                const id = parseInt($('#hdnTeamId').val() || '0');
+                if (id > 0) loadTeam(id); else resetForm();
+            });
+            $('#chkIsActive').on('change', function () {
+                const id = parseInt($('#hdnTeamId').val() || '0');
+                if (id > 0 && originalIsActive && !$(this).is(':checked') && hasTraining) {
+                    blockDeactivate();
+                    $(this).prop('checked', true);
+                }
+            });
+            $('#btnSave').on('click', saveTeam);
+        }
+
+        function loadEmployees() {
+            return $.get('@Url.Action("GetEmployeeLookup", "TrainingTeam")', function (res) {
+                if (!res || !res.success) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load employees.', 'error');
+                    return;
+                }
+
+                employeeLookup = res.data || [];
+                const ddl = $('#ddlEmployee');
+                ddl.empty();
+                ddl.append('<option value="">-- Select Employee --</option>');
+
+                employeeLookup.forEach(function (e) {
+                    const id = e.userId || e.UserId;
+                    const name = e.name || e.Name || e.userName || e.UserName || '';
+                    ddl.append('<option value="' + id + '">' + escapeHtml(name) + '</option>');
+                });
+
+                if ($.fn.select2) {
+                    ddl.trigger('change.select2');
+                }
+            });
+        }
+
+        function initSelect2() {
+            if ($.fn.select2) {
+                $('#ddlEmployee').select2({
+                    width: '100%',
+                    placeholder: '-- Select employee --',
+                    allowClear: true
+                });
+
+                $('#ddlEmployee')
+                    .off('select2:clear.select2clear select2:unselecting.select2clear select2:opening.select2clear')
+                    .on('select2:clear.select2clear', function () {
+                        $(this).val('').trigger('change');
+                    })
+                    .on('select2:unselecting.select2clear', function () {
+                        $(this).data('select2-clearing', true);
+                    })
+                    .on('select2:opening.select2clear', function (e) {
+                        if ($(this).data('select2-clearing')) {
+                            $(this).removeData('select2-clearing');
+                            e.preventDefault();
+                        }
+                    });
+            }
+        }
+
+        function loadTeam(id) {
+            $.get('@Url.Action("GetById", "TrainingTeam")', { id: id }, function (res) {
+                if (!res || !res.success || !res.data) {
+                    Swal.fire('Error', (res && res.message) || 'Failed to load team.', 'error');
+                    return;
+                }
+
+                const t = res.data;
+                $('#hdnTeamId').val(t.trainingTeamMasterId || t.TrainingTeamMasterId || 0);
+                $('#txtTeamName').val(t.trainingName || t.TrainingName || '');
+
+                const members = t.members || t.Members || [];
+                $('#tbodyMembers').empty();
+                members.forEach(function (m) {
+                    appendMemberRow(m.userId || m.UserId, m.userName || m.UserName);
+                });
+                renumberRows();
+
+                const act = !!(t.isActive ?? t.IsActive);
+                $('#chkIsActive').prop('checked', act);
+                originalIsActive = act;
+
+                hasTraining = !!(t.hasTraining ?? t.HasTraining);
+                renderStatus();
+            });
+        }
+
+        function resetForm() {
+            $('#txtTeamName').val('');
+            $('#ddlEmployee').val('').trigger('change');
+            $('#tbodyMembers').empty();
+            renumberRows();
+            $('#chkIsActive').prop('checked', true);
+            originalIsActive = true;
+            hasTraining = false;
+            renderStatus();
+        }
+
+        function addMember() {
+            const userId = parseInt($('#ddlEmployee').val() || '0');
+            if (!userId) {
+                Swal.fire('Warning', 'Please select an employee.', 'warning');
+                return;
+            }
+
+            const exists = $('#tbodyMembers tr').filter(function () {
+                return parseInt($(this).data('userid')) === userId;
+            }).length > 0;
+
+            if (exists) {
+                Swal.fire('Warning', 'This employee is already added.', 'warning');
+                return;
+            }
+
+            const emp = employeeLookup.find(function (e) {
+                return parseInt(e.userId || e.UserId || e.userid || e.UserID || '0') === userId;
+            });
+
+            const name = emp
+                ? (emp.name || emp.Name || emp.userName || emp.UserName || '')
+                : '';
+
+            appendMemberRow(userId, name || ('Employee #' + userId));
+            renumberRows();
+        }
+
+        function appendMemberRow(userId, name) {
+            const tr = `
+                <tr data-userid="${userId}">
+                    <td class="sl-col"></td>
+                    <td>
+                        <input type="hidden" class="member-userid" value="${userId}" />
+                        ${escapeHtml(name || '')}
+                    </td>
+                    <td class="text-center">
+                        <button type="button" class="btn btn-xs btn-soft-danger" onclick="$(this).closest('tr').remove(); renumberRows();">
+                            <i class="ri-subtract-line"></i>
+                        </button>
+                    </td>
+                </tr>`;
+            $('#tbodyMembers').append(tr);
+        }
+
+        function renumberRows() {
+            $('#tbodyMembers tr').each(function (idx, tr) {
+                $(tr).find('.sl-col').text(idx + 1);
+            });
+        }
+
+        function renderStatus() {
+            const $badge = $('#linkBadge');
+            const $help = $('#statusHelp');
+            $badge.empty();
+
+            if (hasTraining) {
+                $badge.append('<span class="badge bg-danger-subtle text-danger ms-1">Training linked</span>');
+                $help.text('Cannot inactivate: training is linked to this team.');
+            } else {
+                $badge.append('<span class="badge bg-secondary-subtle text-secondary ms-1">No training linked</span>');
+                $help.text('You can toggle Active/Inactive freely.');
+            }
+        }
+
+        function blockDeactivate() {
+            Swal.fire('Operation failed !!', 'Cannot inactivate this training team while training is linked.', 'error');
+        }
+
+        function swalError(msg, errors) {
+            let items = '';
+            if (errors && errors.length) {
+                items = errors.map(e => `<li>${escapeHtml(e)}</li>`).join('');
+            }
+
+            Swal.fire({
+                icon: 'error',
+                iconColor: '#f97373',
+                title: 'Operation failed !!',
+                html: `
+                    <div class="mb-2">${escapeHtml(msg || 'Validation failed.')}</div>
+                    ${items ? '<hr class="my-3"/><ul class="swal-error-list">' + items + '</ul>' : ''}
+                `,
+                buttonsStyling: false,
+                confirmButtonText: 'Close',
+                customClass: {
+                    confirmButton: 'btn btn-danger rounded-pill px-4'
+                }
+            });
+        }
+
+        function collectPayload() {
+            const id = parseInt($('#hdnTeamId').val() || '0');
+            const name = ($('#txtTeamName').val() || '').trim();
+            const act = $('#chkIsActive').is(':checked');
+
+            if (!name) return { error: 'Training Team Name is required.' };
+
+            const members = [];
+            $('#tbodyMembers tr').each(function () {
+                const userId = parseInt($(this).find('.member-userid').val() || '0');
+                if (userId > 0) {
+                    members.push({
+                        TrainingTeamDetailId: 0,
+                        TrainingTeamMasterId: id,
+                        UserId: userId
+                    });
+                }
+            });
+
+            if (!members.length) return { error: 'Please add at least one employee.' };
+
+            if (id > 0 && originalIsActive && !act && hasTraining) {
+                return { error: 'Cannot inactivate because training is linked.' };
+            }
+
+            return {
+                TrainingTeamMasterId: id,
+                TrainingName: name,
+                IsActive: act,
+                Members: members
+            };
+        }
+
+        function saveTeam() {
+            const payload = collectPayload();
+            if (payload.error) {
+                swalError('Validation failed.', [payload.error]);
+                return;
+            }
+
+            const isUpdate = payload.TrainingTeamMasterId > 0;
+
+            Swal.fire({
+                icon: 'question',
+                iconColor: '#4f46e5',
+                title: isUpdate ? 'Update this team?' : 'Save this team?',
+                showCancelButton: true,
+                confirmButtonText: 'Yes, Save',
+                cancelButtonText: 'Cancel',
+                reverseButtons: true,
+                buttonsStyling: false,
+                customClass: {
+                    confirmButton: 'btn btn-primary rounded-pill px-4 me-2',
+                    cancelButton: 'btn btn-light rounded-pill px-4'
+                }
+            }).then(function (result) {
+                if (!result.isConfirmed) return;
+
+                Swal.fire({
+                    title: 'Saving...',
+                    allowEscapeKey: false,
+                    allowOutsideClick: false,
+                    showConfirmButton: false,
+                    didOpen: () => Swal.showLoading()
+                });
+
+                $.ajax({
+                    url: '@Url.Action("Save", "TrainingTeam")',
+                    type: 'POST',
+                    contentType: 'application/json; charset=utf-8',
+                    data: JSON.stringify(payload),
+                    success: function (res) {
+                        if (res && res.success) {
+                            Swal.fire({
+                                icon: 'success',
+                                iconColor: '#22c55e',
+                                title: isUpdate ? 'Updated' : 'Saved',
+                                text: res.message || 'Training team saved successfully.',
+                                buttonsStyling: false,
+                                showConfirmButton: false,
+                                timer: 1200,
+                                timerProgressBar: true,
+                                customClass: {
+                                    popup: 'swal-ios-card',
+                                    title: 'swal-ios-heading'
+                                }
+                            }).then(function () {
+                                window.location.href = '@Url.Action("TrainingTeamList", "TrainingTeam")';
+                            });
+                        } else {
+                            swalError((res && res.message) || 'Validation failed.', res && res.errors);
+                        }
+                    },
+                    error: function () {
+                        swalError('Server error.', ['Something went wrong. Please try again later.']);
+                    }
+                });
+            });
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            return text
+                .replace(/&/g, "&amp;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#39;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;");
+        }
+    </script>
+}
+

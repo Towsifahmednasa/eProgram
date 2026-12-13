@@ -1,0 +1,2813 @@
+@{
+    ViewBag.Title = "Marketing Operation Dashboard";
+    Layout = "~/Views/Shared/_Layout.cshtml";
+}
+
+<style>
+    :root {
+        --mk-bg: #f4f7fb;
+        --mk-card: #ffffff;
+        --mk-text: #1f2937;
+        --mk-muted: #6b7280;
+        --mk-line: #e5e7eb;
+        --mk-primary: #2563eb;
+        --mk-primary-soft: #dbeafe;
+        --mk-success: #16a34a;
+        --mk-warning: #d97706;
+        --mk-danger: #dc2626;
+        --mk-purple: #7c3aed;
+        --mk-teal: #0f766e;
+        --mk-slate: #475569;
+        --mk-shadow: 0 12px 30px rgba(15, 23, 42, 0.08);
+        --mk-radius: 18px;
+    }
+
+    .mk-page {
+        background: var(--mk-bg);
+        border: 1px solid #e5ecf7;
+        border-radius: 18px;
+        padding: 18px
+    }
+
+    .mk-topbar {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 18px
+    }
+
+    .mk-title {
+        font-family: "Poppins","Segoe UI",Tahoma,sans-serif;
+        color: #14213a;
+        margin: 0;
+        font-size: 24px
+    }
+
+    .mk-sub {
+        color: var(--mk-muted);
+        font-size: 13px;
+        margin-top: 6px
+    }
+
+    .mk-pill {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        background: #fff;
+        border: 1px solid var(--mk-line);
+        padding: 8px 12px;
+        border-radius: 999px;
+        box-shadow: var(--mk-shadow);
+        font-size: 12px;
+        color: var(--mk-muted)
+    }
+
+    .mk-filters {
+        background: var(--mk-card);
+        border: 1px solid var(--mk-line);
+        border-radius: var(--mk-radius);
+        box-shadow: var(--mk-shadow);
+        padding: 16px;
+        display: grid;
+        grid-template-columns: repeat(4,minmax(0,1fr));
+        gap: 14px;
+        margin-bottom: 18px
+    }
+
+    .mk-filters-shell {
+        margin-bottom: 18px;
+        padding: 12px 14px;
+        background: linear-gradient(180deg,rgba(255,255,255,.96),rgba(244,248,255,.92));
+        border: 1px solid #dbe4f3;
+        border-radius: 16px;
+        box-shadow: 0 10px 24px rgba(16,24,40,.06)
+    }
+
+    .mk-filters-head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 16px;
+        margin-bottom: 14px
+    }
+
+    .mk-filters-copy {
+        min-width: 260px
+    }
+
+    .mk-filters-copy .mk-sub {
+        margin-bottom: 0
+    }
+
+    .mk-filters-panel {
+        display: flex;
+        align-items: flex-end;
+        gap: 10px;
+        padding: 10px 12px;
+        border-radius: 14px;
+        background: linear-gradient(180deg,rgba(255,255,255,.96),rgba(246,250,255,.94));
+        border: 1px solid #dbe4f3;
+        box-shadow: 0 8px 18px rgba(16,24,40,.06);
+        flex-wrap: wrap
+    }
+
+    .mk-filter label {
+        display: block;
+        font-size: .72rem;
+        font-weight: 700;
+        color: #486484;
+        margin-bottom: 5px;
+        text-transform: uppercase;
+        letter-spacing: .2px
+    }
+
+    .mk-filter select, .mk-filter input {
+        width: 100%;
+        min-width: 148px;
+        height: 36px;
+        border: 1px solid #cfe0f5;
+        border-radius: 10px;
+        padding: 0 10px;
+        background: #fff;
+        color: #244266;
+        font-size: 14px
+    }
+
+    .mk-filter-action {
+        display: flex;
+        align-items: flex-end
+    }
+
+    .mk-filter-actions {
+        display: flex;
+        gap: 8px
+    }
+
+    .mk-filter-btn {
+        height: 36px;
+        border-radius: 10px;
+        padding: 0 14px;
+        font-size: .82rem;
+        font-weight: 700;
+        cursor: pointer
+    }
+
+    .mk-filter-btn-apply {
+        border: 0;
+        background: linear-gradient(135deg,#2f6eb6 0%,#53a2df 100%);
+        color: #fff
+    }
+
+    .mk-filter-btn-reset {
+        background: #edf4ff;
+        color: #2f6eb6;
+        border: 1px solid #cfe0f5
+    }
+
+    .mk-filter-btn:disabled {
+        opacity: .65;
+        cursor: not-allowed
+    }
+
+    .mk-filter-message {
+        color: var(--mk-danger);
+        background: #fef2f2;
+        border: 1px solid #fecaca;
+        border-radius: 10px;
+        padding: 8px 10px;
+        font-size: 12px
+    }
+
+    .mk-grid-2 {
+        display: grid;
+        grid-template-columns: repeat(2,minmax(0,1fr));
+        gap: 16px;
+        margin-bottom: 16px
+    }
+
+    .mk-grid-1 {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 16px;
+        margin-bottom: 16px
+    }
+
+    .mk-card {
+        background: var(--mk-card);
+        border: 1px solid var(--mk-line);
+        border-radius: var(--mk-radius);
+        box-shadow: var(--mk-shadow);
+        padding: 18px
+    }
+
+    .mk-card-head {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-start;
+        gap: 16px;
+        margin-bottom: 12px
+    }
+
+    .mk-card-head-actions {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        margin-left: auto
+    }
+
+    .mk-card-head-actions--stacked {
+        flex-wrap: nowrap;
+        justify-content: flex-end
+    }
+
+    .mk-unit-switch-wrap {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-end;
+        gap: 4px;
+        flex: 0 0 auto
+    }
+
+    .mk-unit-switch {
+        display: inline-flex;
+        align-items: center;
+        gap: 4px;
+        padding: 4px;
+        border: 1px solid #dbe4f3;
+        border-radius: 999px;
+        background: linear-gradient(180deg,#ffffff 0%,#f8fbff 100%);
+        box-shadow: inset 0 1px 0 rgba(255,255,255,.65), 0 8px 18px rgba(15,23,42,.06);
+        white-space: nowrap
+    }
+
+    .mk-unit-switch input[type="radio"] {
+        position: absolute;
+        opacity: 0;
+        pointer-events: none
+    }
+
+    .mk-unit-switch-option {
+        position: relative;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        min-width: 108px;
+        padding: 7px 14px;
+        border-radius: 999px;
+        color: #4b5563;
+        font-size: 12px;
+        font-weight: 700;
+        letter-spacing: .1px;
+        cursor: pointer;
+        transition: all .18s ease
+    }
+
+    .mk-unit-switch-option:hover {
+        color: #1e3a8a
+    }
+
+    .mk-unit-switch input[type="radio"]:checked + .mk-unit-switch-option {
+        background: linear-gradient(135deg,#1d4ed8 0%,#3b82f6 100%);
+        color: #fff;
+        box-shadow: 0 8px 18px rgba(37,99,235,.28)
+    }
+
+    .mk-unit-switch-caption {
+        margin: 0 6px 0 0;
+        text-align: right;
+        color: #64748b;
+        font-size: 10px;
+        line-height: 1
+    }
+
+    .mk-chart-menu-btn {
+        width: 38px;
+        height: 38px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border: 1px solid var(--mk-line);
+        border-radius: 12px;
+        background: #fff;
+        color: var(--mk-slate);
+        font-size: 18px;
+        line-height: 1;
+        cursor: pointer;
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.08)
+    }
+
+    .mk-chart-menu-btn:hover {
+        background: #f8fafc;
+        color: #0f172a
+    }
+
+    .mk-chart-menu {
+        position: absolute;
+        top: calc(100% + 8px);
+        right: 0;
+        min-width: 190px;
+        padding: 8px 0;
+        background: #fff;
+        border: 1px solid var(--mk-line);
+        border-radius: 14px;
+        box-shadow: 0 16px 32px rgba(15, 23, 42, 0.16);
+        z-index: 30
+    }
+
+    .mk-chart-menu[hidden] {
+        display: none !important
+    }
+
+    .mk-chart-menu button {
+        width: 100%;
+        border: 0;
+        background: transparent;
+        text-align: left;
+        padding: 10px 14px;
+        font-size: 13px;
+        color: var(--mk-text);
+        cursor: pointer
+    }
+
+    .mk-chart-menu button:hover {
+        background: #f8fafc
+    }
+
+    .mk-chart-menu-divider {
+        height: 1px;
+        margin: 8px 0;
+        background: var(--mk-line)
+    }
+
+    .mk-card-title {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 700
+    }
+
+    .mk-card-sub {
+        margin: 6px 0 0;
+        color: var(--mk-muted);
+        font-size: 12px
+    }
+
+    .mk-card-filter {
+        min-width: 180px;
+        border: 1px solid var(--mk-line);
+        border-radius: 10px;
+        padding: 8px 10px;
+        background: #fff;
+        color: var(--mk-text);
+        font-size: 13px
+    }
+
+    .mk-filter .select2-container {
+        width: 100% !important
+    }
+
+    .mk-card-head .select2-container {
+        min-width: 220px
+    }
+
+    #revenueSummaryProductFilter + .select2-container {
+        width: 220px !important;
+        min-width: 220px
+    }
+
+    @@media (max-width:700px) {
+        #revenueSummaryProductFilter + .select2-container {
+            width: 100% !important;
+            min-width: 0
+        }
+
+        .mk-card-head {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .mk-card-head-actions {
+            width: 100%;
+            justify-content: space-between
+        }
+
+        .mk-unit-switch-wrap {
+            align-items: flex-start
+        }
+
+        .mk-unit-switch {
+            width: 100%;
+            justify-content: space-between
+        }
+
+        .mk-unit-switch-option {
+            min-width: 0;
+            flex: 1 1 0
+        }
+    }
+
+    .mk-filter .select2-container--default .select2-selection--single, .mk-card-head .select2-container--default .select2-selection--single {
+        height: 42px;
+        border: 1px solid var(--mk-line);
+        border-radius: 12px;
+        background: #fff
+    }
+
+        .mk-filter .select2-container--default .select2-selection--single .select2-selection__rendered, .mk-card-head .select2-container--default .select2-selection--single .select2-selection__rendered {
+            line-height: 40px;
+            color: var(--mk-text);
+            font-size: 13px;
+            padding-left: 12px;
+            padding-right: 28px
+        }
+
+        .mk-filter .select2-container--default .select2-selection--single .select2-selection__arrow, .mk-card-head .select2-container--default .select2-selection--single .select2-selection__arrow {
+            height: 40px
+        }
+
+        .mk-filter .select2-container--default .select2-selection--single .select2-selection__clear, .mk-card-head .select2-container--default .select2-selection--single .select2-selection__clear {
+            height: 40px;
+            margin-right: 22px
+        }
+
+    .mk-badge {
+        font-size: 11px;
+        color: var(--mk-warning);
+        background: #fff7ed;
+        border: 1px solid #fed7aa;
+        border-radius: 999px;
+        padding: 6px 10px;
+        white-space: nowrap
+    }
+
+    .mk-chart {
+        position: relative;
+        height: 320px
+    }
+
+    .mk-chart--sales-target {
+        margin-top: -8px
+    }
+
+        .mk-chart.small {
+            height: 260px
+        }
+
+    .mk-chart-pager {
+        display: flex;
+        justify-content: flex-end;
+        align-items: center;
+        gap: 10px;
+        margin-top: 14px
+    }
+
+    .mk-chart-pager-status {
+        font-size: 12px;
+        color: var(--mk-muted);
+        min-width: 110px;
+        text-align: center
+    }
+
+    .mk-chart-pager-btn {
+        border: 1px solid var(--mk-line);
+        background: #fff;
+        color: var(--mk-text);
+        border-radius: 10px;
+        padding: 6px 12px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer
+    }
+
+        .mk-chart-pager-btn:disabled {
+            opacity: .5;
+            cursor: not-allowed
+        }
+
+    .mk-metrics {
+        display: grid;
+        grid-template-columns: repeat(3,minmax(0,1fr));
+        gap: 12px;
+        margin-top: 12px
+    }
+
+    .mk-metric {
+        background: #f8fafc;
+        border: 1px solid var(--mk-line);
+        padding: 12px;
+        border-radius: 14px
+    }
+
+        .mk-metric span {
+            display: block;
+            font-size: 12px;
+            color: var(--mk-muted);
+            margin-bottom: 6px
+        }
+
+        .mk-metric strong {
+            display: block;
+            font-size: 20px;
+            font-weight: 800
+        }
+
+    .mk-foot {
+        margin-top: 10px;
+        font-size: 12px;
+        color: var(--mk-muted)
+    }
+
+    .mk-card-empty {
+        background: transparent;
+        border: 0;
+        box-shadow: none;
+        padding: 0
+    }
+
+    .mk-hidden-card {
+        display: none !important
+    }
+
+    @@media (max-width:1400px) {
+        .mk-filters-panel {
+            width: 100%;
+            justify-content: flex-start
+        }
+    }
+
+    @@media (max-width:1100px) {
+        .mk-grid-2 {
+            grid-template-columns: 1fr
+        }
+
+        .mk-filters-shell {
+            align-items: stretch
+        }
+
+        .mk-filters-head {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .mk-filters-panel {
+            width: 100%
+        }
+    }
+
+    @@media (max-width:700px) {
+        .mk-topbar {
+            flex-direction: column;
+            align-items: flex-start
+        }
+
+        .mk-filters-panel {
+            flex-direction: column;
+            align-items: stretch
+        }
+
+        .mk-filter select, .mk-filter input {
+            min-width: 0
+        }
+
+        .mk-filter-actions {
+            width: 100%
+        }
+    }
+</style>
+
+<div class="row">
+    <div class="col-12">
+        <div class="mk-page">
+            <section class="mk-filters-shell">
+                <div class="mk-filters-head">
+                    <div class="mk-filters-copy">
+                        <h2 class="mk-title">Marketing Dashboard</h2>
+                        <div class="mk-sub">Operational overview with date range filter</div>
+                    </div>
+                    <div class="mk-filters-panel">
+                        <div class="mk-filter" hidden>
+                            <label>Region</label>
+                            <select id="regionFilter">
+                                <option value="ALL">All Regions</option>
+                            </select>
+                        </div>
+                        <div class="mk-filter">
+                            <label for="financialYearFilter">Financial Year</label>
+                            <select id="financialYearFilter" class="mk-product-select" data-placeholder="Select Financial Year">
+                                <option value="">Select Financial Year</option>
+                            </select>
+                        </div>
+                        <div class="mk-filter">
+                            <label>Product Focus</label>
+                            <select id="productFilter" class="mk-product-select" data-placeholder="Select Product">
+                                <option value="">Select Product</option>
+                            </select>
+                        </div>
+                        <div class="mk-filter">
+                            <label for="dateFromFilter">From Date</label>
+                            <input type="date" id="dateFromFilter" />
+                        </div>
+                        <div class="mk-filter">
+                            <label for="dateToFilter">To Date</label>
+                            <input type="date" id="dateToFilter" />
+                        </div>
+                        <div class="mk-filter-action">
+                            <div class="mk-filter-actions">
+                                <button type="button" id="btnApplyMarketingFilter" class="mk-filter-btn mk-filter-btn-apply">Apply</button>
+                                <button type="button" id="btnResetMarketingFilter" class="mk-filter-btn mk-filter-btn-reset">Reset</button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div id="dashboardFilterMessage" class="mk-filter-message" hidden></div>
+            </section>
+
+            <section class="mk-grid-1">
+                <div class="mk-card">
+                    <div class="mk-card-head">
+                        <div>
+                            <h3 class="mk-card-title">Sales Target vs Achievement</h3>
+                        </div>
+                        <div class="mk-card-head-actions mk-card-head-actions--stacked d-none">
+                            <div class="mk-unit-switch-wrap">
+                                <div class="mk-unit-switch" role="radiogroup" aria-label="Sales target unit">
+                                    <label>
+                                        <input type="radio" name="salesTargetUnitMode" value="base" checked />
+                                        <span class="mk-unit-switch-option">Base Unit</span>
+                                    </label>
+                                    <label>
+                                        <input type="radio" name="salesTargetUnitMode" value="sales" />
+                                        <span class="mk-unit-switch-option">Sales Unit</span>
+                                    </label>
+                                </div>
+                            </div>
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="salesTarget" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="salesTarget" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart mk-chart--sales-target"><canvas id="salesTargetChart"></canvas></div>
+                    <div class="mk-chart-pager" data-chart-pager="salesTarget">
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="prev">Previous</button>
+                        <span class="mk-chart-pager-status" data-chart-page-status>0-0 of 0</span>
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="next">Next</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mk-grid-1">
+                <div class="mk-card">
+                    <div class="mk-card-head">
+                        <div>
+                            <h3 class="mk-card-title">Sales Volume Growth (%)</h3>
+                            <p class="mk-card-sub">Growth % = ((Current Period Sales Qty - Previous Period Sales Qty) / Previous Period Sales Qty)   100</p>
+                        </div>
+                        <div class="mk-card-head-actions">
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="salesGrowth" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="salesGrowth" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart"><canvas id="salesGrowthChart"></canvas></div>
+                    <div class="mk-chart-pager" data-chart-pager="salesGrowth">
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="prev">Previous</button>
+                        <span class="mk-chart-pager-status" data-chart-page-status>0-0 of 0</span>
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="next">Next</button>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mk-grid-2">
+                <div class="mk-card">
+                    <div class="mk-card-head">
+                        <div>
+                            <h3 class="mk-card-title">Product Revenue Target vs Achievement</h3>
+                        </div>
+                        <div class="mk-card-head-actions">
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="revenueTarget" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="revenueTarget" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart"><canvas id="revenueTargetChart"></canvas></div>
+                    <div class="mk-chart-pager" data-chart-pager="revenueTarget">
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="prev">Previous</button>
+                        <span class="mk-chart-pager-status" data-chart-page-status>0-0 of 0</span>
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="next">Next</button>
+                    </div>
+                </div>
+                <div class="mk-card">
+                    <div class="mk-card-head">
+                        <div>
+                            <h3 class="mk-card-title">Total Revenue Target vs Achievement</h3>
+                        </div>
+                        <div class="mk-card-head-actions">
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="overallRevenue" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="overallRevenue" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart small"><canvas id="overallRevenueChart"></canvas></div>
+                    <div class="mk-metrics">
+                        <div class="mk-metric"><span>Target Revenue</span><strong id="targetRevenueCard">11,802</strong></div>
+                        <div class="mk-metric"><span>Actual Revenue</span><strong id="actualRevenueCard">9,965</strong></div>
+                        <div class="mk-metric"><span>Achievement %</span><strong id="achievementRevenueCard">84.4%</strong></div>
+                    </div>
+                </div>
+            </section>
+
+            <section class="mk-grid-1">
+                <div class="mk-card">
+                    <div class="mk-card-head">
+                        <div>
+                            <h3 class="mk-card-title">Revenue Growth (%)</h3>
+                            <p class="mk-card-sub">Revenue Growth % = ((Current Revenue - Previous Revenue) / Previous Revenue)   100</p>
+                        </div>
+                        <div class="mk-card-head-actions">
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="revenueGrowth" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="revenueGrowth" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart small"><canvas id="revenueGrowthChart"></canvas></div>
+                    <div class="mk-chart-pager" data-chart-pager="revenueGrowth">
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="prev">Previous</button>
+                        <span class="mk-chart-pager-status" data-chart-page-status>0-0 of 0</span>
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="next">Next</button>
+                    </div>
+                </div>
+
+                <div class="mk-card" style="display:none;">
+                    <div class="mk-card-head" >
+                        <div>
+                            <h3 class="mk-card-title">Product Availability</h3>
+                            <p class="mk-card-sub">National stock quantity, product wise UOM, and months in hand.</p>
+                        </div>
+                        <div class="mk-card-head-actions">
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="marginGrowth" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="stock" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart"><canvas id="stockChart"></canvas></div>
+                    <div class="mk-chart-pager" data-chart-pager="stock">
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="prev">Previous</button>
+                        <span class="mk-chart-pager-status" data-chart-page-status>0-0 of 0</span>
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="next">Next</button>
+                    </div>
+                    <div class="mk-foot">Color rule: below 4.0 months = light red, below 3.0 months = dark red.</div>
+                </div>
+            </section>
+
+            <section class="mk-grid-1">
+                <div class="mk-card">
+                    <div class="mk-card-head">
+                        <div>
+                            <h3 class="mk-card-title">Margin Growth (%)</h3>
+                            <p class="mk-card-sub">Margin Growth % =((((CurrentRevenue - CurrentCost) / CurrentRevenue) &times; 100-((PreviousRevenue - PreviousCost) / PreviousRevenue) &times; 100)/((PreviousRevenue - PreviousCost) / PreviousRevenue) &times; 100)&times; 100</p>
+                        </div>
+                        <div class="mk-card-head-actions">
+                            <button type="button" class="mk-chart-menu-btn" data-chart-key="stock" aria-label="Chart options" aria-expanded="false">☰</button>
+                            <div class="mk-chart-menu" data-chart-key="marginGrowth" hidden>
+                                <button type="button" data-chart-action="fullscreen">View in full screen</button>
+                                <button type="button" data-chart-action="print">Print chart</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="png">Download PNG image</button>
+                                <button type="button" data-chart-action="jpeg">Download JPEG image</button>
+                                <button type="button" data-chart-action="pdf">Download PDF document</button>
+                                <button type="button" data-chart-action="svg">Download SVG vector image</button>
+                                <div class="mk-chart-menu-divider"></div>
+                                <button type="button" data-chart-action="csv">Download CSV</button>
+                                <button type="button" data-chart-action="xls">Download XLS</button>
+                                <button type="button" data-chart-action="table">View data table</button>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="mk-chart small"><canvas id="marginGrowthChart"></canvas></div>
+                    <div class="mk-chart-pager" data-chart-pager="marginGrowth">
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="prev">Previous</button>
+                        <span class="mk-chart-pager-status" data-chart-page-status>0-0 of 0</span>
+                        <button type="button" class="mk-chart-pager-btn" data-chart-page-action="next">Next</button>
+                    </div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script>
+    let DATA = {
+      regions: ["BARISHAL", "BOGURA", "CHATTOGRAM"],
+      productActual: {"Strip & U. Pot": 59, "SomaJect": 20, "MoniMix": 23, "Moni Mix Plus": 7, "FullCare": 17, "SMC Zinc": 17, "Vermicid": 16, "Forbon": 506, "MoniBiscuit": 0},
+      productTarget: {"Strip & U. Pot": 70, "SomaJect": 24, "MoniMix": 28, "Moni Mix Plus": 10, "FullCare": 22, "SMC Zinc": 22, "Vermicid": 20, "Forbon": 560, "MoniBiscuit": 12},
+      salesActualByUnit: {
+        base: {"Strip & U. Pot": 59, "SomaJect": 20, "MoniMix": 23, "Moni Mix Plus": 7, "FullCare": 17, "SMC Zinc": 17, "Vermicid": 16, "Forbon": 506, "MoniBiscuit": 0},
+        sales: {"Strip & U. Pot": 59, "SomaJect": 20, "MoniMix": 23, "Moni Mix Plus": 7, "FullCare": 17, "SMC Zinc": 17, "Vermicid": 16, "Forbon": 506, "MoniBiscuit": 0}
+      },
+      salesTargetByUnit: {
+        base: {"Strip & U. Pot": 70, "SomaJect": 24, "MoniMix": 28, "Moni Mix Plus": 10, "FullCare": 22, "SMC Zinc": 22, "Vermicid": 20, "Forbon": 560, "MoniBiscuit": 12},
+        sales: {"Strip & U. Pot": 70, "SomaJect": 24, "MoniMix": 28, "Moni Mix Plus": 10, "FullCare": 22, "SMC Zinc": 22, "Vermicid": 20, "Forbon": 560, "MoniBiscuit": 12}
+      },
+      salesUnitsByMode: {
+        base: {"Strip & U. Pot": "PCS", "SomaJect": "PCS", "MoniMix": "SACHET", "Moni Mix Plus": "SACHET", "FullCare": "PCS", "SMC Zinc": "PCS", "Vermicid": "TAB", "Forbon": "TAB", "MoniBiscuit": "PACK"},
+        sales: {"Strip & U. Pot": "PCS", "SomaJect": "PCS", "MoniMix": "SACHET", "Moni Mix Plus": "SACHET", "FullCare": "PCS", "SMC Zinc": "PCS", "Vermicid": "TAB", "Forbon": "TAB", "MoniBiscuit": "PACK"}
+      },
+      actualRevenue: {"Strip & U. Pot": 708, "SomaJect": 1300, "MoniMix": 920, "Moni Mix Plus": 336, "FullCare": 935, "SMC Zinc": 306, "Vermicid": 400, "Forbon": 5060, "MoniBiscuit": 0},
+      targetRevenue: {"Strip & U. Pot": 840, "SomaJect": 1560, "MoniMix": 1120, "Moni Mix Plus": 480, "FullCare": 1210, "SMC Zinc": 396, "Vermicid": 500, "Forbon": 5600, "MoniBiscuit": 96},
+      revenueLabels: [],
+      revenueSummary: null,
+      salesGrowthLabels: [],
+      salesGrowthPct: {"Strip & U. Pot": 8, "SomaJect": 12, "MoniMix": 5, "Moni Mix Plus": 14, "FullCare": 9, "SMC Zinc": 7, "Vermicid": 4, "Forbon": 18, "MoniBiscuit": 0},
+      revenueGrowthLabels: [],
+      revenueGrowthPct: {"Strip & U. Pot": 7, "SomaJect": 11, "MoniMix": 6, "Moni Mix Plus": 13, "FullCare": 10, "SMC Zinc": 6, "Vermicid": 3, "Forbon": 17, "MoniBiscuit": 0},
+      marginGrowthLabels: [],
+      marginGrowthPct: {"Strip & U. Pot": 2.5, "SomaJect": 3.8, "MoniMix": 1.9, "Moni Mix Plus": 4.2, "FullCare": 3.1, "SMC Zinc": 1.6, "Vermicid": 1.3, "Forbon": 2.8, "MoniBiscuit": 0.0},
+      productUnit: {"Strip & U. Pot": "PCS", "SomaJect": "PCS", "MoniMix": "SACHET", "Moni Mix Plus": "SACHET", "FullCare": "PCS", "SMC Zinc": "PCS", "Vermicid": "TAB", "Forbon": "TAB", "MoniBiscuit": "PACK"},
+      stockMonths: {"Strip & U. Pot": 4.4, "SomaJect": 3.6, "MoniMix": 4.1, "Moni Mix Plus": 2.4, "FullCare": 4.2, "SMC Zinc": 3.8, "Vermicid": 1.8, "Forbon": 2.7, "MoniBiscuit": 1.6},
+      stockQuantity: {"Strip & U. Pot": 12400, "SomaJect": 6800, "MoniMix": 8450, "Moni Mix Plus": 5900, "FullCare": 7600, "SMC Zinc": 9100, "Vermicid": 3400, "Forbon": 3200, "MoniBiscuit": 2800},
+      stockUom: {"Strip & U. Pot": "PCS", "SomaJect": "PCS", "MoniMix": "SACHET", "Moni Mix Plus": "SACHET", "FullCare": "PCS", "SMC Zinc": "PCS", "Vermicid": "TAB", "Forbon": "TAB", "MoniBiscuit": "PACK"}
+    };
+
+    const regionFilter = document.getElementById('regionFilter');
+    const productFilter = document.getElementById('productFilter');
+    const revenueSummaryProductFilter = document.getElementById('revenueSummaryProductFilter');
+    const financialYearFilter = document.getElementById('financialYearFilter');
+    const salesTargetUnitModeInputs = Array.from(document.querySelectorAll('input[name="salesTargetUnitMode"]'));
+    const dateFromFilter = document.getElementById('dateFromFilter');
+    const dateToFilter = document.getElementById('dateToFilter');
+    const applyButton = document.getElementById('btnApplyMarketingFilter');
+    const resetButton = document.getElementById('btnResetMarketingFilter');
+    const filterMessage = document.getElementById('dashboardFilterMessage');
+    const dashboardDataUrl = '@Url.Action("GetMarketingDashboardData", "MarketingDashboard")';
+    const financialYearUrl = '@Url.Action("GetFinancialYearDDL", "NewProjectionTarget")';
+    const CHART_PAGE_SIZE = 5;
+    const CHART_PAGE_SIZES = {
+      revenueGrowth: 10
+    };
+    let currentSalesUnitMode = 'base';
+    let PRODUCT_OPTIONS = [];
+    let FINANCIAL_YEARS = [];
+    const chartPagingState = {
+      salesTarget: 0,
+      salesGrowth: 0,
+      revenueTarget: 0,
+      revenueGrowth: 0,
+      marginGrowth: 0,
+      stock: 0
+    };
+
+    DATA.regions.forEach(r => {
+      const op = document.createElement('option');
+      op.value = r;
+      op.textContent = r;
+      regionFilter.appendChild(op);
+    });
+
+    setProductOptions(
+      Object.keys(DATA.salesTargetByUnit.base || {}).map(p => ({ productCode: p, productName: p })),
+      '',
+      true
+    );
+
+    const chartColors = {
+      blue: 'rgba(37, 99, 235, 0.85)',
+      blueSoft: 'rgba(96, 165, 250, 0.4)',
+      green: 'rgba(22, 163, 74, 0.85)',
+      orange: 'rgba(217, 119, 6, 0.85)',
+      red: 'rgba(220, 38, 38, 0.85)',
+      purple: 'rgba(124, 58, 237, 0.85)',
+      teal: 'rgba(13, 148, 136, 0.85)',
+      slate: 'rgba(71, 85, 105, 0.85)'
+    };
+
+    const commonOptions = {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: {
+        legend: { position: 'top' },
+        tooltip: { mode: 'index', intersect: false }
+      },
+      scales: {
+        x: { grid: { display: false }, ticks: { color: '#475569' } },
+        y: { beginAtZero: true, ticks: { color: '#475569' } }
+      }
+    };
+
+    const staticBarValueLabelsPlugin = {
+      id: 'staticBarValueLabels',
+      afterDatasetsDraw(chart) {
+        if (chart.config.type !== 'bar') return;
+        if (chart.options?.plugins?.staticBarValueLabels === false) return;
+
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = '600 11px Segoe UI';
+        ctx.fillStyle = '#475569';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        chart.data.datasets.forEach(function (dataset, datasetIndex) {
+          const meta = chart.getDatasetMeta(datasetIndex);
+          if (meta.hidden) return;
+
+          meta.data.forEach(function (bar, index) {
+            const value = Number(dataset.data[index]);
+            if (!Number.isFinite(value)) return;
+
+            const position = bar.tooltipPosition();
+            const formatter = chart.options?.plugins?.staticBarValueLabels?.formatter;
+            const label = typeof formatter === 'function'
+              ? formatter({
+                  chart: chart,
+                  dataset: dataset,
+                  datasetIndex: datasetIndex,
+                  dataIndex: index,
+                  label: chart.data.labels?.[index] || '',
+                  value: value
+                })
+              : formatNumber(value);
+            if (!label) return;
+            const labelLines = Array.isArray(label)
+              ? label.map(function (line) { return String(line || '').trim(); }).filter(Boolean)
+              : String(label).split('\n').map(function (line) { return line.trim(); }).filter(Boolean);
+            if (!labelLines.length) return;
+            const minTopY = chart.chartArea.top + 14;
+            const maxBottomY = chart.chartArea.bottom - 14;
+            const baseY = value >= 0
+              ? Math.max(position.y - 6, minTopY)
+              : Math.min(position.y + 16, maxBottomY);
+            ctx.textBaseline = value >= 0 ? 'bottom' : 'top';
+            if (value >= 0) {
+              for (let lineIndex = 0; lineIndex < labelLines.length; lineIndex += 1) {
+                const line = labelLines[labelLines.length - 1 - lineIndex];
+                ctx.fillText(line, position.x, baseY - (lineIndex * 12));
+              }
+            } else {
+              for (let lineIndex = 0; lineIndex < labelLines.length; lineIndex += 1) {
+                const line = labelLines[lineIndex];
+                ctx.fillText(line, position.x, baseY + (lineIndex * 12));
+              }
+            }
+          });
+        });
+
+        ctx.restore();
+      }
+    };
+
+    const doughnutOutsideValueLabelsPlugin = {
+      id: 'doughnutOutsideValueLabels',
+      afterDatasetsDraw(chart) {
+        const opts = chart.options?.plugins?.doughnutOutsideValueLabels;
+        if (!opts || opts.display === false || chart.config.type !== 'doughnut') return;
+
+        const dataset = chart.data?.datasets?.[0];
+        const meta = chart.getDatasetMeta(0);
+        if (!dataset || !meta?.data?.length) return;
+
+        const values = (dataset.data || []).map(function (value) { return Number(value || 0); });
+        if (!values.some(function (value) { return Number.isFinite(value) && value > 0; })) return;
+        const total = values.reduce(function (sum, value) {
+          return sum + (Number.isFinite(value) ? value : 0);
+        }, 0);
+
+        const colors = Array.isArray(dataset.backgroundColor) ? dataset.backgroundColor : [];
+        const ctx = chart.ctx;
+        const area = chart.chartArea;
+        const centerX = (area.left + area.right) / 2;
+        const centerY = (area.top + area.bottom) / 2;
+        const lineLength = opts.lineLength || 12;
+        const sideOffset = opts.sideOffset || 34;
+        const labelGap = opts.labelGap || 6;
+        const verticalPadding = opts.verticalPadding || 18;
+        const minLabelSpacing = opts.minLabelSpacing || 18;
+        const slots = { left: [], right: [] };
+
+        meta.data.forEach(function (arc, index) {
+          const value = values[index];
+          if (!Number.isFinite(value) || value <= 0) return;
+          if (opts.onlyFirstSlice === true && index !== 0) return;
+
+          const angle = (arc.startAngle + arc.endAngle) / 2;
+          const cos = Math.cos(angle);
+          const sin = Math.sin(angle);
+          const outerRadius = arc.outerRadius || 0;
+          const minY = area.top + verticalPadding;
+          const maxY = area.bottom - verticalPadding;
+          const slot = {
+            index: index,
+            cos: cos,
+            sin: sin,
+            outerRadius: outerRadius,
+            elbowX: centerX + cos * (outerRadius + lineLength),
+            elbowY: centerY + sin * (outerRadius + lineLength),
+            y: Math.max(minY, Math.min(maxY, centerY + sin * (outerRadius + 10)))
+          };
+
+          slots[cos >= 0 ? 'right' : 'left'].push(slot);
+        });
+
+        function distribute(items) {
+          if (!items.length) return;
+          items.sort(function (a, b) { return a.y - b.y; });
+          for (let i = 1; i < items.length; i += 1) {
+            if (items[i].y - items[i - 1].y < minLabelSpacing) {
+              items[i].y = items[i - 1].y + minLabelSpacing;
+            }
+          }
+
+          const minY = area.top + verticalPadding;
+          const maxY = area.bottom - verticalPadding;
+          if (items[items.length - 1].y > maxY) {
+            items[items.length - 1].y = maxY;
+            for (let i = items.length - 2; i >= 0; i -= 1) {
+              items[i].y = Math.min(items[i].y, items[i + 1].y - minLabelSpacing);
+            }
+          }
+          if (items[0].y < minY) {
+            items[0].y = minY;
+            for (let i = 1; i < items.length; i += 1) {
+              items[i].y = Math.max(items[i].y, items[i - 1].y + minLabelSpacing);
+            }
+          }
+        }
+
+        distribute(slots.right);
+        distribute(slots.left);
+
+        const slotMap = {};
+        slots.right.concat(slots.left).forEach(function (slot) { slotMap[slot.index] = slot; });
+
+        ctx.save();
+        ctx.font = opts.font || '700 12px Segoe UI';
+        ctx.textBaseline = 'middle';
+        ctx.lineWidth = opts.lineWidth || 1.25;
+
+        meta.data.forEach(function (_arc, index) {
+          const value = values[index];
+          const slot = slotMap[index];
+          if (!slot || !Number.isFinite(value) || value <= 0) return;
+          if (opts.onlyFirstSlice === true && index !== 0) return;
+
+          const isRight = slot.cos >= 0;
+          const startX = centerX + slot.cos * slot.outerRadius;
+          const startY = centerY + slot.sin * slot.outerRadius;
+          const endX = centerX + (isRight ? slot.outerRadius + sideOffset : -(slot.outerRadius + sideOffset));
+          const textX = endX + (isRight ? labelGap : -labelGap);
+          const percent = total > 0 ? (value / total) * 100 : 0;
+          const label = formatNumber(percent) + '%';
+          const color = colors[index] || opts.color || '#1f3556';
+
+          ctx.strokeStyle = color;
+          ctx.beginPath();
+          ctx.moveTo(startX, startY);
+          ctx.lineTo(slot.elbowX, slot.elbowY);
+          ctx.lineTo(endX, slot.y);
+          ctx.stroke();
+
+          ctx.fillStyle = opts.textColor || '#1f3556';
+          ctx.textAlign = isRight ? 'left' : 'right';
+          ctx.fillText(label, textX, slot.y);
+        });
+
+        ctx.restore();
+      }
+    };
+
+    const marginGrowthPointLabelsPlugin = {
+      id: 'marginGrowthPointLabels',
+      afterDatasetsDraw(chart) {
+        if (!chart || !chart.canvas || chart.canvas.id !== 'marginGrowthChart') return;
+        const opts = chart.options?.plugins?.marginGrowthPointLabels;
+        if (!opts || opts.display === false) return;
+
+        const { ctx } = chart;
+        ctx.save();
+        ctx.font = opts.font || '700 11px Segoe UI';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+
+        chart.data.datasets.forEach(function (dataset, datasetIndex) {
+          const meta = chart.getDatasetMeta(datasetIndex);
+          if (!meta || meta.hidden) return;
+
+          meta.data.forEach(function (point, index) {
+            const value = Number(dataset.data[index]);
+            if (!Number.isFinite(value) || !point) return;
+
+            const position = typeof point.tooltipPosition === 'function'
+              ? point.tooltipPosition()
+              : point;
+            if (!Number.isFinite(position.x) || !Number.isFinite(position.y)) return;
+
+            ctx.fillStyle = opts.color || dataset.borderColor || '#dc2626';
+            ctx.fillText(formatNumber(value) + '%', position.x, Math.max(chart.chartArea.top + 12, position.y - 8));
+          });
+        });
+
+        ctx.restore();
+      }
+    };
+
+    Chart.register(staticBarValueLabelsPlugin, doughnutOutsideValueLabelsPlugin, marginGrowthPointLabelsPlugin);
+
+    const barChartOptions = {
+      ...commonOptions,
+      plugins: {
+        ...commonOptions.plugins,
+        legend: {
+          ...commonOptions.plugins.legend,
+          labels: {
+            padding: 18
+          }
+        }
+      },
+      layout: {
+        padding: {
+          top: 40
+        }
+      }
+    };
+
+    const salesTargetChart = new Chart(document.getElementById('salesTargetChart'), {
+      type: 'bar',
+      data: { labels: [], datasets: [] },
+      options: {
+        ...barChartOptions,
+        layout: {
+          padding: {
+            top: 6
+          }
+        },
+        plugins: {
+          ...barChartOptions.plugins,
+          legend: {
+            ...barChartOptions.plugins.legend,
+            labels: {
+              ...barChartOptions.plugins.legend.labels,
+              padding: 12
+            }
+          },
+          staticBarValueLabels: {
+            formatter: function (context) {
+              const unit = getSalesTargetUnit(context.label);
+              return [formatNumber(context.value), unit];
+            }
+          },
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            callbacks: {
+              label: function (context) {
+                const unit = getSalesTargetUnit(context.label);
+                return [context.dataset.label + ': ' + formatNumber(context.parsed.y), unit].filter(Boolean).join(' ');
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const salesGrowthChart = new Chart(document.getElementById('salesGrowthChart'), {
+      type: 'bar',
+      data: { labels: [], datasets: [] },
+      options: {
+        ...barChartOptions,
+        plugins: {
+          ...barChartOptions.plugins,
+          staticBarValueLabels: {
+            formatter: function (context) {
+              return formatNumber(context.value) + '%';
+            }
+          }
+        }
+      }
+    });
+
+    const revenueTargetChart = new Chart(document.getElementById('revenueTargetChart'), {
+      type: 'bar',
+      data: { labels: [], datasets: [] },
+      options: {
+        ...barChartOptions,
+        plugins: {
+          ...barChartOptions.plugins,
+          staticBarValueLabels: {
+            formatter: function (context) {
+              const unit = getProductUnit(context.label);
+              return [formatNumber(context.value), unit];
+            }
+          }
+        }
+      }
+    });
+
+    const overallRevenueChart = new Chart(document.getElementById('overallRevenueChart'), {
+      type: 'doughnut',
+      data: {
+        labels: ['Achieved', 'Remaining'],
+        datasets: [{ data: [0, 0], backgroundColor: [chartColors.teal, chartColors.orange] }]
+      },
+      options: {
+        responsive: true,
+        maintainAspectRatio: false,
+        cutout: '72%',
+        layout: { padding: { top: 18, right: 52, bottom: 18, left: 52 } },
+        plugins: {
+          legend: { position: 'bottom' },
+          doughnutOutsideValueLabels: {
+            display: true,
+            textColor: '#1f3556',
+            font: '700 12px Segoe UI',
+            lineLength: 10,
+            sideOffset: 34,
+            labelGap: 6,
+            lineWidth: 1.25,
+            verticalPadding: 28,
+            minLabelSpacing: 20,
+            onlyFirstSlice: true
+          }
+        }
+      }
+    });
+
+    const revenueGrowthChart = new Chart(document.getElementById('revenueGrowthChart'), {
+      type: 'bar',
+      data: { labels: [], datasets: [] },
+      options: {
+        ...barChartOptions,
+        plugins: {
+          ...barChartOptions.plugins,
+          staticBarValueLabels: {
+            formatter: function (context) {
+              return formatNumber(context.value) + '%';
+            }
+          }
+        }
+      }
+    });
+
+    const marginGrowthChart = new Chart(document.getElementById('marginGrowthChart'), {
+      type: 'line',
+      data: { labels: [], datasets: [] },
+      options: {
+        ...commonOptions,
+        layout: { padding: { top: 24 } },
+        plugins: {
+          ...commonOptions.plugins,
+          marginGrowthPointLabels: {
+            display: true,
+            color: chartColors.red
+          }
+        },
+        elements: { line: { tension: 0.35, borderWidth: 3 }, point: { radius: 4 } }
+      }
+    });
+
+    const stockChart = new Chart(document.getElementById('stockChart'), {
+      type: 'bar',
+      data: { labels: [], datasets: [] },
+      options: {
+        ...barChartOptions,
+        plugins: {
+          ...barChartOptions.plugins,
+          staticBarValueLabels: {
+            formatter: function (context) {
+              const unit = getProductUnit(context.label);
+              return [formatNumber(context.value), 'months', unit].filter(Boolean).join(' ');
+            }
+          },
+          tooltip: {
+            mode: 'index',
+            intersect: false,
+            callbacks: {
+              label: function(context) {
+                return `${context.dataset.label}: ${context.parsed.y.toFixed(1)} months`;
+              },
+              afterLabel: function(context) {
+                const product = context.label;
+                const qty = DATA.stockQuantity[product] || 0;
+                const uom = DATA.stockUom[product] || '';
+                return `Total Qty: ${qty.toLocaleString()} ${uom}`.trim();
+              }
+            }
+          }
+        }
+      }
+    });
+
+    const SALES_DATA_REMOVED = [
+      {
+        salesOffice: "Dhaka West",
+        poName: "Mozzammal Hoque",
+        somaJectSmc: 6800,
+        somaJectPi: 1950,
+        monimix: 675,
+        smcZinc: 0,
+        fullCare: 1836,
+        forbon: 132,
+        moniBiscuit: 240
+      },
+      {
+        salesOffice: "Dhaka West",
+        poName: "Mozzammal Hoque",
+        somaJectSmc: 5100,
+        somaJectPi: 0,
+        monimix: 26394,
+        smcZinc: 1140,
+        fullCare: 612,
+        forbon: 0,
+        moniBiscuit: 0
+      },
+      {
+        salesOffice: "Dhaka West",
+        poName: "Fazla Rabbi",
+        somaJectSmc: 16325,
+        somaJectPi: 24125,
+        monimix: 2025,
+        smcZinc: 1140,
+        fullCare: 0,
+        forbon: 635,
+        moniBiscuit: 0
+      },
+      {
+        salesOffice: "Dhaka West",
+        poName: "Imam Hossain",
+        somaJectSmc: 10525,
+        somaJectPi: 0,
+        monimix: 0,
+        smcZinc: 0,
+        fullCare: 0,
+        forbon: 0,
+        moniBiscuit: 0
+      },
+      {
+        salesOffice: "Gazipur",
+        poName: "Md. Masud Rana",
+        somaJectSmc: 21250,
+        somaJectPi: 14800,
+        monimix: 675,
+        smcZinc: 0,
+        fullCare: 306,
+        forbon: 0,
+        moniBiscuit: 0
+      }
+    ];
+
+    const SALES_PRODUCTS_REMOVED = [
+      { key: "somaJectSmc", label: "SOMA-JECT-SMC" },
+      { key: "somaJectPi", label: "SOMA-JECT-PI" },
+      { key: "monimix", label: "Monimix" },
+      { key: "smcZinc", label: "SMC Zinc" },
+      { key: "fullCare", label: "FullCare" },
+      { key: "forbon", label: "Forbon 500mg" },
+      { key: "moniBiscuit", label: "MoniBiscuit" }
+    ];
+
+    const mdSalesRemoved = true;
+
+    function getValue(source, ...names) {
+      if (!source) return undefined;
+      for (const name of names) {
+        const value = source[name];
+        if (value !== undefined && value !== null) return value;
+      }
+
+      return undefined;
+    }
+
+    function toNumber(value) {
+      const numberValue = Number(value);
+      return Number.isFinite(numberValue) ? numberValue : 0;
+    }
+
+    function clampPercent(value) {
+      return Math.max(0, Math.min(100, toNumber(value)));
+    }
+
+    function formatNumber(value) {
+      return toNumber(value).toLocaleString(undefined, { maximumFractionDigits: 2 });
+    }
+
+    function parseDateInputValue(value) {
+      if (!value) return null;
+
+      const parts = value.split('-').map(Number);
+      if (parts.length !== 3 || parts.some(isNaN)) return null;
+
+      return new Date(parts[0], parts[1] - 1, parts[2]);
+    }
+
+    function getSelectedMonthCount() {
+      let fromDate = parseDateInputValue(dateFromFilter.value);
+      let toDate = parseDateInputValue(dateToFilter.value);
+
+      if (!fromDate || !toDate) return 12;
+      if (fromDate > toDate) {
+        const temp = fromDate;
+        fromDate = toDate;
+        toDate = temp;
+      }
+
+      const monthCount = ((toDate.getFullYear() - fromDate.getFullYear()) * 12)
+        + (toDate.getMonth() - fromDate.getMonth()) + 1;
+
+      return Math.max(1, Math.min(12, monthCount));
+    }
+
+    function prorateAnnualTarget(value, selectedMonthCount) {
+      return (toNumber(value) / 12) * selectedMonthCount;
+    }
+
+    function formatDateForInput(date) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, '0');
+      const day = String(date.getDate()).padStart(2, '0');
+      return `${year}-${month}-${day}`;
+    }
+
+    function formatApiDateForInput(value) {
+      if (!value) return '';
+
+      if (typeof value === 'string' && /^\d{4}-\d{2}-\d{2}/.test(value)) {
+        return value.substring(0, 10);
+      }
+
+      const date = new Date(value);
+      return isNaN(date.getTime()) ? '' : formatDateForInput(date);
+    }
+
+    function setCurrentMonthFilter() {
+      const today = new Date();
+      const aprilStart = new Date(today.getFullYear(), 3, 1);
+      dateFromFilter.value = formatDateForInput(aprilStart);
+      dateToFilter.value = formatDateForInput(today);
+    }
+
+        function clearFinancialYearDateLimits() {
+        dateFromFilter.removeAttribute('min');
+        dateFromFilter.removeAttribute('max');
+        dateToFilter.removeAttribute('min');
+        dateToFilter.removeAttribute('max');
+    }
+
+        function setFinancialYearDateLimits(startDate, endDate) {
+        // From Date: min = FY start, max = FY end
+        dateFromFilter.min = startDate;
+        dateFromFilter.max = endDate;
+
+        // To Date: min = FY start, max = FY end
+        dateToFilter.min = startDate;
+        dateToFilter.max = endDate;
+    }
+
+    function getSelectedFinancialYear() {
+      const id = Number(financialYearFilter.value || 0);
+      if (!id) return null;
+
+      const selectedFy = FINANCIAL_YEARS.find(function (fy) {
+        return Number(getValue(fy, 'financialYearId', 'FinancialYearId')) === id;
+      });
+
+      if (selectedFy) return selectedFy;
+
+      const selectedOption = financialYearFilter.options[financialYearFilter.selectedIndex];
+      if (!selectedOption) return null;
+
+      return {
+        financialYearId: id,
+        startDate: selectedOption.dataset.startDate || '',
+        endDate: selectedOption.dataset.endDate || ''
+      };
+    }
+
+        function applyFinancialYearDateRange() {
+        const selectedFy = getSelectedFinancialYear();
+
+        if (!selectedFy) {
+            clearFinancialYearDateLimits();
+            // Reset to current month when FY cleared
+            setCurrentMonthFilter();
+            return;
+        }
+
+        const startDate = formatApiDateForInput(
+            getValue(selectedFy, 'startDate', 'StartDate', 'financialYearStartDate', 'FinancialYearStartDate')
+        );
+        const endDate = formatApiDateForInput(
+            getValue(selectedFy, 'endDate', 'EndDate', 'financialYearEndDate', 'FinancialYearEndDate')
+        );
+
+        if (!startDate || !endDate) {
+            clearFinancialYearDateLimits();
+            return;
+        }
+
+        // 1. First set min/max to restrict the calendar picker
+        setFinancialYearDateLimits(startDate, endDate);
+
+        // 2. Then set the actual values
+        dateFromFilter.value = startDate;
+        dateToFilter.value = endDate;
+    }
+
+    async function loadFinancialYears() {
+      if (!financialYearFilter) return;
+
+      try {
+        const response = await fetch(financialYearUrl, {
+          credentials: 'same-origin',
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        });
+
+        const result = await response.json();
+
+        if (!result || getValue(result, 'success', 'Success') === false) {
+          return;
+        }
+
+        FINANCIAL_YEARS = getValue(result, 'data', 'Data') || [];
+        financialYearFilter.innerHTML = '<option value="">Select Financial Year</option>';
+
+        FINANCIAL_YEARS.forEach(function (fy) {
+          const id = getValue(fy, 'financialYearId', 'FinancialYearId');
+          const name = getValue(fy, 'financialYearName', 'FinancialYearName', 'financialYearDesc', 'FinancialYearDesc') || id;
+          const startDate = formatApiDateForInput(getValue(fy, 'startDate', 'StartDate', 'financialYearStartDate', 'FinancialYearStartDate'));
+          const endDate = formatApiDateForInput(getValue(fy, 'endDate', 'EndDate', 'financialYearEndDate', 'FinancialYearEndDate'));
+          if (!id || !name) return;
+
+          const option = document.createElement('option');
+          option.value = id;
+          option.textContent = name;
+          option.dataset.startDate = startDate;
+          option.dataset.endDate = endDate;
+          financialYearFilter.appendChild(option);
+        });
+
+        if (selectCurrentFinancialYear()) {
+          loadDashboardData();
+        }
+
+        refreshProductSelect2(financialYearFilter);
+      } catch (error) {
+        console.warn('[MarketingDashboard] Failed to load financial years', error);
+      }
+    }
+
+    function selectCurrentFinancialYear() {
+      if (!financialYearFilter) return false;
+
+      const currentFinancialYearId = getCurrentFinancialYearId(FINANCIAL_YEARS);
+      if (!currentFinancialYearId) return false;
+
+      financialYearFilter.value = String(currentFinancialYearId);
+      refreshProductSelect2(financialYearFilter);
+      applyFinancialYearDateRange();
+      return true;
+    }
+
+    function getCurrentFinancialYearId(financialYears) {
+      const today = new Date();
+      today.setHours(0, 0, 0, 0);
+      const currentYearText = String(today.getFullYear());
+
+      const activeFy = (financialYears || []).find(function (fy) {
+        const startDateText = formatApiDateForInput(getValue(fy, 'startDate', 'StartDate', 'financialYearStartDate', 'FinancialYearStartDate'));
+        const endDateText = formatApiDateForInput(getValue(fy, 'endDate', 'EndDate', 'financialYearEndDate', 'FinancialYearEndDate'));
+        if (!startDateText || !endDateText) return false;
+
+        const startDate = new Date(startDateText);
+        const endDate = new Date(endDateText);
+        if (isNaN(startDate.getTime()) || isNaN(endDate.getTime())) return false;
+
+        startDate.setHours(0, 0, 0, 0);
+        endDate.setHours(0, 0, 0, 0);
+        return today >= startDate && today <= endDate;
+      });
+
+      if (activeFy) {
+        return getValue(activeFy, 'financialYearId', 'FinancialYearId');
+      }
+
+      const namedFy = (financialYears || []).find(function (fy) {
+        const name = String(getValue(fy, 'financialYearName', 'FinancialYearName', 'financialYearDesc', 'FinancialYearDesc') || '');
+        return name.indexOf(currentYearText) !== -1;
+      });
+
+      return namedFy ? getValue(namedFy, 'financialYearId', 'FinancialYearId') : '';
+    }
+
+    function normalizeLabelKey(value) {
+      return (value || '').toString().replace(/\s+/g, ' ').trim().toLowerCase();
+    }
+
+    function getProductUnit(label) {
+      if (!DATA.productUnit || !label) return '';
+      const direct = DATA.productUnit[label];
+      if (direct) {
+        console.log('[MarketingDashboard] getProductUnit direct match', { label, unit: direct });
+        return direct;
+      }
+
+      const normalizedLabel = normalizeLabelKey(label);
+      const matchedKey = Object.keys(DATA.productUnit).find(function (key) {
+        return normalizeLabelKey(key) === normalizedLabel;
+      });
+      const resolvedUnit = matchedKey ? (DATA.productUnit[matchedKey] || '') : '';
+      console.log('[MarketingDashboard] getProductUnit fallback match', {
+        label,
+        normalizedLabel,
+        matchedKey: matchedKey || '',
+        unit: resolvedUnit
+      });
+      return resolvedUnit;
+    }
+
+    function hasValue(source) {
+      const keys = Array.prototype.slice.call(arguments, 1);
+      return keys.some(function (key) {
+        return source && Object.prototype.hasOwnProperty.call(source, key) && source[key] !== null && source[key] !== undefined;
+      });
+    }
+
+    function getNormalizedMappedValue(sourceMap, label) {
+      if (!sourceMap || !label) return undefined;
+      if (Object.prototype.hasOwnProperty.call(sourceMap, label)) {
+        return sourceMap[label];
+      }
+
+      const normalizedLabel = normalizeLabelKey(label);
+      const matchedKey = Object.keys(sourceMap).find(function (key) {
+        return normalizeLabelKey(key) === normalizedLabel;
+      });
+
+      return matchedKey ? sourceMap[matchedKey] : undefined;
+    }
+
+    function getSalesTargetUnit(label) {
+      const unitsByMode = DATA.salesUnitsByMode || {};
+      const modeUnits = unitsByMode[currentSalesUnitMode] || {};
+      const resolvedUnit = normalizeUnit(getNormalizedMappedValue(modeUnits, label));
+      if (resolvedUnit) {
+        return resolvedUnit;
+      }
+
+      const labelMatch = /\(([^()]+)\)\s*$/.exec((label || '').toString());
+      if (labelMatch && labelMatch[1]) {
+        return normalizeUnit(labelMatch[1]);
+      }
+
+      return getProductUnit(label);
+    }
+
+    function normalizeUnit(value) {
+      return (value || '').toString().trim();
+    }
+
+    function getPagedSlice(labels, datasetCollections, chartKey) {
+      const total = Array.isArray(labels) ? labels.length : 0;
+      const pageSize = CHART_PAGE_SIZES[chartKey] || CHART_PAGE_SIZE;
+      const totalPages = total > 0 ? Math.ceil(total / pageSize) : 1;
+      const currentPage = Math.min(Math.max(chartPagingState[chartKey] || 0, 0), totalPages - 1);
+      chartPagingState[chartKey] = currentPage;
+      const startIndex = currentPage * pageSize;
+      const endIndex = Math.min(startIndex + pageSize, total);
+
+      return {
+        labels: labels.slice(startIndex, endIndex),
+        datasets: datasetCollections.map(values => values.slice(startIndex, endIndex)),
+        total,
+        currentPage,
+        totalPages,
+        startIndex,
+        endIndex
+      };
+    }
+
+    function updateChartPager(chartKey, pageInfo) {
+      const pager = document.querySelector('[data-chart-pager="' + chartKey + '"]');
+      if (!pager) return;
+
+      const prevButton = pager.querySelector('[data-chart-page-action="prev"]');
+      const nextButton = pager.querySelector('[data-chart-page-action="next"]');
+      const status = pager.querySelector('[data-chart-page-status]');
+      const hasRows = pageInfo.total > 0;
+
+      if (status) {
+        status.textContent = hasRows
+          ? (pageInfo.startIndex + 1) + '-' + pageInfo.endIndex + ' of ' + pageInfo.total
+          : '0-0 of 0';
+      }
+
+      if (prevButton) {
+        prevButton.disabled = !hasRows || pageInfo.currentPage <= 0;
+      }
+
+      if (nextButton) {
+        nextButton.disabled = !hasRows || pageInfo.currentPage >= pageInfo.totalPages - 1;
+      }
+
+      const pageSize = CHART_PAGE_SIZES[chartKey] || CHART_PAGE_SIZE;
+      pager.hidden = pageInfo.total <= pageSize;
+    }
+
+    function resetChartPaging() {
+      Object.keys(chartPagingState).forEach(function (key) {
+        chartPagingState[key] = 0;
+      });
+    }
+
+    function changeChartPage(chartKey, direction) {
+      if (!Object.prototype.hasOwnProperty.call(chartPagingState, chartKey)) return;
+      chartPagingState[chartKey] = Math.max(0, (chartPagingState[chartKey] || 0) + direction);
+      renderCharts();
+    }
+
+    function getAllSalesTargetRows() {
+      const products = getProductLists();
+      return products.labels.map(function (label, index) {
+        return {
+          product: label,
+          unitType: products.salesUnitMode === 'sales' ? 'Sales Unit' : 'Base Unit',
+          unit: getSalesTargetUnit(label),
+          target: Number(products.target[index] || 0),
+          achievement: Number(products.actual[index] || 0)
+        };
+      });
+    }
+
+    function getAllSalesGrowthRows() {
+      const products = getProductLists();
+      return products.salesGrowthLabels.map(function (label, index) {
+        return { product: label, growthPercent: Number(products.salesGrowth[index] || 0) };
+      });
+    }
+
+    function getAllRevenueTargetRows() {
+      const products = getProductLists();
+      return products.revenueLabels.map(function (label, index) {
+        return { product: label, targetRevenue: Number(products.targetRevenue[index] || 0), achievementRevenue: Number(products.actualRevenue[index] || 0) };
+      });
+    }
+
+    function getAllRevenueGrowthRows() {
+      const products = getProductLists();
+      return products.revenueGrowthLabels.map(function (label, index) {
+        return { product: label, revenueGrowthPercent: Number(products.revenueGrowth[index] || 0) };
+      });
+    }
+
+    function getAllMarginGrowthRows() {
+      const products = getProductLists();
+      return products.marginGrowthLabels.map(function (label, index) {
+        return { product: label, marginGrowthPercent: Number(products.marginGrowth[index] || 0) };
+      });
+    }
+
+    function getAllStockRows() {
+      const products = getProductLists();
+      return products.labels.map(function (label, index) {
+        return {
+          product: label,
+          monthsInHand: Number(products.stockMonths[index] || 0),
+          stockQuantity: Number(products.stockQuantity[index] || 0),
+          uom: products.stockUom[index] || ''
+        };
+      });
+    }
+
+    function showFilterMessage(message) {
+      if (!filterMessage) return;
+      if (!message) {
+        filterMessage.hidden = true;
+        filterMessage.textContent = '';
+        return;
+      }
+      filterMessage.textContent = message;
+      filterMessage.hidden = false;
+    }
+
+    function normalizeProductOptions(products) {
+      const productMap = new Map();
+
+      (products || []).forEach(product => {
+        const code = getValue(product, 'productCode', 'ProductCode') || '';
+        const name = getValue(product, 'productName', 'ProductName') || code;
+        if (!code || productMap.has(code)) return;
+
+        productMap.set(code, { productCode: code, productName: name });
+      });
+
+      return [...productMap.values()];
+    }
+
+    function refreshProductSelect2(selectElement) {
+      if (!selectElement || !window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+      const ddl = window.jQuery(selectElement);
+      if (ddl.hasClass('select2-hidden-accessible')) {
+        ddl.trigger('change.select2');
+      }
+    }
+
+    function populateProductSelect(selectElement, products, selectedProductCode) {
+      if (!selectElement) return;
+
+      const currentValue = selectedProductCode ?? selectElement.value ?? '';
+      selectElement.innerHTML = '<option value="">Select Product</option>';
+
+      (products || []).forEach(product => {
+        const code = getValue(product, 'productCode', 'ProductCode') || '';
+        const name = getValue(product, 'productName', 'ProductName') || code;
+        if (!code || !name) return;
+
+        const option = document.createElement('option');
+        option.value = code;
+        option.textContent = name;
+        selectElement.appendChild(option);
+      });
+
+      selectElement.value = [...selectElement.options].some(option => option.value === currentValue)
+        ? currentValue
+        : '';
+      refreshProductSelect2(selectElement);
+    }
+
+    function populateProductOptions(products, selectedProductCode) {
+      populateProductSelect(productFilter, products, selectedProductCode);
+      if (revenueSummaryProductFilter) {
+        populateProductSelect(revenueSummaryProductFilter, products, selectedProductCode);
+      }
+    }
+
+    function setProductOptions(products, selectedProductCode, forceUpdate = false) {
+      const normalizedProducts = normalizeProductOptions(products);
+      const hasFullProductList = normalizedProducts.length > 1;
+
+      if (forceUpdate || PRODUCT_OPTIONS.length === 0 || !selectedProductCode || hasFullProductList) {
+        PRODUCT_OPTIONS = normalizedProducts;
+      }
+
+      populateProductOptions(PRODUCT_OPTIONS, selectedProductCode);
+    }
+
+    function applySalesTargetAchievement(rows) {
+      const productActual = {};
+      const productTarget = {};
+      const productUnit = { ...DATA.productUnit };
+      const salesActualByUnit = { base: {}, sales: {} };
+      const salesTargetByUnit = { base: {}, sales: {} };
+      const salesUnitsByMode = {
+        base: { ...(DATA.salesUnitsByMode?.base || {}) },
+        sales: { ...(DATA.salesUnitsByMode?.sales || {}) }
+      };
+      const revenueGrowthPct = {};
+      const marginGrowthPct = {};
+      const stockMonths = {};
+      const stockQuantity = {};
+      const stockUom = {};
+      const selectedMonthCount = getSelectedMonthCount();
+
+      (rows || []).forEach(row => {
+        const productName = (getValue(row, 'productName', 'ProductName') || '').toString().trim();
+        if (!productName) return;
+        const productUom = normalizeUnit(getValue(row, 'uom', 'Uom', 'UOM', 'productUom', 'ProductUom', 'unit', 'Unit', 'baseUom', 'BaseUom'));
+        const resolvedUom = productUom || normalizeUnit(productUnit[productName]) || normalizeUnit(DATA.stockUom[productName]);
+        const baseUnit = normalizeUnit(getValue(row, 'baseUnit', 'BaseUnit', 'baseUom', 'BaseUom', 'baseUOM', 'BaseUOM', 'baseUnitName', 'BaseUnitName')) || resolvedUom;
+        const salesUnit = normalizeUnit(getValue(row, 'salesUnit', 'SalesUnit', 'salesUom', 'SalesUom', 'salesUOM', 'SalesUOM', 'salesUnitName', 'SalesUnitName')) || baseUnit;
+
+        const targetQty = toNumber(
+          getValue(row, 'targetQty', 'TargetQty') ?? getValue(row, 'target', 'Target')
+        );
+        const actualQty = toNumber(
+          getValue(row, 'actualQty', 'ActualQty') ?? getValue(row, 'actual', 'Actual')
+        );
+        const baseTargetQty = hasValue(row, 'baseTargetQty', 'BaseTargetQty', 'targetQtyBase', 'TargetQtyBase', 'baseTarget', 'BaseTarget', 'targetBaseQty', 'TargetBaseQty', 'baseQtyTarget', 'BaseQtyTarget')
+          ? toNumber(getValue(row, 'baseTargetQty', 'BaseTargetQty', 'targetQtyBase', 'TargetQtyBase', 'baseTarget', 'BaseTarget', 'targetBaseQty', 'TargetBaseQty', 'baseQtyTarget', 'BaseQtyTarget'))
+          : targetQty;
+        const baseActualQty = hasValue(row, 'baseActualQty', 'BaseActualQty', 'actualQtyBase', 'ActualQtyBase', 'baseActual', 'BaseActual', 'actualBaseQty', 'ActualBaseQty', 'baseQtyActual', 'BaseQtyActual')
+          ? toNumber(getValue(row, 'baseActualQty', 'BaseActualQty', 'actualQtyBase', 'ActualQtyBase', 'baseActual', 'BaseActual', 'actualBaseQty', 'ActualBaseQty', 'baseQtyActual', 'BaseQtyActual'))
+          : actualQty;
+        const salesTargetQty = hasValue(row, 'salesTargetQty', 'SalesTargetQty', 'targetQtySales', 'TargetQtySales', 'salesTarget', 'SalesTarget', 'targetSalesQty', 'TargetSalesQty', 'salesQtyTarget', 'SalesQtyTarget')
+          ? toNumber(getValue(row, 'salesTargetQty', 'SalesTargetQty', 'targetQtySales', 'TargetQtySales', 'salesTarget', 'SalesTarget', 'targetSalesQty', 'TargetSalesQty', 'salesQtyTarget', 'SalesQtyTarget'))
+          : targetQty;
+        const salesActualQty = hasValue(row, 'salesActualQty', 'SalesActualQty', 'actualQtySales', 'ActualQtySales', 'salesActual', 'SalesActual', 'actualSalesQty', 'ActualSalesQty', 'salesQtyActual', 'SalesQtyActual')
+          ? toNumber(getValue(row, 'salesActualQty', 'SalesActualQty', 'actualQtySales', 'ActualQtySales', 'salesActual', 'SalesActual', 'actualSalesQty', 'ActualSalesQty', 'salesQtyActual', 'SalesQtyActual'))
+          : actualQty;
+        const adjustedBaseTargetQty = prorateAnnualTarget(baseTargetQty, selectedMonthCount);
+        const adjustedSalesTargetQty = prorateAnnualTarget(salesTargetQty, selectedMonthCount);
+
+        productTarget[productName] = currentSalesUnitMode === 'sales' ? adjustedSalesTargetQty : adjustedBaseTargetQty;
+        productActual[productName] = currentSalesUnitMode === 'sales' ? salesActualQty : baseActualQty;
+        salesTargetByUnit.base[productName] = adjustedBaseTargetQty;
+        salesTargetByUnit.sales[productName] = adjustedSalesTargetQty;
+        salesActualByUnit.base[productName] = baseActualQty;
+        salesActualByUnit.sales[productName] = salesActualQty;
+        salesUnitsByMode.base[productName] = baseUnit;
+        salesUnitsByMode.sales[productName] = salesUnit;
+        revenueGrowthPct[productName] = 0;
+        marginGrowthPct[productName] = 0;
+        stockMonths[productName] = 0;
+        stockQuantity[productName] = 0;
+        productUnit[productName] = resolvedUom;
+        stockUom[productName] = resolvedUom;
+      });
+
+      console.log('[MarketingDashboard] applySalesTargetAchievement rows', rows);
+      console.log('[MarketingDashboard] applySalesTargetAchievement productUnit map', productUnit);
+
+      DATA = {
+        ...DATA,
+        productActual,
+        productTarget,
+        salesActualByUnit,
+        salesTargetByUnit,
+        salesUnitsByMode,
+        productUnit,
+        revenueGrowthPct,
+        marginGrowthPct,
+        stockMonths,
+        stockQuantity,
+        stockUom
+      };
+    }
+
+    function applyRevenueTargetAchievement(rows) {
+      const revenueLabels = [];
+      const actualRevenue = {};
+      const targetRevenue = {};
+      const productUnit = { ...DATA.productUnit };
+      const stockUom = { ...DATA.stockUom };
+      const selectedMonthCount = getSelectedMonthCount();
+
+      (rows || []).forEach(row => {
+        const productName = (getValue(row, 'productName', 'ProductName', 'product', 'Product') || '').toString().trim();
+        if (!productName) return;
+        const productUom = normalizeUnit(getValue(row, 'uom', 'Uom', 'UOM', 'productUom', 'ProductUom', 'unit', 'Unit', 'baseUom', 'BaseUom'));
+        const resolvedUom = productUom || normalizeUnit(stockUom[productName]) || normalizeUnit(productUnit[productName]);
+
+        const target = toNumber(getValue(row, 'targetRevenue', 'TargetRevenue', 'revenueTarget', 'RevenueTarget', 'targetAmount', 'TargetAmount', 'target', 'Target'));
+        const actual = toNumber(getValue(row, 'actualRevenue', 'ActualRevenue', 'achievementRevenue', 'AchievementRevenue', 'revenueAchievement', 'RevenueAchievement', 'achievementAmount', 'AchievementAmount', 'actual', 'Actual'));
+
+        revenueLabels.push(productName);
+        targetRevenue[productName] = prorateAnnualTarget(target, selectedMonthCount);
+        actualRevenue[productName] = actual;
+        productUnit[productName] = resolvedUom;
+        stockUom[productName] = resolvedUom;
+      });
+
+      DATA = {
+        ...DATA,
+        revenueLabels,
+        actualRevenue,
+        targetRevenue,
+        productUnit,
+        stockUom
+      };
+    }
+
+    function applyRevenueSummary(row) {
+      if (!row) {
+        DATA = { ...DATA, revenueSummary: null };
+        return;
+      }
+
+      const selectedMonthCount = getSelectedMonthCount();
+      const targetRevenue = prorateAnnualTarget(
+        getValue(row, 'targetRevenue', 'TargetRevenue', 'revenueTarget', 'RevenueTarget', 'targetAmount', 'TargetAmount', 'target', 'Target'),
+        selectedMonthCount
+      );
+      const actualRevenue = toNumber(getValue(row, 'actualRevenue', 'ActualRevenue', 'achievementRevenue', 'AchievementRevenue', 'revenueAchievement', 'RevenueAchievement', 'achievementAmount', 'AchievementAmount', 'actual', 'Actual'));
+      const remainingRevenue = targetRevenue - actualRevenue;
+
+      DATA = {
+        ...DATA,
+        revenueSummary: {
+          targetRevenue,
+          actualRevenue,
+          providerActualRevenue: toNumber(getValue(row, 'providerActualRevenue', 'ProviderActualRevenue', 'providerRevenue', 'ProviderRevenue', 'actualProviderRevenue', 'ActualProviderRevenue')),
+          nonProviderActualRevenue: toNumber(getValue(row, 'nonProviderActualRevenue', 'NonProviderActualRevenue', 'nonProviderRevenue', 'NonProviderRevenue', 'actualNonProviderRevenue', 'ActualNonProviderRevenue')),
+          remainingRevenue,
+          achievementPercent: clampPercent(targetRevenue ? (actualRevenue / targetRevenue) * 100 : 0)
+        }
+      };
+    }
+
+    function applyRevenueGrowth(rows) {
+      const revenueGrowthLabels = [];
+      const revenueGrowthPct = {};
+
+      (rows || []).forEach(row => {
+        const productName = (getValue(row, 'productName', 'ProductName', 'product', 'Product') || '').toString().trim();
+        if (!productName) return;
+
+        revenueGrowthLabels.push(productName);
+        revenueGrowthPct[productName] = toNumber(getValue(row, 'revenueGrowthPercent', 'RevenueGrowthPercent', 'growthPercent', 'GrowthPercent', 'growth', 'Growth'));
+      });
+
+      DATA = {
+        ...DATA,
+        revenueGrowthLabels,
+        revenueGrowthPct
+      };
+    }
+
+    function applyMarginGrowth(rows) {
+      const marginGrowthLabels = [];
+      const marginGrowthPct = {};
+
+      (rows || []).forEach(row => {
+        const productName = (getValue(row, 'productName', 'ProductName', 'product', 'Product') || '').toString().trim();
+        if (!productName) return;
+
+        marginGrowthLabels.push(productName);
+        marginGrowthPct[productName] = toNumber(getValue(row, 'marginGrowthPercent', 'MarginGrowthPercent', 'growthPercent', 'GrowthPercent', 'growth', 'Growth'));
+      });
+
+      DATA = {
+        ...DATA,
+        marginGrowthLabels,
+        marginGrowthPct
+      };
+    }
+
+    function applySalesVolumeGrowth(rows) {
+      const salesGrowthLabels = [];
+      const salesGrowthPct = {};
+
+      (rows || []).forEach(row => {
+        const productName = (getValue(row, 'productName', 'ProductName') || '').toString().trim();
+        if (!productName) return;
+
+        salesGrowthLabels.push(productName);
+        salesGrowthPct[productName] = toNumber(getValue(row, 'salesGrowthPercent', 'SalesGrowthPercent'));
+      });
+
+      DATA = {
+        ...DATA,
+        salesGrowthLabels,
+        salesGrowthPct
+      };
+    }
+
+    async function loadDashboardData() {
+      const params = new URLSearchParams();
+      const productCode = productFilter.value;
+
+      if (productCode) params.append('productCode', productCode);
+      if (dateFromFilter.value) params.append('dateFrom', dateFromFilter.value);
+      if (dateToFilter.value) params.append('dateTo', dateToFilter.value);
+      params.append('salesTargetUnitMode', currentSalesUnitMode);
+
+      showFilterMessage('');
+      applyButton.disabled = true;
+      applyButton.textContent = 'Applying...';
+      if (resetButton) {
+        resetButton.disabled = true;
+      }
+
+      try {
+        const response = await fetch(`${dashboardDataUrl}?${params.toString()}`, {
+          credentials: 'same-origin',
+          headers: {
+            'Accept': 'application/json',
+            'X-Requested-With': 'XMLHttpRequest'
+          }
+        });
+
+        if (!response.ok) {
+          throw new Error('Dashboard data request failed.');
+        }
+
+        const result = await response.json();
+        const success = getValue(result, 'success', 'Success');
+        if (success === false) {
+          const errors = getValue(result, 'errors', 'Errors');
+          const firstError = Array.isArray(errors) && errors.length > 0 ? errors[0] : '';
+          throw new Error(firstError || getValue(result, 'message', 'Message') || 'Failed to load dashboard data.');
+        }
+
+        const data = getValue(result, 'data', 'Data') || {};
+        const products = getValue(data, 'products', 'Products') || [];
+        const salesRows = getValue(data, 'salesTargetAchievement', 'SalesTargetAchievement') || [];
+        const revenueRows = getValue(data, 'revenueTargetAchievement', 'RevenueTargetAchievement') || [];
+        const revenueSummary = getValue(data, 'revenueSummary', 'RevenueSummary');
+        const revenueGrowthRows = getValue(data, 'revenueGrowth', 'RevenueGrowth') || [];
+        const marginGrowthRows = getValue(data, 'marginGrowth', 'MarginGrowth') || [];
+        const salesGrowthRows = getValue(data, 'salesVolumeGrowth', 'SalesVolumeGrowth') || [];
+
+        console.log('[MarketingDashboard] loadDashboardData raw result', result);
+        console.log('[MarketingDashboard] salesTargetAchievement sample', salesRows.slice(0, 10));
+
+        setProductOptions(products, productCode);
+        applySalesTargetAchievement(salesRows);
+        applyRevenueTargetAchievement(revenueRows);
+        applyRevenueSummary(revenueSummary);
+        applyRevenueGrowth(revenueGrowthRows);
+        applyMarginGrowth(marginGrowthRows);
+        applySalesVolumeGrowth(salesGrowthRows);
+        resetChartPaging();
+        renderCharts();
+      } catch (error) {
+        console.error(error);
+        showFilterMessage(error.message || 'Failed to load dashboard data.');
+      } finally {
+        applyButton.disabled = false;
+        applyButton.textContent = 'Apply';
+        if (resetButton) {
+          resetButton.disabled = false;
+        }
+      }
+    }
+
+    function getProductLists() {
+      const salesTargetMap = DATA.salesTargetByUnit && DATA.salesTargetByUnit[currentSalesUnitMode]
+        ? DATA.salesTargetByUnit[currentSalesUnitMode]
+        : DATA.productTarget;
+      const salesActualMap = DATA.salesActualByUnit && DATA.salesActualByUnit[currentSalesUnitMode]
+        ? DATA.salesActualByUnit[currentSalesUnitMode]
+        : DATA.productActual;
+      const labels = Object.keys(salesActualMap || {});
+      const revenueLabels = DATA.revenueLabels && DATA.revenueLabels.length ? DATA.revenueLabels : Object.keys(DATA.actualRevenue);
+      const salesGrowthLabels = DATA.salesGrowthLabels && DATA.salesGrowthLabels.length ? DATA.salesGrowthLabels : [];
+      const revenueGrowthLabels = DATA.revenueGrowthLabels && DATA.revenueGrowthLabels.length ? DATA.revenueGrowthLabels : Object.keys(DATA.revenueGrowthPct);
+      const marginGrowthLabels = DATA.marginGrowthLabels && DATA.marginGrowthLabels.length ? DATA.marginGrowthLabels : Object.keys(DATA.marginGrowthPct);
+      return {
+        labels,
+        revenueLabels,
+        salesGrowthLabels,
+        revenueGrowthLabels,
+        marginGrowthLabels,
+        actual: labels.map(l => salesActualMap[l] || 0),
+        target: labels.map(l => salesTargetMap[l] || 0),
+        actualRevenue: revenueLabels.map(l => DATA.actualRevenue[l] || 0),
+        targetRevenue: revenueLabels.map(l => DATA.targetRevenue[l] || 0),
+        salesGrowth: salesGrowthLabels.map(l => DATA.salesGrowthPct[l] || 0),
+        revenueGrowth: revenueGrowthLabels.map(l => DATA.revenueGrowthPct[l] || 0),
+        marginGrowth: marginGrowthLabels.map(l => DATA.marginGrowthPct[l] || 0),
+        stockMonths: labels.map(l => DATA.stockMonths[l] || 0),
+        stockQuantity: labels.map(l => DATA.stockQuantity[l] || 0),
+        stockUom: labels.map(l => DATA.stockUom[l] || ''),
+        salesUnitMode: currentSalesUnitMode
+      };
+    }
+
+    function getRevenueSummary(products) {
+      if (DATA.revenueSummary) {
+        return DATA.revenueSummary;
+      }
+
+      const actualRevenue = products.actualRevenue.reduce((a, b) => a + b, 0);
+      const targetRevenue = products.targetRevenue.reduce((a, b) => a + b, 0);
+
+      return {
+        actualRevenue,
+        targetRevenue,
+        providerActualRevenue: 0,
+        nonProviderActualRevenue: 0,
+        remainingRevenue: targetRevenue - actualRevenue,
+        achievementPercent: clampPercent(targetRevenue ? (actualRevenue / targetRevenue) * 100 : 0)
+      };
+    }
+
+    function renderCharts() {
+      const products = getProductLists();
+      const salesTargetPage = getPagedSlice(products.labels, [products.target, products.actual], 'salesTarget');
+      console.log('[MarketingDashboard] renderCharts salesTargetPage', {
+        labels: salesTargetPage.labels,
+        target: salesTargetPage.datasets[0],
+        actual: salesTargetPage.datasets[1],
+        productUnit: DATA.productUnit
+      });
+      salesTargetChart.data.labels = salesTargetPage.labels;
+      salesTargetChart.data.datasets = [
+        { label: 'Target Quantity', data: salesTargetPage.datasets[0], backgroundColor: chartColors.blueSoft },
+        { label: 'Achievement Quantity', data: salesTargetPage.datasets[1], backgroundColor: chartColors.blue }
+      ];
+      salesTargetChart.update();
+      updateChartPager('salesTarget', salesTargetPage);
+
+      const salesGrowthPage = getPagedSlice(products.salesGrowthLabels, [products.salesGrowth], 'salesGrowth');
+      salesGrowthChart.data.labels = salesGrowthPage.labels;
+      salesGrowthChart.data.datasets = [
+        { label: 'Growth %', data: salesGrowthPage.datasets[0], backgroundColor: chartColors.green, borderRadius: 6, categoryPercentage: 1, barPercentage: 1, maxBarThickness: 160 }
+      ];
+      salesGrowthChart.update();
+      updateChartPager('salesGrowth', salesGrowthPage);
+
+      const revenueTargetPage = getPagedSlice(products.revenueLabels, [products.targetRevenue, products.actualRevenue], 'revenueTarget');
+      revenueTargetChart.data.labels = revenueTargetPage.labels;
+      revenueTargetChart.data.datasets = [
+        { label: 'Target Revenue', data: revenueTargetPage.datasets[0], backgroundColor: 'rgba(196,181,253,.7)' },
+        { label: 'Achievement Revenue', data: revenueTargetPage.datasets[1], backgroundColor: chartColors.purple }
+      ];
+      revenueTargetChart.update();
+      updateChartPager('revenueTarget', revenueTargetPage);
+
+      const summary = getRevenueSummary(products);
+      const act = summary.actualRevenue;
+      const tar = summary.targetRevenue;
+      const remaining = Math.max(summary.remainingRevenue, 0);
+      const achievementPercent = summary.achievementPercent;
+      overallRevenueChart.data.datasets[0].data = [act, remaining];
+      overallRevenueChart.update();
+      document.getElementById('actualRevenueCard').textContent = formatNumber(act);
+      document.getElementById('targetRevenueCard').textContent = formatNumber(tar);
+      document.getElementById('achievementRevenueCard').textContent = formatNumber(achievementPercent) + '%';
+
+      const revenueGrowthPage = getPagedSlice(products.revenueGrowthLabels, [products.revenueGrowth], 'revenueGrowth');
+      revenueGrowthChart.data.labels = revenueGrowthPage.labels;
+      revenueGrowthChart.data.datasets = [
+        { label: 'Revenue Growth %', data: revenueGrowthPage.datasets[0], backgroundColor: chartColors.orange }
+      ];
+      revenueGrowthChart.update();
+      updateChartPager('revenueGrowth', revenueGrowthPage);
+
+      const marginGrowthPage = getPagedSlice(products.marginGrowthLabels, [products.marginGrowth], 'marginGrowth');
+      marginGrowthChart.data.labels = marginGrowthPage.labels;
+      marginGrowthChart.data.datasets = [
+        { label: 'Margin Growth %', data: marginGrowthPage.datasets[0], borderColor: chartColors.red, backgroundColor: 'rgba(248,113,113,.14)', fill: true }
+      ];
+      marginGrowthChart.update();
+      updateChartPager('marginGrowth', marginGrowthPage);
+
+      const stockPage = getPagedSlice(products.labels, [products.stockMonths], 'stock');
+      stockChart.data.labels = stockPage.labels;
+      stockChart.data.datasets = [
+        {
+          label: 'Months in Hand',
+          data: stockPage.datasets[0],
+          backgroundColor: stockPage.datasets[0].map(value => {
+            if (value < 3) return '#dc2626';
+            if (value < 4) return '#fca5a5';
+            return '#86efac';
+          })
+        }
+      ];
+      stockChart.update();
+      updateChartPager('stock', stockPage);
+    }
+
+    function handleProductFilterChange() {
+      if (revenueSummaryProductFilter) {
+        revenueSummaryProductFilter.value = productFilter.value;
+        refreshProductSelect2(revenueSummaryProductFilter);
+      }
+    }
+
+    function handleRevenueSummaryProductFilterChange() {
+      if (!revenueSummaryProductFilter) return;
+      productFilter.value = revenueSummaryProductFilter.value;
+      refreshProductSelect2(productFilter);
+    }
+
+    function handleSalesTargetUnitModeChange(event) {
+      const nextMode = event && event.target ? event.target.value : currentSalesUnitMode;
+      if (nextMode !== 'base' && nextMode !== 'sales') return;
+      currentSalesUnitMode = nextMode;
+      chartPagingState.salesTarget = 0;
+      loadDashboardData();
+    }
+
+    function clearProductSelection() {
+      productFilter.value = '';
+      refreshProductSelect2(productFilter);
+      if (revenueSummaryProductFilter) {
+        revenueSummaryProductFilter.value = '';
+        refreshProductSelect2(revenueSummaryProductFilter);
+      }
+    }
+
+    function clearFinancialYearSelection() {
+      if (!financialYearFilter) return;
+
+      financialYearFilter.value = '';
+      refreshProductSelect2(financialYearFilter);
+      clearFinancialYearDateLimits();
+    }
+
+    function clampDateToFinancialYear(value) {
+      const selectedFy = getSelectedFinancialYear();
+      if (!selectedFy || !value) return value;
+
+      const startDate = formatApiDateForInput(getValue(selectedFy, 'startDate', 'StartDate', 'financialYearStartDate', 'FinancialYearStartDate'));
+      const endDate = formatApiDateForInput(getValue(selectedFy, 'endDate', 'EndDate', 'financialYearEndDate', 'FinancialYearEndDate'));
+
+      if (startDate && value < startDate) return startDate;
+      if (endDate && value > endDate) return endDate;
+      return value;
+    }
+
+    function handleDateFilterChange() {
+      dateFromFilter.value = clampDateToFinancialYear(dateFromFilter.value);
+      dateToFilter.value = clampDateToFinancialYear(dateToFilter.value);
+
+      const fromDate = dateFromFilter.value;
+      const toDate = dateToFilter.value;
+      if (fromDate && toDate && fromDate > toDate) {
+        dateFromFilter.value = toDate;
+        dateToFilter.value = fromDate;
+      }
+    }
+
+    function handleFinancialYearFilterChange() {
+      applyFinancialYearDateRange();
+      loadDashboardData();
+    }
+
+    function initializeFinancialYearChangeHandler() {
+      if (!financialYearFilter) return;
+
+      financialYearFilter.addEventListener('change', handleFinancialYearFilterChange);
+
+      if (window.jQuery) {
+        window.jQuery(financialYearFilter)
+          .off('change.marketingFinancialYear')
+          .on('change.marketingFinancialYear', handleFinancialYearFilterChange);
+      }
+    }
+
+    function initializeProductSelect2() {
+      if (!window.jQuery || !window.jQuery.fn || !window.jQuery.fn.select2) return;
+
+      window.jQuery('.mk-product-select').each(function () {
+        const ddl = window.jQuery(this);
+        if (!ddl.hasClass('select2-hidden-accessible')) {
+          ddl.select2({
+            width: '100%',
+            placeholder: ddl.data('placeholder') || 'Select Product',
+            allowClear: true
+          });
+        }
+      });
+
+      window.jQuery(productFilter)
+        .off('change.marketingDashboard')
+        .on('change.marketingDashboard', handleProductFilterChange);
+
+      if (revenueSummaryProductFilter) {
+        window.jQuery(revenueSummaryProductFilter)
+          .off('change.marketingDashboard')
+          .on('change.marketingDashboard', handleRevenueSummaryProductFilterChange);
+      }
+
+      if (financialYearFilter) {
+        window.jQuery(financialYearFilter)
+            .off('change.marketingFinancialYear')
+            .on('change.marketingFinancialYear', function () {
+                applyFinancialYearDateRange();
+                loadDashboardData();
+            });
+      }
+    }
+
+    async function viewChartFullScreen(canvas) {
+      if (!canvas) return;
+      const chartWrap = canvas.closest('.mk-chart');
+      if (!chartWrap || !chartWrap.requestFullscreen) return;
+      try {
+        await chartWrap.requestFullscreen();
+      } catch (error) {
+        console.error(error);
+      }
+    }
+
+    function downloadChartImage(chart, format) {
+      if (!chart || !chart.canvas) return;
+      const mimeType = format === 'jpeg' ? 'image/jpeg' : 'image/png';
+      const extension = format === 'jpeg' ? 'jpg' : 'png';
+      const link = document.createElement('a');
+      link.href = chart.toBase64Image(mimeType, 1);
+      link.download = 'chart-export.' + extension;
+      link.click();
+    }
+
+    function downloadTextFile(filename, content, mimeType) {
+      const blob = new Blob([content], { type: mimeType });
+      const link = document.createElement('a');
+      link.href = URL.createObjectURL(blob);
+      link.download = filename;
+      link.click();
+      setTimeout(function () {
+        URL.revokeObjectURL(link.href);
+      }, 1000);
+    }
+
+    function getChartMenuConfigs() {
+      return {
+        salesTarget: {
+          title: 'Sales Target vs Achievement',
+          filename: 'sales-target-vs-achievement',
+          chart: salesTargetChart,
+          rows: function () {
+            return getAllSalesTargetRows();
+          }
+        },
+        salesGrowth: {
+          title: 'Sales Volume Growth (%)',
+          filename: 'sales-volume-growth',
+          chart: salesGrowthChart,
+          rows: function () {
+            return getAllSalesGrowthRows();
+          }
+        },
+        revenueTarget: {
+          title: 'Revenue Target vs Achievement',
+          filename: 'revenue-target-vs-achievement',
+          chart: revenueTargetChart,
+          rows: function () {
+            return getAllRevenueTargetRows();
+          }
+        },
+        overallRevenue: {
+          title: 'Revenue Target vs Achievement Summary',
+          filename: 'revenue-target-summary',
+          chart: overallRevenueChart,
+          rows: function () {
+            const summary = getRevenueSummary(getProductLists());
+            return [
+              { metric: 'Target Revenue', value: Number(summary.targetRevenue || 0) },
+              { metric: 'Actual Revenue', value: Number(summary.actualRevenue || 0) },
+              { metric: 'Provider Actual Revenue', value: Number(summary.providerActualRevenue || 0) },
+              { metric: 'Non-Provider Actual Revenue', value: Number(summary.nonProviderActualRevenue || 0) },
+              { metric: 'Remaining Revenue', value: Number(summary.remainingRevenue || 0) },
+              { metric: 'Achievement %', value: Number(summary.achievementPercent || 0) }
+            ];
+          }
+        },
+        revenueGrowth: {
+          title: 'Revenue Growth (%)',
+          filename: 'revenue-growth',
+          chart: revenueGrowthChart,
+          rows: function () {
+            return getAllRevenueGrowthRows();
+          }
+        },
+        marginGrowth: {
+          title: 'Margin Growth (%)',
+          filename: 'margin-growth',
+          chart: marginGrowthChart,
+          rows: function () {
+            return getAllMarginGrowthRows();
+          }
+        },
+        stock: {
+          title: 'Product Availability',
+          filename: 'product-availability',
+          chart: stockChart,
+          rows: function () {
+            return getAllStockRows();
+          }
+        }
+      };
+    }
+
+    function getChartConfig(chartKey) {
+      return getChartMenuConfigs()[chartKey] || null;
+    }
+
+    function getChartRows(chartKey) {
+      const config = getChartConfig(chartKey);
+      return config && typeof config.rows === 'function' ? config.rows() : [];
+    }
+
+    function downloadChartCsv(chartKey) {
+      const config = getChartConfig(chartKey);
+      const rows = getChartRows(chartKey);
+      if (!config || !rows.length) return;
+      const headers = Object.keys(rows[0]);
+      const csvLines = [headers.join(',')].concat(rows.map(function (row) {
+        return headers.map(function (header) {
+          return '"' + String(row[header] ?? '').replace(/"/g, '""') + '"';
+        }).join(',');
+      }));
+      downloadTextFile(config.filename + '.csv', csvLines.join('\r\n'), 'text/csv;charset=utf-8;');
+    }
+
+    function downloadChartXls(chartKey) {
+      const config = getChartConfig(chartKey);
+      const rows = getChartRows(chartKey);
+      if (!config || !rows.length) return;
+      const headers = Object.keys(rows[0]);
+      const tableRows = rows.map(function (row) {
+        return '<tr>' + headers.map(function (header) { return '<td>' + (row[header] ?? '') + '</td>'; }).join('') + '</tr>';
+      }).join('');
+      const html = '<table><thead><tr>' + headers.map(function (header) { return '<th>' + header + '</th>'; }).join('') + '</tr></thead><tbody>' + tableRows + '</tbody></table>';
+      downloadTextFile(config.filename + '.xls', html, 'application/vnd.ms-excel');
+    }
+
+    function viewChartDataTable(chartKey) {
+      const config = getChartConfig(chartKey);
+      const rows = getChartRows(chartKey);
+      if (!config) return;
+      const tableWindow = window.open('', '_blank', 'width=960,height=720');
+      if (!tableWindow) return;
+
+      const doc = tableWindow.document;
+      doc.open();
+      doc.write('<!doctype html><title>' + config.title + ' Data</title>');
+      doc.close();
+
+      const style = doc.createElement('style');
+      style.textContent = 'body{font-family:Segoe UI,Tahoma,sans-serif;padding:24px;background:#fff;color:#111827}table{width:100%;border-collapse:collapse}th,td{border:1px solid #dbe4f0;padding:10px 12px;text-align:left}th{background:#eff6ff}';
+      doc.head.appendChild(style);
+
+      const heading = doc.createElement('h2');
+      heading.textContent = config.title;
+      doc.body.appendChild(heading);
+
+      const table = doc.createElement('table');
+      if (!rows.length) {
+        table.innerHTML = '<tbody><tr><td>No data available.</td></tr></tbody>';
+      } else {
+        const headers = Object.keys(rows[0]);
+        table.innerHTML = '<thead><tr>' + headers.map(function (header) { return '<th>' + header + '</th>'; }).join('') + '</tr></thead><tbody>' +
+          rows.map(function (row) {
+            return '<tr>' + headers.map(function (header) {
+              const value = row[header];
+              return '<td>' + (typeof value === 'number' ? value.toLocaleString() : (value ?? '')) + '</td>';
+            }).join('') + '</tr>';
+          }).join('') + '</tbody>';
+      }
+      doc.body.appendChild(table);
+    }
+
+    function downloadChartPdf(chartKey) {
+      const config = getChartConfig(chartKey);
+      const canvas = config?.chart?.canvas;
+      if (!canvas || !config) return;
+      const printWindow = window.open('', '_blank', 'width=960,height=720');
+      if (!printWindow) return;
+
+      const doc = printWindow.document;
+      doc.open();
+      doc.write('<!doctype html><title>' + config.title + ' PDF</title>');
+      doc.close();
+
+      const image = doc.createElement('img');
+      image.src = canvas.toDataURL('image/png');
+      image.style.maxWidth = '100%';
+      image.style.height = 'auto';
+      doc.body.style.margin = '0';
+      doc.body.style.padding = '24px';
+      doc.body.appendChild(image);
+      printWindow.focus();
+      printWindow.print();
+    }
+
+    function downloadChartSvg(chartKey) {
+      const config = getChartConfig(chartKey);
+      const rows = getChartRows(chartKey);
+      if (!config) return;
+      const width = 1200;
+      const height = 700;
+      const headers = rows.length ? Object.keys(rows[0]) : ['No Data'];
+      const rowHeight = 34;
+      const startY = 110;
+      const colWidth = Math.max(180, Math.floor((width - 80) / headers.length));
+      const headerCells = headers.map(function (header, colIndex) {
+        const x = 40 + (colIndex * colWidth);
+        return '<rect x="' + x + '" y="' + startY + '" width="' + colWidth + '" height="' + rowHeight + '" fill="#eff6ff" stroke="#dbe4f0"/>' +
+          '<text x="' + (x + 10) + '" y="' + (startY + 22) + '" font-size="13" font-weight="700" fill="#0f172a">' + header + '</text>';
+      }).join('');
+      const tableCells = rows.length
+        ? rows.map(function (row, rowIndex) {
+            return headers.map(function (header, colIndex) {
+              const x = 40 + (colIndex * colWidth);
+              const y = startY + ((rowIndex + 1) * rowHeight);
+              const value = row[header] ?? '';
+              return '<rect x="' + x + '" y="' + y + '" width="' + colWidth + '" height="' + rowHeight + '" fill="#ffffff" stroke="#dbe4f0"/>' +
+                '<text x="' + (x + 10) + '" y="' + (y + 22) + '" font-size="13" fill="#334155">' + value + '</text>';
+            }).join('');
+          }).join('')
+        : '<text x="40" y="' + (startY + 40) + '" font-size="16" fill="#64748b">No data available</text>';
+
+      const svg = [
+        '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="' + height + '" viewBox="0 0 ' + width + ' ' + height + '">',
+        '<rect width="100%" height="100%" fill="#ffffff"/>',
+        '<text x="40" y="46" font-size="24" font-family="Segoe UI, Tahoma, sans-serif" fill="#111827">' + config.title + '</text>',
+        headerCells,
+        tableCells,
+        '</svg>'
+      ].join('');
+
+      downloadTextFile(config.filename + '.svg', svg, 'image/svg+xml;charset=utf-8;');
+    }
+
+    function printChart(canvas) {
+      if (!canvas) return;
+      const imageUrl = canvas.toDataURL('image/png');
+      const printWindow = window.open('', '_blank', 'width=960,height=720');
+      if (!printWindow) return;
+
+      const doc = printWindow.document;
+      doc.open();
+      doc.write('<!doctype html><title>Print Chart</title>');
+      doc.close();
+
+      const style = doc.createElement('style');
+      style.textContent = 'body{margin:0;padding:24px;font-family:Segoe UI,Tahoma,sans-serif;background:#fff;text-align:center}img{max-width:100%;height:auto}';
+      doc.head.appendChild(style);
+
+      const image = doc.createElement('img');
+      image.src = imageUrl;
+      image.alt = 'Sales Target vs Achievement chart';
+      doc.body.innerHTML = '';
+      doc.body.appendChild(image);
+
+      printWindow.focus();
+      printWindow.print();
+    }
+
+    function setChartMenuOpen(button, menu, isOpen) {
+      if (!button || !menu) return;
+      menu.hidden = !isOpen;
+      button.setAttribute('aria-expanded', isOpen ? 'true' : 'false');
+    }
+
+    function initializeChartMenus() {
+      const buttons = Array.from(document.querySelectorAll('.mk-chart-menu-btn[data-chart-key]'));
+      const menus = Array.from(document.querySelectorAll('.mk-chart-menu[data-chart-key]'));
+
+      function closeAllMenus() {
+        buttons.forEach(function (button) {
+          const menu = button.parentElement ? button.parentElement.querySelector('.mk-chart-menu[data-chart-key]') : null;
+          setChartMenuOpen(button, menu, false);
+        });
+      }
+
+      buttons.forEach(function (button) {
+        const menu = button.parentElement ? button.parentElement.querySelector('.mk-chart-menu[data-chart-key]') : null;
+        if (!menu) return;
+        const chartKey = menu.getAttribute('data-chart-key');
+
+        button.addEventListener('click', function (event) {
+          event.stopPropagation();
+          const shouldOpen = menu.hidden;
+          closeAllMenus();
+          setChartMenuOpen(button, menu, shouldOpen);
+        });
+
+        menu.addEventListener('click', function (event) {
+          const actionButton = event.target.closest('button[data-chart-action]');
+          if (!actionButton) return;
+          const action = actionButton.getAttribute('data-chart-action');
+          const config = getChartConfig(chartKey);
+          closeAllMenus();
+          if (!config) return;
+
+          if (action === 'fullscreen') {
+            viewChartFullScreen(config.chart?.canvas);
+            return;
+          }
+          if (action === 'print') {
+            printChart(config.chart?.canvas);
+            return;
+          }
+          if (action === 'png' || action === 'jpeg') {
+            downloadChartImage(config.chart, action);
+            return;
+          }
+          if (action === 'pdf') {
+            downloadChartPdf(chartKey);
+            return;
+          }
+          if (action === 'svg') {
+            downloadChartSvg(chartKey);
+            return;
+          }
+          if (action === 'csv') {
+            downloadChartCsv(chartKey);
+            return;
+          }
+          if (action === 'xls') {
+            downloadChartXls(chartKey);
+            return;
+          }
+          if (action === 'table') {
+            viewChartDataTable(chartKey);
+          }
+        });
+      });
+
+      document.addEventListener('click', function () {
+        closeAllMenus();
+      });
+    }
+
+    function initializeChartPagers() {
+      const pagers = Array.from(document.querySelectorAll('[data-chart-pager]'));
+      pagers.forEach(function (pager) {
+        pager.addEventListener('click', function (event) {
+          const button = event.target.closest('button[data-chart-page-action]');
+          if (!button) return;
+
+          const chartKey = pager.getAttribute('data-chart-pager');
+          const action = button.getAttribute('data-chart-page-action');
+          changeChartPage(chartKey, action === 'next' ? 1 : -1);
+        });
+      });
+    }
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', initializeProductSelect2);
+    } else {
+      initializeProductSelect2();
+    }
+
+    initializeChartMenus();
+    initializeChartPagers();
+    setCurrentMonthFilter();
+    loadFinancialYears();
+    salesTargetUnitModeInputs.forEach(function (input) {
+      input.checked = input.value === currentSalesUnitMode;
+      input.addEventListener('change', handleSalesTargetUnitModeChange);
+    });
+    initializeFinancialYearChangeHandler();
+    applyButton.addEventListener('click', function () {
+      handleDateFilterChange();
+      loadDashboardData();
+    });
+    resetButton.addEventListener('click', function () {
+      clearFinancialYearSelection();
+      if (!selectCurrentFinancialYear()) {
+        setCurrentMonthFilter();
+      }
+      showFilterMessage('');
+      clearProductSelection();
+      loadDashboardData();
+    });
+    dateFromFilter.addEventListener('change', handleDateFilterChange);
+    dateToFilter.addEventListener('change', handleDateFilterChange);
+    renderCharts();
+    loadDashboardData();
+</script>
